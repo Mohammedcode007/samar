@@ -1,0 +1,5 @@
+# Windows must not change the line endings of files that run on the server
+* text=auto
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.bat text eol=crlf

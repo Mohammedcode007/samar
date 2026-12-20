@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/session.dart';
+import '../core/settings.dart';
+import '../core/socket.dart';
+import '../core/store.dart';
+import '../core/theme.dart';
+import '../shared/paged.dart';
+import '../shared/widgets.dart';
+import 'chat_state.dart';
+import 'growth.dart';
+import 'unseen.dart';
+
+String typeLabel(BuildContext context, String type) =>
+    context.s(type == 'image' ? 'photo' : type);
+
+String messagePreview(BuildContext context, Message m) {
+  if (m.deleted) return context.s('deletedMessage');
+  if (m.type == 'system') return systemText(context, m);
+  final label = switch (m.type) {
+    'text' => '',
+    'sticker' =>
+      (m.sticker ?? '').startsWith('https')
+          ? context.s('sticker')
+          : m.sticker ?? '',
+    'gift' => '${m.gift?['icon'] ?? ''} ${context.s('gift')}',
+    'poll' => '${context.s('poll')}: ${m.poll?['question'] ?? ''}',
+    _ => typeLabel(context, m.type),
+  };
+  return [label, m.text].where((x) => x.isNotEmpty).join(' ');
+}
+
+String _span(BuildContext context, int minutes) => minutes == 0
+    ? context.s('forever')
+    : minutes % 1440 == 0
+    ? context.s('days', {'n': context.number(minutes ~/ 1440)})
+    : minutes % 60 == 0
+    ? context.s('hours', {'n': context.number(minutes ~/ 60)})
+    : context.s('minutes', {'n': context.number(minutes)});
+
+/// The day and the hour of something to come.
+String meetTime(BuildContext context, String iso) {
+  final at = DateTime.parse(iso).toLocal();
+  return '${context.day(at)} ${context.time(at)}';
+}
+
+String systemText(BuildContext context, Message m) {
+  final s = context.s;
+  final name = m.sender?.displayName ?? '';
+  final system = m.system ?? const {};
+  final key = system['key'] as String? ?? '';
+  final value = system['value'];
+  final who = {
+    'by': '${system['byName'] ?? ''}',
+    'name': '${system['targetName'] ?? ''}',
+  };
+  return switch (key) {
+    'joined' => s('sysJoined', {'name': name}),
+    'audio_started' => s('sysAudioStart', {'name': name}),
+    'audio_ended' => s('sysAudioEnd'),
+    'event' => s('sysEvent', {'name': name, 'title': '${value ?? ''}'}),
+    'disappearing' => s(
+      value is num && value > 0 ? 'sysDisappearOn' : 'sysDisappearOff',
+    ),
+    'role' => s(value == 'member' ? 'sys.roleNone' : 'sys.role', {
+      ...who,
+      'role': s('role.$value'),
+    }),
+    'mute' => s('sys.mute', {...who, 'time': _span(context, value as int)}),
+    'ban' => s(value == 0 ? 'sys.banForever' : 'sys.ban', {
+      ...who,
+      'time': _span(context, (value as int) * 60),
+    }),
+    'team_ban' => s('sys.team_ban', who),
+    'slow_on' => s('sys.slow_on', {
+      ...who,
+      'time': s('seconds', {'n': context.number(value as int)}),
+    }),
+    'guard_mute' || 'guard_ban' || 'guard_kick' => s('sys.$key', {
+      ...who,
+      'why': s('why.${asJson(value)['why']}'),
+      'time': _span(context, asJson(value)['minutes'] as int),
+    }),
+    'game_open' => s('sys.game_open', {
+      ...who,
+      'game': s('game.${asJson(value)['game']}'),
+    }),
+    'game_won' => s(
+      asJson(value)['draw'] == true ? 'sys.game_draw' : 'sys.game_won',
+      {
+        'names': (asJson(value)['names'] as List).join('، '),
+        'game': s('game.${asJson(value)['game']}'),
+      },
+    ),
+    'battle_start' => s('sys.battle_start', {
+      'a': '${(asJson(value)['names'] as List)[0]}',
+      'b': '${(asJson(value)['names'] as List)[1]}',
+    }),
+    'battle_end' =>
+      asJson(value)['name'] == null
+          ? s('sys.battle_draw')
+          : s('sys.battle_end', {
+              'name': '${asJson(value)['name']}',
+              'a': context.number((asJson(value)['scores'] as List)[0] as int),
+              'b': context.number((asJson(value)['scores'] as List)[1] as int),
+            }),
+    'meet' => s('sys.meet', {
+      ...who,
+      'title': '${asJson(value)['title']}',
+      'time': meetTime(context, asJson(value)['at'] as String),
+    }),
+    'meet_start' => s('sys.meet_start', {'title': '${asJson(value)['title']}'}),
+    // A newer server may tell something this version has no words for.
+    _ => s.has('sys.$key') ? s('sys.$key', who) : s('sys.other'),
+  };
+}
+
+class ChatsScreen extends ConsumerWidget {
+  const ChatsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chats = ref.watch(chatsProvider);
+    final controller = ref.read(chatsProvider.notifier);
+    final connected = ref.watch(socketProvider).connected;
+    return Scaffold(
+      appBar: AppBar(
+        title: ValueListenableBuilder<bool>(
+          valueListenable: connected,
+          builder: (context, on, _) =>
+              Text(context.s(on || chats.isLoading ? 'chats' : 'connecting')),
+        ),
+        actions: [
+          IconButton(
+            tooltip: context.s('archived'),
+            icon: const Icon(Icons.archive_outlined),
+            onPressed: () => context.push('/archived'),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: context.s('startChat'),
+        onPressed: () => context.push('/find'),
+        child: const Icon(Icons.edit_outlined),
+      ),
+      body: chats.when(
+        loading: () => loader,
+        error: (e, _) =>
+            ErrorState(e, onRetry: () => ref.invalidate(chatsProvider)),
+        data: (list) => RefreshIndicator(
+          onRefresh: controller.refresh,
+          child: list.isEmpty
+              ? CustomScrollView(
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        context.s('noChats'),
+                        action: context.s('findPeople'),
+                        onAction: () => context.push('/find'),
+                      ),
+                    ),
+                  ],
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  itemCount: list.length + 1 + (controller.hasMore ? 1 : 0),
+                  itemBuilder: (context, at) {
+                    if (at == 0) return const _SearchPill();
+                    final i = at - 1;
+                    if (i == list.length) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => controller.loadMore(),
+                      );
+                      return loader;
+                    }
+                    return ConversationTile(list[i], key: ValueKey(list[i].id));
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchPill extends StatelessWidget {
+  const _SearchPill();
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+    child: Material(
+      color: context.colors.raised,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/search-messages'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.search, size: 18, color: context.colors.dim),
+              const SizedBox(width: 8),
+              Text(
+                context.s('searchMessages'),
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.dim,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Deletes a private chat from my list. My own messages can also disappear for the other person.
+Future<bool> deleteChat(
+  BuildContext context,
+  WidgetRef ref,
+  Conversation chat,
+) async {
+  final s = context.s;
+  final both = await choose<bool>(context, [
+    (value: false, label: s('deleteChatMe'), icon: Icons.delete_outline),
+    (
+      value: true,
+      label: s('deleteChatBoth', {'name': chat.peer.displayName}),
+      icon: Icons.delete_forever_outlined,
+    ),
+  ], title: s('deleteChat'));
+  if (both == null || !context.mounted) return false;
+  if (!await confirm(
+        context,
+        s('deleteChat'),
+        s(both ? 'deleteChatBothBody' : 'clearChatWarn'),
+      ) ||
+      !context.mounted) {
+    return false;
+  }
+  return attempt(context, () async {
+    await ref.read(apiProvider).delete('/chats/${chat.id}', {
+      'eraseMine': both,
+    });
+    await ref.read(storeProvider).write('chat:${chat.id}', null);
+    ref.read(chatsProvider.notifier).removeLocal(chat.id);
+  }, done: s('chatDeleted'));
+}
+
+class ConversationTile extends ConsumerWidget {
+  const ConversationTile(this.chat, {super.key, this.onChanged});
+  final Conversation chat;
+  final VoidCallback? onChanged;
+
+  Future<void> _menu(BuildContext context, WidgetRef ref) async {
+    final s = context.s;
+    final api = ref.read(apiProvider);
+    final blocked = ref.read(unseenProvider).blocked.contains(chat.peer.id);
+    final pick = await choose<String>(context, [
+      (
+        value: 'pin',
+        label: s(chat.pinned ? 'unpin' : 'pin'),
+        icon: Icons.push_pin_outlined,
+      ),
+      (
+        value: 'archive',
+        label: s(chat.archived ? 'unarchive' : 'archive'),
+        icon: Icons.archive_outlined,
+      ),
+      (
+        value: 'mute',
+        label: s(chat.muted ? 'unmute' : 'mute'),
+        icon: Icons.notifications_off_outlined,
+      ),
+      if (!chat.peer.deleted)
+        (
+          value: 'block',
+          label: s(blocked ? 'unblock' : 'block'),
+          icon: Icons.block,
+        ),
+      (value: 'clear', label: s('deleteChat'), icon: Icons.delete_outline),
+    ]);
+    if (pick == null || !context.mounted) return;
+    if (pick == 'block') {
+      await toggleBlock(context, ref, chat.peer.id, blocked: blocked);
+      return;
+    }
+    if (pick == 'clear') {
+      if (await deleteChat(context, ref, chat)) onChanged?.call();
+      return;
+    }
+    final until = DateTime.now().add(const Duration(hours: 8)).toUtc();
+    await attempt(context, () async {
+      final res = await api.patch('/chats/${chat.id}', switch (pick) {
+        'pin' => {'pinned': !chat.pinned},
+        'archive' => {'archived': !chat.archived},
+        _ => {'mutedUntil': chat.muted ? null : until.toIso8601String()},
+      });
+      ref.read(chatsProvider.notifier).put(Conversation.fromJson(asJson(res)));
+      onChanged?.call();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final last = chat.lastMessage;
+    final mine = last?.senderId == ref.watch(myIdProvider);
+    final unread = chat.unread > 0;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: Avatar.of(chat.peer, size: 46),
+      title: Row(
+        children: [
+          Expanded(child: NameText.of(chat.peer)),
+          StreakMark(chat.peer.id),
+          if (chat.muted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: Icon(
+                Icons.notifications_off_outlined,
+                size: 16,
+                color: c.dim,
+              ),
+            ),
+          if (chat.pinned)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: Icon(Icons.push_pin, size: 16, color: c.dim),
+            ),
+          const SizedBox(width: 8),
+          Text(context.when(chat.lastMessageAt), style: context.text.bodySmall),
+        ],
+      ),
+      subtitle: Row(
+        children: [
+          if (mine && last != null && last.type != 'system' && !last.deleted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              child: Ticks(last, chat),
+            ),
+          Expanded(
+            child: Text(
+              last == null ? '' : messagePreview(context, last),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium?.copyWith(
+                color: unread ? c.ink : c.dim,
+                fontWeight: unread ? FontWeight.w500 : null,
+              ),
+            ),
+          ),
+          if (unread)
+            Container(
+              margin: const EdgeInsetsDirectional.only(start: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(
+                color: chat.muted ? c.raised : c.accent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                context.number(chat.unread),
+                style: context.text.labelSmall?.copyWith(
+                  color: chat.muted ? c.dim : c.onAccent,
+                ),
+              ),
+            ),
+        ],
+      ),
+      onTap: () => context.push('/chats/${chat.id}'),
+      onLongPress: () => _menu(context, ref),
+    );
+  }
+}
+
+/// Clock → one tick → two ticks → two lit ticks.
+class Ticks extends StatelessWidget {
+  const Ticks(this.message, this.chat, {super.key, this.color, this.lit});
+  final Message message;
+  final Conversation chat;
+  final Color? color, lit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final read = message.seq <= (chat.peerReadSeq ?? 0);
+    final delivered = message.seq <= chat.peerDeliveredSeq;
+    final (icon, label) = message.state == SendState.sending
+        ? (Icons.schedule, 'sending')
+        : read
+        ? (Icons.done_all, 'read')
+        : delivered
+        ? (Icons.done_all, 'delivered')
+        : (Icons.done, 'sent');
+    return Icon(
+      icon,
+      size: 16,
+      semanticLabel: context.s(label),
+      color: read && message.state == SendState.sent
+          ? lit ?? c.accentText
+          : color ?? c.dim,
+    );
+  }
+}
+
+class ArchivedScreen extends ConsumerStatefulWidget {
+  const ArchivedScreen({super.key});
+  @override
+  ConsumerState<ArchivedScreen> createState() => _ArchivedScreenState();
+}
+
+class _ArchivedScreenState extends ConsumerState<ArchivedScreen> {
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(context.s('archived'))),
+    body: PagedList<Conversation>(
+      path: '/chats',
+      query: const {'view': 'archived'},
+      parse: Conversation.fromJson,
+      empty: context.s('noArchived'),
+      builder: (context, c, remove) =>
+          ConversationTile(c, key: ValueKey(c.id), onChanged: remove),
+    ),
+  );
+}
+
+class SearchMessagesScreen extends StatefulWidget {
+  const SearchMessagesScreen({super.key, this.conversationId});
+  final String? conversationId;
+  @override
+  State<SearchMessagesScreen> createState() => _SearchMessagesScreenState();
+}
+
+class _SearchMessagesScreenState extends State<SearchMessagesScreen> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: TextField(
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(hintText: context.s('searchMessages')),
+        onSubmitted: (v) => setState(() => _q = v.trim()),
+      ),
+    ),
+    body: _q.length < 2
+        ? const SizedBox.shrink()
+        : PagedList<Message>(
+            path: '/chats/search',
+            query: {
+              'q': _q,
+              if (widget.conversationId != null)
+                'conversationId': widget.conversationId,
+            },
+            parse: Message.fromJson,
+            empty: context.s('noResults'),
+            builder: (context, m, _) => ListTile(
+              title: Text(m.text, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(context.when(m.createdAt)),
+              onTap: widget.conversationId != null
+                  ? null
+                  : () => context.push('/chats/${m.conversationId}'),
+            ),
+          ),
+  );
+}

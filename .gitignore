@@ -1,0 +1,20 @@
+# Secrets and settings of one machine: never on GitHub
+.env
+.env.*
+!.env.example
+env.json
+env.old.json
+*.jks
+*.keystore
+key.properties
+
+# Made by the tools
+node_modules/
+.next/
+.dart_tool/
+mobile-app/build/
+*.apk
+*.aab
+*.tsbuildinfo
+*.log
+dump.rdb

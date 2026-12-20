@@ -1,0 +1,46 @@
+# The public server: HTTPS (Caddy), backend, dashboard and Redis. MongoDB is on Atlas.
+# deploy/setup.sh starts it. Only ports 80 and 443 are open; everything else stays inside.
+name: samar
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [backend, admin]
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    environment: # these win over backend/.env
+      NODE_ENV: production
+      PORT: "4000"
+      TRUST_PROXY: "1"
+      REDIS_URL: redis://redis:6379
+      APP_BASE_URL: https://${API_DOMAIN}
+      ADMIN_BASE_URL: https://${ADMIN_DOMAIN}
+      CORS_ORIGINS: https://${ADMIN_DOMAIN}
+    # The file is read by Node itself, so a "$" in a password keeps its meaning.
+    command: ["node", "--env-file=.env", "src/server.js"]
+    volumes:
+      - ../backend/.env:/app/.env:ro
+      - ../backend/downloads:/app/downloads:ro
+    stop_grace_period: 20s
+    depends_on:
+      redis: { condition: service_healthy }
+  admin:
+    build: ../admin-dashboard
+    restart: unless-stopped
+    environment: { API_BASE_URL: "http://backend:4000" }
+    depends_on: [backend]
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+    volumes: ["redis:/data"]
+volumes: { caddy: {}, redis: {} }

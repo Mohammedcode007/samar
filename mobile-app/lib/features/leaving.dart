@@ -1,0 +1,259 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api.dart';
+import '../core/background.dart';
+import '../core/models.dart';
+import '../core/push.dart';
+import '../core/session.dart';
+import '../core/settings.dart';
+import '../core/socket.dart';
+import '../core/theme.dart';
+import '../shared/widgets.dart';
+import 'chat_state.dart';
+import 'chats_screen.dart';
+import 'spaces_state.dart';
+import 'unseen.dart';
+
+/// Wraps the main screens: keeps the app working when it goes out of sight, tells about what arrives then, and
+/// asks before the back button closes it.
+class StayAlive extends ConsumerStatefulWidget {
+  const StayAlive({
+    super.key,
+    required this.atHome,
+    required this.goHome,
+    required this.child,
+  });
+
+  /// Back goes to the first tab, and only from there out of the app.
+  final bool atHome;
+  final VoidCallback goHome;
+  final Widget child;
+  @override
+  ConsumerState<StayAlive> createState() => _StayAliveState();
+}
+
+class _StayAliveState extends ConsumerState<StayAlive>
+    with WidgetsBindingObserver {
+  late final Background _background = ref.read(backgroundProvider);
+  late final StreamSubscription<ServerEvent> _live;
+  bool _away = false, _asking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _live = ref.read(socketProvider).events.listen(_arrived);
+    _background
+      ..listen()
+      ..askPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _live.cancel();
+    _background.stop(); // signed out: nothing is left to wait for
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden && !_away) {
+      _away = true;
+      if (_background.enabled) {
+        _background.start(context.s('app'), context.s('workingBehind'));
+      }
+    } else if (state == AppLifecycleState.resumed && _away) {
+      _away = false;
+      _background.stop();
+    }
+  }
+
+  /// With the app out of sight the phone shows a notice for what would have been seen on the screen.
+  Future<void> _arrived(ServerEvent e) async {
+    if (!_away || !_background.enabled || !mounted) return;
+    final s = context.s;
+    final myId = ref.read(myIdProvider);
+    final unseen = ref.read(unseenProvider);
+    switch (e.name) {
+      case 'message:new':
+        final m = Message.fromJson(asJson(e.data['message']));
+        if (m.senderId == myId || m.type == 'system') return;
+        final chat = ref
+            .read(chatsProvider)
+            .valueOrNull
+            ?.where((c) => c.id == m.conversationId)
+            .firstOrNull;
+        if (chat?.muted == true) return;
+        await _background.notice(
+          tag: m.conversationId,
+          title: chat?.peer.displayName ?? s('newMessage'),
+          text: messagePreview(context, m),
+          route: '/chats/${m.conversationId}',
+        );
+      case 'group:message:new':
+        final m = Message.fromSpace(asJson(e.data['message']));
+        final group = ref
+            .read(mySpacesProvider('group'))
+            .valueOrNull
+            ?.where((g) => g.id == e.data['id'])
+            .firstOrNull;
+        if (m.senderId == myId ||
+            m.type == 'system' ||
+            unseen.contains(m.senderId) ||
+            group == null ||
+            group.silent) {
+          return;
+        }
+        await _background.notice(
+          tag: group.id,
+          title: group.name,
+          text: '${m.sender?.displayName ?? ''}: ${messagePreview(context, m)}',
+          route: group.path,
+        );
+      // With Firebase the phone already gets these from the server.
+      case 'notification:new' when !pushReady:
+        try {
+          final page = asJson(
+            await ref
+                .read(apiProvider)
+                .get('/notifications', query: {'limit': 1}),
+          );
+          final n = mapList(page['items'], (j) => j).firstOrNull;
+          if (n == null || !_away || !mounted) return;
+          final data = asJson(n['data']);
+          final actor = n['actor'] == null
+              ? null
+              : asJson(n['actor'])['displayName'] as String?;
+          final key = 'n.${data['event'] ?? n['kind']}';
+          await _background.notice(
+            tag: n['id'] as String,
+            title: actor ?? data['name'] as String? ?? s('app'),
+            text: s(s.has(key) ? key : 'notifications'),
+            route: data['route'] as String? ?? '/notifications',
+          );
+        } on ApiException {
+          // It waits in the list of notifications.
+        }
+    }
+  }
+
+  Future<void> _leave() async {
+    if (!widget.atHome) return widget.goHome();
+    if (_asking) return;
+    if (_background.choice == WhenLeaving.stay) return _background.minimize();
+    if (_background.choice == WhenLeaving.close) return _close();
+    _asking = true;
+    final pick = await showDialog<(WhenLeaving?, bool)>(
+      context: context,
+      builder: (_) => const _LeaveDialog(),
+    );
+    _asking = false;
+    if (pick == null || !mounted) return;
+    final (what, always) = pick;
+    if (what == null) return signOut(context, ref);
+    if (always) _background.choice = what;
+    what == WhenLeaving.stay ? await _background.minimize() : await _close();
+  }
+
+  Future<void> _close() async {
+    ref.read(socketProvider).stop();
+    await _background.stop();
+    await _background.close();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: !Background.supported,
+    onPopInvokedWithResult: (gone, _) {
+      if (!gone) _leave();
+    },
+    child: widget.child,
+  );
+}
+
+class _LeaveDialog extends StatefulWidget {
+  const _LeaveDialog();
+  @override
+  State<_LeaveDialog> createState() => _LeaveDialogState();
+}
+
+class _LeaveDialogState extends State<_LeaveDialog> {
+  bool _always = false;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return AlertDialog(
+      title: Text(s('leaveAppTitle')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s('leaveAppBody')),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, (WhenLeaving.stay, _always)),
+            child: Text(s('stayBehind')),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.pop(context, (WhenLeaving.close, _always)),
+            child: Text(s('closeApp')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, (null, false)),
+            child: Text(
+              s('logout'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(s('rememberChoice'), style: context.text.bodySmall),
+            value: _always,
+            onChanged: (v) => setState(() => _always = v ?? false),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Signing out also goes out of every public room; groups and roles stay. The server does it.
+Future<void> signOut(BuildContext context, WidgetRef ref) async {
+  final s = context.s;
+  if (!await confirm(context, s('logout'), s('logoutBody')) ||
+      !context.mounted) {
+    return;
+  }
+  await attempt(context, ref.read(sessionProvider.notifier).logout);
+}
+
+Future<void> chooseLeaving(BuildContext context, WidgetRef ref) async {
+  final background = ref.read(backgroundProvider);
+  final pick = await choose<WhenLeaving>(
+    context,
+    [
+      for (final w in WhenLeaving.values)
+        (value: w, label: context.s('leaving.${w.name}'), icon: null),
+    ],
+    title: context.s('workBehind'),
+    selected: background.choice,
+  );
+  if (pick == null || !context.mounted) return;
+  background.choice = pick;
+  if (pick != WhenLeaving.close &&
+      await confirm(
+        context,
+        context.s('batteryTitle'),
+        context.s('batteryBody'),
+        action: context.s('openSettings'),
+      )) {
+    await background.openSettings();
+  }
+}

@@ -1,0 +1,44 @@
+name: samar
+description: Samar, a social chat app.
+publish_to: none
+version: 5.0.0+5
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any # the version is chosen by flutter_localizations
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  socket_io_client: ^3.0.2
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.3
+  cryptography: ^2.7.0
+  cached_network_image: ^3.4.1
+  image_picker: ^1.1.2
+  file_selector: ^1.0.3
+  record: ^6.2.1
+  path_provider: ^2.1.5
+  video_player: ^2.9.2
+  lottie: ^3.2.0
+  url_launcher: ^6.3.1
+  webview_flutter: ^4.10.0
+  livekit_client: ^2.3.5
+  permission_handler: ^11.3.1
+  in_app_purchase: ^3.2.0
+  firebase_core: ^3.8.1
+  firebase_messaging: ^15.1.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

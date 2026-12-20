@@ -1,0 +1,34 @@
+# Local development: MongoDB (as a replica set, needed for transactions) and Redis.
+# With --profile full it also runs the backend and the dashboard.
+name: samar # fixed, so the data stays the same whatever the folder is called
+services:
+  mongo:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try{rs.status().ok}catch(e){rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})}"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis:/data"]
+  backend:
+    profiles: [full]
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/samar?directConnection=true
+      REDIS_URL: redis://redis:6379
+    ports: ["4000:4000"]
+    depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_started } }
+  admin:
+    profiles: [full]
+    build: ./admin-dashboard
+    environment: { API_BASE_URL: "http://backend:4000", COOKIE_SECURE: "false" }
+    ports: ["3000:3000"]
+    depends_on: [backend]
+volumes: { mongo: {}, redis: {} }

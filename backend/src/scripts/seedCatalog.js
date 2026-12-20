@@ -1,0 +1,140 @@
+// npm run seed:catalog  →  a starting catalog, so the store, gifts, rooms and support work on day one.
+// Safe to run again: it never changes or repeats what is there, it only adds what is missing. Everything can be changed in the dashboard.
+import mongoose from 'mongoose';
+import { connectDb, redis } from '../lib/infra.js';
+import { HELP, LEVELS, MISSIONS, QUESTIONS, WORDS } from './playContent.js';
+import { Catalog, RESOURCES } from '../modules/catalog/catalog.js';
+
+const n = (nameAr, nameEn, rest = {}) => ({ nameAr, nameEn, ...rest });
+/** The animation of each gift from the first version. */
+const FIRST_GIFTS = { Rose: 'petals', Heart: 'hearts', Star: 'stars', Trophy: 'confetti', Crown: 'crown', Diamond: 'sparkle', Rocket: 'meteor', 'Luxury car': 'fireworks', 'Golden lion': 'gold_rain', 'Royal castle': 'fireworks' };
+const ordered = (list) => list.map((x, order) => ({ ...x, order }));
+async function fill(key, list) {
+  const Model = Catalog[key];
+  if (await Model.estimatedDocumentCount()) return Model.find().lean();
+  const rows = [];
+  for (const item of ordered(list)) {
+    const value = RESOURCES[key].schema.parse(item);
+    const problem = await RESOURCES[key].check?.(value);
+    if (problem) throw new Error(`${key}: ${item.nameEn ?? item.title} → ${problem}`);
+    rows.push((await Model.create(value)).toObject());
+  }
+  console.log(`${key}: ${rows.length}`);
+  return rows;
+}
+/** For items that came in a later version: adds each one once, also when the team archived it since. */
+async function add(key, list, by = 'nameEn') {
+  const Model = Catalog[key];
+  const known = new Set(await Model.distinct(by));
+  const start = await Model.countDocuments();
+  let added = 0;
+  for (const item of list.filter((x) => !known.has(x[by]))) {
+    const value = RESOURCES[key].schema.parse({ ...item, order: start + added });
+    const problem = await RESOURCES[key].check?.(value);
+    if (problem) throw new Error(`${key}: ${item.nameEn} → ${problem}`);
+    await Model.create(value);
+    added += 1;
+  }
+  if (added) console.log(`${key}: +${added}`);
+}
+/** A first season of 30 days, so that there is something to play for. The team plans the next ones. */
+async function seedSeason() {
+  if (await Catalog.seasons.estimatedDocumentCount()) return;
+  const season = await Catalog.seasons.create(RESOURCES.seasons.schema.parse({ ...n('موسم البداية', 'Opening season', { icon: '🏮' }), descriptionAr: 'اجمع النقاط من اللعب والكلام وخذ الجوائز قبل نهاية الموسم.', descriptionEn: 'Collect points by playing and talking, and take the prizes before the season ends.', effect: 'lanterns', startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 30 * 864e5).toISOString() }));
+  for (const [i, [points, coins, nameAr, nameEn, icon]] of [[100, 10, 'أول خطوة', 'First step', '🥉'], [500, 30, 'متحمس', 'Keen', '🥈'], [1500, 80, 'نجم الموسم', 'Season star', '🥇'], [4000, 200, 'أسطورة الموسم', 'Season legend', '👑']].entries()) await Catalog['season-rewards'].create(RESOURCES['season-rewards'].schema.parse({ season: String(season._id), points, coins, nameAr, nameEn, icon, order: i }));
+  console.log('seasons: 1');
+}
+export async function seedCatalog() {
+  await add('quiz-questions', QUESTIONS, 'textAr');
+  await add('secret-words', WORDS, 'nameAr');
+  await fill('missions', MISSIONS);
+  await add('level-rewards', LEVELS, 'level');
+  await add('help-topics', HELP, 'key');
+  await seedSeason();
+  await fill('room-categories', [n('دردشة', 'Chat', { icon: '💬' }), n('موسيقى', 'Music', { icon: '🎵' }), n('ألعاب', 'Games', { icon: '🎮' }), n('رياضة', 'Sports', { icon: '⚽' }), n('تعليم', 'Learning', { icon: '📚' }), n('شعر وأدب', 'Poetry', { icon: '🖋️' })]);
+  await fill('support-categories', [n('مشكلة تقنية', 'Technical problem', { key: 'technical' }), n('مشكلة في الحساب', 'Account', { key: 'account', priority: 'high' }), n('شراء الكوينز', 'Coin purchase', { key: 'coins', priority: 'high' }), n('مشتريات ناقصة', 'Missing purchase', { key: 'missing', priority: 'high' }), n('الهدايا', 'Gifts', { key: 'gifts' }), n('المتجر', 'Store', { key: 'store' }), n('شكوى من غرفة', 'Room complaint', { key: 'room' }), n('شكوى من مجموعة', 'Group complaint', { key: 'group' }), n('إبلاغ عن إساءة', 'Report abuse', { key: 'abuse', priority: 'urgent' }), n('نزاع دفع', 'Payment dispute', { key: 'payment', priority: 'high' }), n('اقتراح', 'Suggestion', { key: 'idea', priority: 'low' }), n('استفسار عام', 'General question', { key: 'general' })]);
+  await fill('saved-replies', [{ title: 'طلب تفاصيل', text: 'شكرًا لتواصلك. من فضلك أرسل لقطة شاشة ووقت حدوث المشكلة لنراجعها.' }, { title: 'تم الحل', text: 'تم حل المشكلة. جرّب الآن، ولو تكررت اكتب لنا هنا.' }]);
+  await fill('gifts', [n('وردة', 'Rose', { icon: '🌹', price: 10 }), n('قلب', 'Heart', { icon: '❤️', price: 20 }), n('نجمة', 'Star', { icon: '⭐', price: 50 }), n('كأس', 'Trophy', { icon: '🏆', price: 200, category: 'premium', rarity: 'uncommon' }), n('تاج', 'Crown', { icon: '👑', price: 500, category: 'premium', rarity: 'rare' }), n('ألماسة', 'Diamond', { icon: '💎', price: 1000, category: 'animated', rarity: 'rare' }), n('صاروخ', 'Rocket', { icon: '🚀', price: 2500, category: 'animated', rarity: 'epic' }), n('سيارة فاخرة', 'Luxury car', { icon: '🏎️', price: 5000, category: 'animated', rarity: 'epic' }), n('أسد ذهبي', 'Golden lion', { icon: '🦁', price: 10000, category: 'vip', rarity: 'legendary' }), n('قلعة ملكية', 'Royal castle', { icon: '🏰', price: 25000, category: 'animated', rarity: 'mythic' })].map((x) => ({ ...x, effect: FIRST_GIFTS[x.nameEn] })));
+  await fill('coin-packages', [['صغيرة', 'Small', 100, 0, 1500], ['أساسية', 'Basic', 500, 25, 6500], ['الأكثر طلبًا', 'Popular', 1200, 100, 14000], ['مميزة', 'Premium', 3000, 350, 32000], ['كبيرة', 'Large', 7000, 1000, 70000], ['VIP', 'VIP', 15000, 3000, 140000]].map(([a, e, coins, bonus, priceMinor], i) => n(a, e, { coins, bonus, priceMinor, tag: i === 2 ? 'popular' : '', skuGoogle: `coins_${coins}`, skuApple: `coins_${coins}` })));
+  await fill('boost-packages', [['ساعة', '1 hour', 1, 50], ['٦ ساعات', '6 hours', 6, 250], ['١٢ ساعة', '12 hours', 12, 450], ['يوم', '24 hours', 24, 800], ['٣ أيام', '3 days', 72, 2000], ['أسبوع', '7 days', 168, 4000]].map(([a, e, hours, price]) => n(a, e, { hours, price })));
+  const badges = await fill('badges', [
+    n('أول رسالة', 'First message', { icon: '✉️', category: 'achievement' }), n('اجتماعي', 'Social', { icon: '🤝', category: 'social', rarity: 'uncommon' }), n('ساهر الشهر', 'Month of nights', { icon: '🌙', category: 'activity', rarity: 'epic' }), n('كريم', 'Generous', { icon: '🎁', category: 'supporter', rarity: 'rare' }),
+    n('داعم', 'Supporter', { icon: '💛', category: 'supporter', rarity: 'rare', purchasable: true }), n('VIP', 'VIP', { icon: '👑', category: 'vip', rarity: 'epic' }), n('مؤسس', 'Founder', { icon: '🏛️', category: 'founder', rarity: 'legendary' }), n('فريق سمر', 'Samar staff', { icon: '🛡️', category: 'official', rarity: 'mythic', official: true, color: '#7FD6AE' }),
+    ...[['بطل الغرفة', 'Room champion', '🏆'], ['أسطورة الغرفة', 'Room legend', '🔥'], ['أفضل مساهم', 'Top contributor', '🌟'], ['ضيف خاص', 'Special guest', '🎤'], ['عضو موثوق', 'Trusted member', '✅']].map(([a, e, icon]) => n(a, e, { icon, category: 'room', scope: 'room', ownerAssignable: true })),
+    ...[['عضو مؤسس', 'Founding member', '🌱'], ['أفضل مساهم', 'Top contributor', '🌟'], ['داعم المجموعة', 'Group supporter', '💚']].map(([a, e, icon]) => n(a, e, { icon, category: 'group', scope: 'group', ownerAssignable: true })),
+  ]);
+  const badge = (en) => badges.find((b) => b.nameEn === en)?._id.toString() ?? null;
+  await fill('achievements', [['أول رسالة', 'First message', '✉️', 'messages', 1, 'First message'], ['١٠٠ رسالة', '100 messages', '💬', 'messages', 100], ['١٠٠٠ رسالة', '1,000 messages', '📣', 'messages', 1000], ['أول صديق', 'First friend', '🤝', 'friends', 1], ['٥٠ صديقًا', '50 friends', '🎉', 'friends', 50, 'Social'], ['أول غرفة', 'First room', '🚪', 'roomsJoined', 1], ['أول مجموعة', 'First group', '👥', 'groupsCreated', 1], ['أول هدية', 'First gift', '🎁', 'giftsReceived', 1], ['كريم', 'Generous', '💝', 'giftsSent', 50, 'Generous'], ['٧ أيام متتالية', '7 day streak', '🔥', 'streak', 7], ['٣٠ يومًا متتالية', '30 day streak', '🌙', 'streak', 30, 'Month of nights']].map(([a, e, icon, metric, threshold, b]) => n(a, e, { icon, metric, threshold, points: Math.min(500, 10 + threshold), badge: b ? badge(b) : null })));
+  const [faces] = await fill('sticker-packs', [n('وجوه', 'Faces', { free: true, stickers: ['😀', '😂', '🥰', '😎', '🤔', '😴', '😭', '😡', '🥳', '🤯', '😇', '🙈'] }), n('سهرة', 'Night out', { stickers: ['🌙', '⭐', '🕯️', '☕', '🎶', '🎤', '🪩', '🔥', '🌃', '🍿'] })]);
+  const night = await Catalog['sticker-packs'].findOne({ free: false }).lean();
+  await fill('store-categories', [['names', 'الأسماء', 'Names', '🔤'], ['frames', 'إطارات الصورة', 'Frames', '🖼️'], ['covers', 'الأغلفة والخلفيات', 'Covers and backgrounds', '🌌'], ['effects', 'التأثيرات', 'Effects', '✨'], ['chat', 'المحادثات', 'Chat', '💬'], ['stickers', 'الملصقات', 'Stickers', '😀'], ['badges', 'الشارات', 'Badges', '🏅'], ['rooms', 'الغرف', 'Rooms', '🎪'], ['publishing', 'النشر', 'Publishing', '📰']].map(([key, a, e, icon]) => n(a, e, { key, icon })));
+  const g = (...colors) => ({ type: 'gradient', colors });
+  await fill('products', [
+    n('اسم بلون الفانوس', 'Lantern name', { category: 'names', kind: 'name_color', render: g('#F5AD4B'), price: 150, featured: true }), n('اسم بتدرج الغروب', 'Sunset name', { category: 'names', kind: 'name_color', render: g('#F5AD4B', '#E0445C'), price: 400, rarity: 'rare', featured: true }), n('اسم يلمع', 'Shimmer name', { category: 'names', kind: 'name_animation', render: { type: 'shimmer' }, price: 900, rarity: 'epic' }),
+    n('خط عريض', 'Bold Name', { category: 'names', kind: 'name_style', render: { style: 'bold', sample: 'Samar' }, price: 200 }), n('خط رقعة', 'Script Name', { category: 'names', kind: 'name_style', render: { style: 'script', sample: 'Samar' }, price: 500, rarity: 'rare' }), n('خط قوطي', 'Gothic Name', { category: 'names', kind: 'name_style', render: { style: 'fraktur', sample: 'Samar' }, price: 500, rarity: 'rare' }),
+    n('إطار ذهبي', 'Gold frame', { category: 'frames', kind: 'frame', render: { type: 'ring', colors: ['#F7C27A', '#8A5200'] }, price: 300 }), n('إطار زمردي', 'Emerald frame', { category: 'frames', kind: 'frame', render: { type: 'ring', colors: ['#7FD6AE', '#17694A'] }, price: 300 }), n('إطار دوّار', 'Spinning frame', { category: 'frames', kind: 'frame', render: { type: 'ring', colors: ['#F5AD4B', '#E0445C', '#7FD6AE'], spin: true }, price: 1200, rarity: 'epic', exclusive: true }), n('إطار VIP', 'VIP frame', { category: 'frames', kind: 'frame', render: { type: 'ring', colors: ['#FFFFFF', '#F5AD4B'], spin: true }, price: 800, rarity: 'legendary', vipOnly: true }),
+    n('غلاف الليل', 'Night cover', { category: 'covers', kind: 'cover', render: g('#0C1715', '#27403A'), price: 250 }), n('غلاف الغروب', 'Sunset cover', { category: 'covers', kind: 'cover', render: g('#E0445C', '#F5AD4B'), price: 350 }), n('خلفية البحر', 'Sea background', { category: 'covers', kind: 'background', render: g('#0E3B43', '#12211E'), price: 350 }),
+    n('دخول بالصاروخ', 'Rocket entrance', { category: 'effects', kind: 'entrance', render: { type: 'emoji', value: '🚀' }, price: 700, rarity: 'rare' }), n('دخول ملكي', 'Royal entrance', { category: 'effects', kind: 'entrance', render: { type: 'emoji', value: '👑' }, price: 1500, rarity: 'epic' }), n('زيارة بالورد', 'Roses on visit', { category: 'effects', kind: 'visit_effect', render: { type: 'emoji', value: '🌹' }, price: 400 }), n('أيقونة قمر', 'Moon status', { category: 'effects', kind: 'status_icon', render: { type: 'emoji', value: '🌙' }, price: 100 }),
+    n('فقاعات زمردية', 'Emerald bubbles', { category: 'chat', kind: 'bubble', render: g('#17694A', '#2E8B67'), price: 200 }), n('فقاعات الغروب', 'Sunset bubbles', { category: 'chat', kind: 'bubble', render: g('#B3261E', '#C65A11'), price: 350, rarity: 'rare' }), n('خلفية سماء الليل', 'Night sky wallpaper', { category: 'chat', kind: 'wallpaper', render: g('#0C1715', '#1B2A4A'), price: 250 }),
+    ...(night ? [n('ملصقات السهرة', 'Night out stickers', { category: 'stickers', kind: 'sticker_pack', stickerPack: String(night._id), price: 200 })] : []), ...(badge('Supporter') ? [n('شارة داعم', 'Supporter badge', { category: 'badges', kind: 'badge', badge: badge('Supporter'), price: 1000, rarity: 'rare' })] : []),
+    n('ثيم غرفة الغروب', 'Sunset room', { category: 'rooms', kind: 'room_theme', render: g('#3A1520', '#12211E'), price: 600 }), n('تصريح نشر ٣٠ يومًا', 'Publishing pass, 30 days', { category: 'publishing', kind: 'publisher', render: { tier: 'standard' }, ownership: 'timed', durationDays: 30, price: 500, featured: true }),
+  ]);
+  await fill('plans', [['basic', 'أساسية', 'Basic', 300, 5, 0, 0, '', 0], ['vip', 'VIP', 'VIP', 900, 10, 1, 5, 'standard', 50], ['premium', 'مميزة', 'Premium', 1800, 15, 2, 10, 'premium', 150], ['elite', 'النخبة', 'Elite', 3500, 20, 4, 20, 'premium', 400], ['legendary', 'الأسطورية', 'Legendary', 8000, 30, 8, 40, 'vip', 1000]].map(([tier, a, e, price, storeDiscountPercent, extraRooms, extraGroups, publisherTier, monthlyCoins]) => n(a, e, { tier, price, badge: tier === 'basic' ? null : badge('VIP'), skuGoogle: `sub_${tier}`, skuApple: `sub_${tier}`, benefits: { storeDiscountPercent, extraRooms, extraGroups, publisherTier, monthlyCoins, textAr: [`خصم ${storeDiscountPercent}% في المتجر`, ...(extraRooms ? [`${extraRooms} غرف إضافية`] : []), ...(publisherTier ? ['نشر المنشورات'] : []), ...(monthlyCoins ? [`${monthlyCoins} كوين هدية`] : [])], textEn: [`${storeDiscountPercent}% off in the store`, ...(extraRooms ? [`${extraRooms} extra rooms`] : []), ...(publisherTier ? ['Publish posts'] : []), ...(monthlyCoins ? [`${monthlyCoins} bonus coins`] : [])] } })));
+  await seedLuxury(n, g);
+  await seedJewels(n);
+  return faces;
+}
+
+/** The second collection: animations, entry messages, colors, moving pictures and a much longer gift list. */
+async function seedLuxury(n, g) {
+  for (const [nameEn, effect] of Object.entries(FIRST_GIFTS)) await Catalog.gifts.updateOne({ nameEn, effect: { $exists: false } }, { effect });
+  await add('gifts', [
+    ['قهوة', 'Coffee', '☕', 5, 'bubbles'], ['شوكولاتة', 'Chocolate', '🍫', 15, 'hearts'], ['مصافحة', 'Handshake', '🤝', 15, 'sparkle'], ['آيس كريم', 'Ice cream', '🍦', 25, 'snow'], ['ورد التوليب', 'Tulips', '🌷', 30, 'petals'], ['فانوس', 'Lantern', '🏮', 40, 'lanterns'], ['بالون', 'Balloon', '🎈', 40, 'bubbles'], ['قبلة', 'Kiss', '💋', 60, 'hearts'], ['دبدوب', 'Teddy bear', '🧸', 80, 'hearts'], ['كعكة', 'Cake', '🎂', 100, 'confetti'], ['باقة ورد', 'Bouquet', '💐', 120, 'petals'], ['جيتار', 'Guitar', '🎸', 150, 'stars'], ['فراشة', 'Butterfly', '🦋', 180, 'butterflies'],
+    ['ميكروفون ذهبي', 'Golden microphone', '🎤', 250, 'gold_rain', 'premium', 'uncommon'], ['عطر فاخر', 'Fine perfume', '🧴', 300, 'sparkle', 'premium', 'uncommon'], ['طاووس', 'Peacock', '🦚', 400, 'feathers', 'premium', 'uncommon'], ['خاتم', 'Ring', '💍', 600, 'sparkle', 'premium', 'rare'], ['ساعة ذهبية', 'Gold watch', '⌚', 800, 'gold_rain', 'premium', 'rare'], ['بجعة', 'Swan', '🦢', 900, 'feathers', 'premium', 'rare'],
+    ['برق', 'Lightning', '⚡', 1200, 'lightning', 'animated', 'rare'], ['دراجة نارية', 'Motorbike', '🏍️', 1500, 'fire', 'animated', 'rare'], ['حصان عربي', 'Arabian horse', '🐎', 1800, 'gold_rain', 'animated', 'epic'], ['دولفين', 'Dolphin', '🐬', 2000, 'bubbles', 'animated', 'epic'], ['شهاب', 'Meteor', '☄️', 3000, 'meteor', 'animated', 'epic'], ['صقر', 'Falcon', '🦅', 3500, 'feathers', 'animated', 'epic'], ['يخت', 'Yacht', '🛥️', 6000, 'fireworks', 'animated', 'epic'], ['طائرة خاصة', 'Private jet', '🛩️', 8000, 'confetti', 'animated', 'legendary'], ['تنين', 'Dragon', '🐉', 12000, 'fire', 'animated', 'legendary'], ['عنقاء', 'Phoenix', '🔥', 15000, 'fire', 'animated', 'legendary'], ['كوكب', 'Planet', '🪐', 18000, 'galaxy', 'animated', 'legendary'],
+    ['الأهرامات', 'Pyramids', '🔺', 20000, 'gold_rain', 'animated', 'mythic'], ['مجرة', 'Galaxy', '🌌', 30000, 'galaxy', 'animated', 'mythic'], ['عرش الملوك', 'Throne of kings', '🪑', 40000, 'crown', 'vip', 'mythic'], ['ملك الليل', 'King of the night', '🤴', 50000, 'aurora', 'vip', 'mythic'],
+  ].map(([a, e, icon, price, effect, category, rarity]) => n(a, e, { icon, price, effect, ...(category && { category, rarity }) })));
+  await add('store-categories', [['entries', 'الدخول للغرف', 'Entrances', '🚪'], ['profile', 'البروفايل', 'Profile', '🪞']].map(([key, a, e, icon]) => n(a, e, { key, icon })), 'key');
+  const sold = [['نجم سمر', 'Samar star', '🌟', 400, '#E9B949'], ['القلب الذهبي', 'Golden heart', '💛', 400, '#F2C75C'], ['الملك', 'The King', '🤴', 1500, '#D9A441'], ['الملكة', 'The Queen', '👸', 1500, '#D98AB5'], ['الأسطورة', 'The Legend', '🔥', 3000, '#E5673C'], ['الماس', 'Diamond club', '💎', 5000, '#7FC7E8']];
+  await add('badges', sold.map(([a, e, icon, , color], i) => n(a, e, { icon, color, category: 'supporter', rarity: ['uncommon', 'uncommon', 'rare', 'rare', 'epic', 'legendary'][i], purchasable: true })));
+  const badgeId = async (nameEn) => (await Catalog.badges.findOne({ nameEn, purchasable: true, official: false }).lean())?._id.toString() ?? null;
+  const ring = (style, ...colors) => ({ type: 'ring', style, colors });
+  const list = [
+    // Frames
+    ['إطار النيون', 'Neon frame', 'frames', 'frame', ring('neon', '#4DE1FF', '#B36BFF'), 900, 'rare'], ['إطار اللهب', 'Flame frame', 'frames', 'frame', ring('flame', '#FFD36B', '#F0532D'), 1400, 'epic'], ['إطار النجوم', 'Starry frame', 'frames', 'frame', ring('stars', '#F2D79B', '#8FB7FF'), 1400, 'epic'], ['إطار الورد', 'Rose frame', 'frames', 'frame', ring('petals', '#F7A8C4', '#C2416B'), 1100, 'rare'], ['إطار الأجنحة', 'Winged frame', 'frames', 'frame', ring('wings', '#FFF3D1', '#D9A441'), 2200, 'legendary'], ['إطار التاج الملكي', 'Royal crown frame', 'frames', 'frame', ring('crown', '#F8DE9A', '#B98532'), 3000, 'legendary'], ['إطار الماس', 'Diamond frame', 'frames', 'frame', ring('diamond', '#FFFFFF', '#7FC7E8'), 4500, 'mythic'],
+    // Names and messages
+    ['اسم ذهبي', 'Golden name', 'names', 'name_color', g('#F8DE9A', '#C8923A'), 600, 'rare'], ['اسم المحيط', 'Ocean name', 'names', 'name_color', g('#5FD3F3', '#3F7BE0'), 400, 'uncommon'], ['اسم الورد', 'Rose name', 'names', 'name_color', g('#FFA9C6', '#D9447E'), 400, 'uncommon'], ['اسم الزمرد', 'Emerald name', 'names', 'name_color', g('#7FE3B0', '#1F9A67'), 400, 'uncommon'], ['اسم قوس قزح', 'Rainbow name', 'names', 'name_color', g('#FF7A7A', '#FFC861', '#6FE39A', '#63B8FF', '#C08BFF'), 1500, 'epic'],
+    ...[['ذهبي', 'Gold', '#D9A441'], ['سماوي', 'Sky', '#3FA9E0'], ['وردي', 'Pink', '#E0588F'], ['زمردي', 'Emerald', '#2FA36B'], ['بنفسجي', 'Violet', '#9B6BE0'], ['مرجاني', 'Coral', '#E8704F']].map(([a, e, color]) => [`رسائل بلون ${a}`, `${e} messages`, 'chat', 'message_color', { color }, 250, 'common']),
+    // Rooms: entrances and words
+    ['رسالة دخول خاصة', 'Custom entry message', 'entries', 'entry_message', {}, 1000, 'rare', { featured: true, descriptionAr: 'اكتب جملتك واختر لونها، وتظهر للجميع كلما دخلت غرفة. مجانية لأعضاء VIP.', descriptionEn: 'Write your own line and pick its color. Everyone sees it when you enter a room. Free for VIP.' }],
+    ['دخول الألعاب النارية', 'Fireworks entrance', 'entries', 'entrance', { type: 'emoji', value: '🎆', effect: 'fireworks' }, 1200, 'epic'], ['دخول الأسد', 'Lion entrance', 'entries', 'entrance', { type: 'emoji', value: '🦁', effect: 'gold_rain' }, 2500, 'legendary'], ['دخول العنقاء', 'Phoenix entrance', 'entries', 'entrance', { type: 'emoji', value: '🔥', effect: 'fire' }, 3500, 'legendary'], ['دخول المجرة', 'Galaxy entrance', 'entries', 'entrance', { type: 'emoji', value: '🌌', effect: 'galaxy' }, 4000, 'mythic'], ['دخول الفراشات', 'Butterfly entrance', 'entries', 'entrance', { type: 'emoji', value: '🦋', effect: 'butterflies' }, 900, 'rare'],
+    // Profile
+    ['صورة شخصية متحركة', 'Animated profile picture', 'profile', 'gif_avatar', {}, 1500, 'epic', { featured: true, descriptionAr: 'ارفع صورة GIF لتكون صورتك الشخصية، وتتحرك في كل مكان.', descriptionEn: 'Upload a GIF as your profile picture. It moves everywhere.' }],
+    ...[['ألعاب نارية', 'Fireworks', 'fireworks', 1200, 'rare'], ['قلوب طائرة', 'Flying hearts', 'hearts', 600, 'uncommon'], ['بتلات الورد', 'Rose petals', 'petals', 600, 'uncommon'], ['نجوم ساقطة', 'Falling stars', 'stars', 700, 'uncommon'], ['ثلج هادئ', 'Quiet snow', 'snow', 500, 'common'], ['مطر ذهبي', 'Golden rain', 'gold_rain', 1800, 'epic'], ['فراشات', 'Butterflies', 'butterflies', 900, 'rare'], ['فقاعات', 'Bubbles', 'bubbles', 500, 'common'], ['برق', 'Lightning', 'lightning', 1600, 'epic'], ['شفق قطبي', 'Northern lights', 'aurora', 2000, 'epic'], ['مجرة', 'Galaxy', 'galaxy', 3000, 'legendary'], ['لهب', 'Fire', 'fire', 1600, 'epic'], ['ريش ملائكي', 'Angel feathers', 'feathers', 1000, 'rare'], ['فوانيس السماء', 'Sky lanterns', 'lanterns', 1300, 'rare'], ['قصاصات احتفال', 'Party confetti', 'confetti', 600, 'uncommon'], ['شهب', 'Meteor shower', 'meteor', 1500, 'epic'], ['تتويج', 'Coronation', 'crown', 3500, 'legendary']].map(([a, e, effect, price, rarity]) => [`بروفايل: ${a}`, `Profile: ${e}`, 'profile', 'profile_effect', { type: 'fx', effect }, price, rarity]),
+    ['غلاف ذهب الليل', 'Midnight gold cover', 'covers', 'cover', g('#0E1320', '#3A2E14', '#C8923A'), 900, 'rare'], ['غلاف الشفق', 'Aurora cover', 'covers', 'cover', g('#0B1B2B', '#1E6B6B', '#7A4FC2'), 900, 'rare'], ['غرفة ملكية', 'Royal room', 'rooms', 'room_theme', g('#1A1430', '#3B2A12'), 1500, 'epic'], ['غرفة المحيط', 'Ocean room', 'rooms', 'room_theme', g('#08202E', '#0E4A5C'), 900, 'rare'],
+  ].map(([a, e, category, kind, render, price, rarity, more]) => n(a, e, { category, kind, render, price, rarity, ...more }));
+  for (const [a, e, , price] of sold) list.push(n(`شارة ${a}`, `${e} badge`, { category: 'badges', kind: 'badge', badge: await badgeId(e), price }));
+  list.push(n('تصريح نشر ٩٠ يومًا', 'Publishing pass, 90 days', { category: 'publishing', kind: 'publisher', render: { tier: 'premium' }, ownership: 'timed', durationDays: 90, price: 1200, rarity: 'rare' }));
+  await add('products', list);
+}
+
+/** The third collection: badges drawn as moving jewels beside the name. */
+async function seedJewels(n) {
+  const list = [
+    ['درع الفارس', 'Knight shield', 'shield', '🛡️', 800, 'uncommon', '#D5DCE8', '#4E79C9'], ['نجمة المساء', 'Evening star', 'star', '⭐', 800, 'uncommon', '#F8DE9A', '#8FB7FF'], ['القلب الياقوتي', 'Ruby heart', 'heart', '❤️', 900, 'uncommon', '#FFC6D3', '#D8365F'], ['هلال الليل', 'Night crescent', 'moon', '🌙', 900, 'uncommon', '#F2D79B', '#33457F'],
+    ['وردة القصر', 'Palace rose', 'rose', '🌹', 1200, 'rare', '#F7A8C4', '#B92C57'], ['الصاعقة', 'Thunderbolt', 'bolt', '⚡', 1400, 'rare', '#FFE27A', '#5B6BE0'], ['إكليل النصر', 'Victory laurel', 'laurel', '🏆', 1600, 'rare', '#E9C765', '#2F8F5B'], ['شمس الملوك', 'Sun of kings', 'sun', '☀️', 1800, 'rare', '#FFD36B', '#E8772E'],
+    ['اللهب الخالد', 'Eternal flame', 'flame', '🔥', 2200, 'epic', '#FFD36B', '#F0532D'], ['عين حورس', 'Eye of Horus', 'eye', '👁️', 2600, 'epic', '#E9C765', '#1FA3A0'], ['السيفان', 'Twin swords', 'sword', '⚔️', 2800, 'epic', '#E6ECF5', '#A63A4A'], ['كوكب زحل', 'Saturn', 'planet', '🪐', 3200, 'epic', '#F0C98A', '#7A5BD0'],
+    ['الأجنحة الذهبية', 'Golden wings', 'wings', '🪽', 4500, 'legendary', '#F8DE9A', '#D8365F'], ['أسد سمر', 'Lion of Samar', 'lion', '🦁', 6000, 'legendary', '#F0BE5A', '#8A4B1E'], ['التاج الإمبراطوري', 'Imperial crown', 'crown', '👑', 9000, 'mythic', '#F8DE9A', '#D8365F'], ['ماسة الخلود', 'Eternal diamond', 'gem', '💎', 12000, 'mythic', '#FFFFFF', '#63C8F0'],
+  ];
+  await add('badges', list.map(([a, e, emblem, icon, , rarity, ...colors]) => n(a, e, { emblem, icon, rarity, colors, color: colors[0], category: 'supporter', purchasable: true })));
+  const products = [];
+  for (const [a, e, , , price, rarity] of list) products.push(n(`شارة ${a}`, `${e} jewel`, { category: 'badges', kind: 'badge', badge: String((await Catalog.badges.findOne({ nameEn: e, official: false }).lean())._id), price, rarity, featured: rarity === 'mythic' }));
+  await add('products', products);
+}
+if (process.argv[1]?.endsWith('seedCatalog.js')) {
+  await connectDb();
+  await seedCatalog();
+  await mongoose.disconnect();
+  redis.disconnect();
+  console.log('Catalog is ready.');
+}

@@ -1,0 +1,108 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import compression from 'compression';
+import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { env, isTest } from './config/env.js';
+import { AppError } from './config/errors.js';
+import { logger, redis } from './lib/infra.js';
+import { createApi, errorHandler, openToSocket } from './lib/http.js';
+import { buildOpenapi } from './lib/openapi.js';
+import { getSettings } from './modules/settings/settings.js';
+import { provider } from './modules/media/media.service.js';
+import auth from './modules/auth/auth.routes.js';
+import users from './modules/users/users.routes.js';
+import social from './modules/social/social.routes.js';
+import chats from './modules/chats/chat.routes.js';
+import media from './modules/media/media.routes.js';
+import notifications from './modules/notifications/notifications.routes.js';
+import reports from './modules/reports/reports.js';
+import admin from './modules/admin/admin.routes.js';
+import catalog from './modules/catalog/catalog.js';
+import engagement, { adminBadges } from './modules/engagement/engagement.js';
+import wallet, { adminWallet } from './modules/economy/wallet.js';
+import subscriptions, { adminSubscriptions } from './modules/economy/subscriptions.js';
+import store from './modules/economy/store.js';
+import gifts from './modules/economy/gifts.js';
+import payments, { adminPayments, webhooks } from './modules/economy/payments.js';
+import polls from './modules/polls/polls.js';
+import { rooms } from './modules/spaces/rooms.js';
+import { groups } from './modules/spaces/groups.js';
+import audio, { livekit, livekitWebhook } from './modules/spaces/audio.js';
+import tools, { scheduled } from './modules/extras/extras.js';
+import stories from './modules/stories/stories.js';
+import tweets from './modules/tweets/tweets.js';
+import support, { adminSupport } from './modules/support/support.js';
+import search from './modules/search/search.js';
+import platform from './modules/admin/platform.routes.js';
+import announcements from './modules/admin/announcements.js';
+import games from './modules/play/games.js';
+import battles from './modules/play/battles.js';
+import adminPlay from './modules/play/admin.js';
+import growth from './modules/growth/growth.js';
+import referral, { adminReferrals, publicPages } from './modules/growth/referral.js';
+import families, { adminFamilies } from './modules/growth/families.js';
+import together, { watchPages } from './modules/growth/together.js';
+import match from './modules/growth/match.js';
+import earnings, { adminEarnings } from './modules/growth/earnings.js';
+import help from './modules/growth/help.js';
+import './modules/reports/targets.js';
+
+const system = createApi('System', '/api/v1');
+system.route({
+  method: 'get', path: '/config', auth: 'public', summary: 'What the app needs before sign-in',
+  response: z.object({
+    app: z.object({ nameAr: z.string(), nameEn: z.string(), maintenance: z.boolean(), minAppVersion: z.string() }),
+    registration: z.object({ enabled: z.boolean(), nameMin: z.number(), nameMax: z.number() }),
+    messages: z.object({ maxLength: z.number(), editWindowMinutes: z.number(), deleteWindowMinutes: z.number() }),
+    features: z.object({ audio: z.boolean(), stories: z.boolean(), translation: z.boolean(), games: z.boolean(), invite: z.boolean(), families: z.boolean(), match: z.boolean(), earnings: z.boolean(), watch: z.boolean(), meets: z.boolean(), bonds: z.boolean() }),
+    uploads: z.object({ enabled: z.boolean(), imageMb: z.number(), videoMb: z.number(), audioMb: z.number(), documentMb: z.number() }),
+  }),
+  handler: async () => {
+    const { app, registration: r, messages: m, uploads, audio: a, stories: s, games: g, referral: i, families: f, match: v, earnings: e, together: t } = await getSettings();
+    return {
+      app, registration: { enabled: r.enabled, nameMin: r.nameMin, nameMax: r.nameMax },
+      messages: { maxLength: m.maxLength, editWindowMinutes: m.editWindowMinutes, deleteWindowMinutes: m.deleteWindowMinutes },
+      features: { audio: a.enabled && livekit.configured(), stories: s.enabled, translation: Boolean(env.TRANSLATE_URL), games: g.enabled, invite: i.enabled, families: f.enabled, match: v.enabled && livekit.configured(), earnings: e.enabled, ...t },
+      uploads: { enabled: provider.configured(), ...uploads },
+    };
+  },
+});
+
+export const modules = [system, auth, users, social, chats, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, support, search, scheduled, tools, announcements,
+  games, battles, growth, referral, families, together, match, earnings, help, adminPlay, adminReferrals, adminFamilies, adminEarnings,
+  catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, platform, admin];
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({ origin: env.CORS_ORIGINS, maxAge: 600 }));
+  app.use(compression());
+  // Webhook signatures cover the raw bytes, so these come before the JSON parser.
+  app.use('/webhooks', webhooks, livekitWebhook);
+  app.use(express.json({ limit: '256kb' }));
+  if (!isTest) app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url.startsWith('/health') } }));
+
+  app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
+  app.get('/health/ready', async (_req, res) => {
+    const mongo = mongoose.connection.readyState === 1;
+    const cache = await redis.ping().then(() => true, () => false);
+    res.status(mongo && cache ? 200 : 503).json({ status: mongo && cache ? 'ok' : 'unavailable', mongo, redis: cache });
+  });
+
+  const spec = buildOpenapi(env.APP_BASE_URL);
+  app.get('/docs.json', (_req, res) => res.json(spec));
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+
+  app.use(publicPages, watchPages);
+  for (const m of modules) app.use(m.base, m.router);
+  openToSocket(modules);
+  app.use((_req, _res, next) => next(new AppError('NOT_FOUND')));
+  app.use(errorHandler(logger));
+  return app;
+}

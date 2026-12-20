@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Samar is a lit evening: midnight blue and champagne gold at night, ivory and navy by day. The app uses the same colors. */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  --font-display: var(--font-sans);
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-good: var(--good);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f8f6f1; --panel: #ffffff; --raised: #f0ece2; --line: #e7e1d4; --ink: #1b1e2b; --dim: #646779;
+  --accent: #2b3a67; --accent-ink: #ffffff; --accent-text: #2b3a67; --danger: #b3413a; --good: #2e7d5b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #0c101c; --panel: #151b2c; --raised: #1f2740; --line: #29324d; --ink: #f1eee6; --dim: #a3a9bd;
+    --accent: #e5c88a; --accent-ink: #241b08; --accent-text: #ebd3a0; --danger: #f0a29b; --good: #7cc7a0;
+  }
+}
+
+@layer base {
+  html { font-size: 15px; }
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  h1, h2 { font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  td, th { text-align: start; }
+}
+
+@layer components {
+  .panel { @apply rounded-2xl border border-line bg-panel; }
+  .btn { @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-panel px-3.5 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-default disabled:opacity-50; }
+  .btn-primary { @apply border-transparent bg-accent text-accent-ink hover:bg-accent/85; }
+  .btn-danger { @apply text-danger; }
+  .field { @apply min-h-9 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm; }
+  .label { @apply mb-1 block text-sm text-dim; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

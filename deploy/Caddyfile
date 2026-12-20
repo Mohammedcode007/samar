@@ -1,0 +1,9 @@
+# Certificates are requested and renewed by Caddy itself. WebSocket passes through as it is.
+{$API_DOMAIN} {
+	encode
+	reverse_proxy backend:4000
+}
+{$ADMIN_DOMAIN} {
+	encode
+	reverse_proxy admin:3000
+}

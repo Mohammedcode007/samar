@@ -1,0 +1,313 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api.dart';
+import '../core/message_log.dart';
+import '../core/models.dart';
+import '../core/session.dart';
+import '../core/socket.dart';
+import '../core/store.dart';
+import 'unseen.dart';
+
+typedef SpaceKey = ({String kind, String id});
+
+/// Rooms or groups I joined, newest activity first.
+final mySpacesProvider = FutureProvider.family<List<Space>, String>((
+  ref,
+  kind,
+) async {
+  if (ref.watch(myIdProvider).isEmpty) return const [];
+  Timer? wait;
+  ref.onDispose(() => wait?.cancel());
+  listenLive(ref, (e) {
+    if (!e.name.startsWith('$kind:')) return;
+    // A busy group sends many events; one refresh covers them all.
+    wait ??= Timer(const Duration(seconds: 2), ref.invalidateSelf);
+  }, onReconnect: ref.invalidateSelf);
+  final page = asJson(
+    await ref.read(apiProvider).get('/${kind}s/mine', query: {'limit': 50}),
+  );
+  return mapList(page['items'], (j) => Space(kind, j));
+});
+
+final groupUnreadProvider = Provider<int>(
+  (ref) =>
+      ref
+          .watch(mySpacesProvider('group'))
+          .valueOrNull
+          ?.where((g) => !g.silent && g.unread > 0)
+          .length ??
+      0,
+);
+
+class SpaceState {
+  const SpaceState({
+    required this.space,
+    required this.log,
+    this.typing = const {},
+    this.entrance,
+    this.gift,
+  });
+  final Space space;
+  final MessageLog log;
+
+  /// user id → name
+  final Map<String, String> typing;
+
+  /// Shown for a few seconds, then cleared. An entrance holds the person and their own words.
+  final Json? entrance;
+  final Json? gift;
+
+  SpaceState copyWith({
+    Space? space,
+    MessageLog? log,
+    Map<String, String>? typing,
+    Json? Function()? entrance,
+    Json? Function()? gift,
+  }) => SpaceState(
+    space: space ?? this.space,
+    log: log ?? this.log,
+    typing: typing ?? this.typing,
+    entrance: entrance == null ? this.entrance : entrance(),
+    gift: gift == null ? this.gift : gift(),
+  );
+}
+
+/// One open room or group. The server decides everything; this only shows it and asks.
+class SpaceController
+    extends AutoDisposeFamilyAsyncNotifier<SpaceState, SpaceKey> {
+  Api get _api => ref.read(apiProvider);
+  String get path => '/${arg.kind}s/${arg.id}';
+  final _timers = <String, Timer>{};
+  bool _loadingOlder = false;
+  int _readSeq = 0;
+
+  @override
+  Future<SpaceState> build(SpaceKey arg) async {
+    final socket = ref.read(socketProvider);
+    void enter() =>
+        socket.ask('space:enter', {'kind': arg.kind, 'id': arg.id}).ignore();
+    listenLive(
+      ref,
+      _onEvent,
+      onReconnect: () {
+        enter();
+        reload();
+      },
+    );
+    ref.onDispose(() {
+      for (final t in _timers.values) {
+        t.cancel();
+      }
+      // A group stays live for its badge; a public room only while it is open.
+      if (arg.kind == 'room') {
+        socket.ask('space:leave', {'kind': arg.kind, 'id': arg.id}).ignore();
+      }
+    });
+    final s = await _fetch();
+    enter();
+    return s;
+  }
+
+  Future<SpaceState> _fetch() async {
+    // Both at once: the answer about the messages is simply not used when this place is closed to me.
+    final waiting = _api.get('$path/messages', query: {'limit': 40});
+    waiting.ignore();
+    final space = Space(arg.kind, asJson(await _api.get(path)));
+    final open = space.joined || (space.isRoom && space.joinMode == 'open');
+    if (!open) return SpaceState(space: space, log: const MessageLog.empty());
+    final page = asJson(await waiting);
+    return SpaceState(
+      space: space,
+      log: const MessageLog.empty().merge(
+        mapList(page['items'], Message.fromSpace),
+        hasOlder: page['hasMore'] as bool,
+      ),
+    );
+  }
+
+  Future<void> reload() async {
+    try {
+      state = AsyncData(await _fetch());
+    } catch (e, st) {
+      if (!state.hasValue || (e is ApiException && !e.offline)) {
+        state = AsyncError(e, st);
+      }
+    }
+  }
+
+  void _set(SpaceState Function(SpaceState) change) {
+    final s = state.valueOrNull;
+    if (s != null) state = AsyncData(change(s));
+  }
+
+  void receive(Iterable<Message> messages) =>
+      _set((s) => s.copyWith(log: s.log.merge(messages)));
+
+  Future<void> loadOlder() async {
+    final s = state.valueOrNull;
+    if (s == null || !s.log.hasOlder || _loadingOlder || s.log.firstSeq == 0) {
+      return;
+    }
+    _loadingOlder = true;
+    try {
+      final page = asJson(
+        await _api.get(
+          '$path/messages',
+          query: {'before': s.log.firstSeq, 'limit': 40},
+        ),
+      );
+      _set(
+        (s) => s.copyWith(
+          log: s.log.merge(
+            mapList(page['items'], Message.fromSpace),
+            hasOlder: page['hasMore'] as bool,
+          ),
+        ),
+      );
+    } on ApiException {
+      // Scrolling again retries.
+    } finally {
+      _loadingOlder = false;
+    }
+  }
+
+  void markRead() {
+    final s = state.valueOrNull;
+    if (s == null || !s.space.joined || s.log.lastSeq <= _readSeq) return;
+    _readSeq = s.log.lastSeq;
+    _api
+        .post('$path/read', {'seq': _readSeq})
+        .then<void>(
+          (_) {},
+          onError: (_) {
+            _readSeq = 0;
+          },
+        );
+  }
+
+  /// Join, leave, moderation and settings all end with fresh data from the server.
+  Future<dynamic> act(String method, String tail, [Object? body]) async {
+    final answer = await _api.call(method, '$path$tail', body: body);
+    await reload();
+    ref.invalidate(mySpacesProvider(arg.kind));
+    return answer;
+  }
+
+  Future<void> edit(String id, String text) async => receive([
+    Message.fromSpace(
+      asJson(await _api.patch('$path/messages/$id', {'text': text})),
+    ),
+  ]);
+  Future<void> react(String id, String? emoji) async => receive([
+    Message.fromSpace(
+      asJson(await _api.put('$path/messages/$id/reaction', {'emoji': emoji})),
+    ),
+  ]);
+  Future<void> pin(String id, bool pinned) async => receive([
+    Message.fromSpace(
+      asJson(await _api.put('$path/messages/$id/pin', {'pinned': pinned})),
+    ),
+  ]);
+  Future<void> delete(List<String> ids) =>
+      _api.post('$path/messages/delete', {'messageIds': ids});
+
+  DateTime _typingSent = DateTime(0);
+  void typing() {
+    final now = DateTime.now();
+    if (now.difference(_typingSent) < const Duration(seconds: 3)) return;
+    _typingSent = now;
+    ref.read(socketProvider).ask('space:typing', {
+      'kind': arg.kind,
+      'id': arg.id,
+    }).ignore();
+  }
+
+  /// Gifts that arrive together are shown one after the other, so nobody's gift is missed.
+  final _gifts = <Json>[];
+  void _nextGift() {
+    final next = _gifts.isEmpty ? null : _gifts.removeAt(0);
+    _set((s) => s.copyWith(gift: () => next));
+    if (next != null) {
+      _later('gift', const Duration(milliseconds: 4200), _nextGift);
+    }
+  }
+
+  /// Goes out of the room. My place stays; messages from before are gone for me when I come back.
+  Future<void> exit() async {
+    await _api.post('$path/exit');
+    ref.invalidate(mySpacesProvider(arg.kind));
+  }
+
+  void _later(String key, Duration wait, VoidCallback run) {
+    _timers[key]?.cancel();
+    _timers[key] = Timer(wait, run);
+  }
+
+  void _onEvent(ServerEvent e) {
+    final d = e.data;
+    final mine = d['id'] == arg.id;
+    final unseen = ref.read(unseenProvider);
+    // Someone I do not want to see neither enters, types nor gives gifts on my screen.
+    if (unseen.contains(
+      '${d['userId'] ?? d['fromId'] ?? (d['user'] is Map ? d['user']['id'] : '')}',
+    )) {
+      return;
+    }
+    switch (e.name) {
+      case 'room:message:new' || 'group:message:new' when mine:
+        final m = Message.fromSpace(asJson(d['message']));
+        // The broadcast is the same for everyone, so my vote and reaction are not in it.
+        receive([m]);
+        _set((s) => s.copyWith(typing: {...s.typing}..remove(m.senderId)));
+      case 'room:message:update' || 'group:message:update' when mine:
+        final raw = asJson(d['message']);
+        final old = state.valueOrNull?.log.messages
+            .where((m) => m.id == raw['id'])
+            .firstOrNull;
+        if (old == null) return;
+        receive([
+          Message.fromSpace({...raw, 'myReaction': old.myReaction}),
+        ]);
+      case 'poll:update':
+        _set((s) => s.copyWith(log: s.log.mergePoll(asJson(d['poll']))));
+      case 'space:typing' when mine:
+        final id = d['userId'] as String;
+        _set((s) => s.copyWith(typing: {...s.typing, id: d['name'] as String}));
+        _later(
+          'typing:$id',
+          const Duration(seconds: 5),
+          () => _set((s) => s.copyWith(typing: {...s.typing}..remove(id))),
+        );
+      case 'room:entrance' when mine:
+        _set((s) => s.copyWith(entrance: () => d));
+        _later(
+          'entrance',
+          const Duration(seconds: 5),
+          () => _set((s) => s.copyWith(entrance: () => null)),
+        );
+      case 'gift:effect' when d['roomId'] == arg.id:
+        if (_gifts.length < 12) _gifts.add(d);
+        if (state.valueOrNull?.gift == null) _nextGift();
+      case 'room:update' ||
+              'group:update' ||
+              'boost:update' ||
+              'room:member' ||
+              'group:member' ||
+              'room:removed' ||
+              'group:removed' ||
+              'group:purged'
+          when mine:
+        _later('reload', const Duration(milliseconds: 400), reload);
+    }
+  }
+}
+
+final spaceProvider = AsyncNotifierProvider.autoDispose
+    .family<SpaceController, SpaceState, SpaceKey>(SpaceController.new);
+
+/// Keeps the draft of a room or group apart from private chats.
+String spaceDraft(SpaceKey k) => 'draft:${k.kind}:${k.id}';
+void forgetSpace(Store store, SpaceKey k) => store.write(spaceDraft(k), null);

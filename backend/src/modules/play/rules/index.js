@@ -1,0 +1,12 @@
+import connect4 from './connect4.js';
+import domino from './domino.js';
+import ludo from './ludo.js';
+import quiz from './quiz.js';
+import race from './race.js';
+import talent from './talent.js';
+import word from './word.js';
+
+export const GAMES = { quiz, ludo, domino, word, connect4, race, talent };
+export const GAME_KEYS = Object.keys(GAMES);
+/** Games in which two whole rooms can play against each other. */
+export const TEAM_GAMES = GAME_KEYS.filter((k) => GAMES[k].teams);

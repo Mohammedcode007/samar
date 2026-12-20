@@ -1,0 +1,77 @@
+import mongoose from 'mongoose';
+
+const { Schema } = mongoose;
+
+export const AUDIENCES = ['everyone', 'friends', 'nobody'];
+export const PRIVACY_DEFAULTS = {
+  profile: 'everyone',
+  messages: 'everyone',
+  stories: 'friends',
+  online: 'everyone',
+  lastSeen: 'friends',
+  friendList: 'everyone',
+  visitors: 'nobody',
+  tweetComments: 'everyone',
+  gifts: 'everyone',
+  gender: 'nobody',
+  spending: 'everyone', // my place in the list of top buyers
+};
+export const NOTIFICATION_KINDS = ['message', 'friend_request', 'friend_accept', 'follow', 'security', 'mention', 'room', 'group', 'audio', 'story', 'tweet', 'gift', 'coins', 'store', 'boost', 'badge', 'support', 'announcement', 'growth', 'family', 'meet'];
+
+const audience = (value) => ({ type: String, enum: AUDIENCES, default: value });
+
+const userSchema = new Schema({
+  publicId: { type: String, required: true, unique: true }, // short number people can read out
+  username: { type: String, required: true, unique: true },
+  displayName: { type: String, required: true },
+  nameKey: { type: String, required: true, index: true },
+  avatarUrl: { type: String, default: null },
+  avatarMedia: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+  coverUrl: { type: String, default: null },
+  coverMedia: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+  bio: { type: String, default: '' },
+  country: { type: String, default: null }, // ISO 3166-1 alpha-2
+  city: { type: String, default: null },
+  gender: { type: String, enum: ['male', 'female', null], default: null },
+  lang: { type: String, enum: ['ar', 'en'], default: 'ar' },
+  verified: { type: Boolean, default: false },
+
+  privacy: Object.fromEntries(Object.entries(PRIVACY_DEFAULTS).map(([k, v]) => [k, audience(v)])),
+  readReceipts: { type: Boolean, default: true },
+  notifications: {
+    disabled: { type: [{ type: String, enum: NOTIFICATION_KINDS }], default: [] },
+    quietStart: { type: Number, default: null }, // minutes from midnight, user's time zone
+    quietEnd: { type: Number, default: null },
+    timeZone: { type: String, default: 'Africa/Cairo' },
+  },
+
+  status: { type: String, enum: ['active', 'suspended', 'banned', 'deleted'], default: 'active', index: true },
+  suspendedUntil: { type: Date, default: null },
+  statusReason: { type: String, default: null },
+  limits: { type: Schema.Types.Mixed, default: {} }, // feature → { until, reason }, set by the team
+  messagingRestrictedUntil: { type: Date, default: null },
+
+  passwordHash: { type: String, default: null, select: false },
+  passwordSetAt: { type: Date, default: null }, // null: an account from before passwords
+  recoveryHash: { type: String, default: null, select: false },
+  recoverySetAt: { type: Date, default: null },
+  usernameChangedAt: { type: Date, default: null },
+  lastSeenAt: { type: Date, default: Date.now, index: true },
+  entryMessage: { text: { type: String, default: '' }, color: { type: String, default: '#F2D79B' } }, // shown in rooms while VIP or the pass lasts
+  pinnedTweet: { type: Schema.Types.ObjectId, default: null },
+}, { timestamps: true, collection: 'users', minimize: false });
+
+userSchema.index({ createdAt: -1 });
+userSchema.index({ country: 1, lastSeenAt: -1 });
+
+export const User = mongoose.model('User', userSchema);
+
+const visitSchema = new Schema({
+  owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  visitor: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  count: { type: Number, default: 0 },
+  lastAt: { type: Date, default: Date.now },
+}, { collection: 'profile_visits' });
+visitSchema.index({ owner: 1, visitor: 1 }, { unique: true });
+visitSchema.index({ owner: 1, lastAt: -1, _id: -1 });
+export const ProfileVisit = mongoose.model('ProfileVisit', visitSchema);

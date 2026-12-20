@@ -1,0 +1,285 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+/// Samar is a lit evening: midnight blue and champagne gold at night, ivory and navy by day.
+/// Gold belongs to what is precious: the main action, coins, VIP and gifts. The rest stays quiet, so it shows.
+@immutable
+class SamarColors extends ThemeExtension<SamarColors> {
+  const SamarColors({
+    required this.canvas,
+    required this.panel,
+    required this.raised,
+    required this.line,
+    required this.ink,
+    required this.dim,
+    required this.accent,
+    required this.onAccent,
+    required this.accentText,
+    required this.mine,
+    required this.warm,
+    required this.good,
+  });
+
+  /// Page, card, and field backgrounds; hairlines; text and quiet text.
+  final Color canvas, panel, raised, line, ink, dim;
+
+  /// Buttons, and the same blue tuned for text. [mine] is behind my own messages.
+  final Color accent, onAccent, accentText, mine;
+  final Color warm, good;
+
+  /// Metal, for the main button, VIP and winners.
+  static const gold = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFF8E3AE), Color(0xFFDDB365), Color(0xFFB98532)],
+  );
+  static const navy = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF45578F), Color(0xFF2B3A67), Color(0xFF1C2749)],
+  );
+
+  static const night = SamarColors(
+    canvas: Color(0xFF0C101C),
+    panel: Color(0xFF151B2C),
+    raised: Color(0xFF1F2740),
+    line: Color(0xFF29324D),
+    ink: Color(0xFFF1EEE6),
+    dim: Color(0xFFA3A9BD),
+    accent: Color(0xFFE5C88A),
+    onAccent: Color(0xFF241B08),
+    accentText: Color(0xFFEBD3A0),
+    mine: Color(0xFF2A3558),
+    warm: Color(0xFFE9B949),
+    good: Color(0xFF7CCBA2),
+  );
+
+  static const day = SamarColors(
+    canvas: Color(0xFFF8F6F1),
+    panel: Color(0xFFFFFFFF),
+    raised: Color(0xFFF0ECE2),
+    line: Color(0xFFE7E1D4),
+    ink: Color(0xFF1B1E2B),
+    dim: Color(0xFF646779),
+    accent: Color(0xFF2B3A67),
+    onAccent: Color(0xFFFFFFFF),
+    accentText: Color(0xFF2B3A67),
+    mine: Color(0xFFE4E8F5),
+    warm: Color(0xFF9A6B1B),
+    good: Color(0xFF2A7A57),
+  );
+
+  @override
+  SamarColors copyWith() => this;
+
+  @override
+  SamarColors lerp(SamarColors? other, double t) =>
+      other == null || t < 0.5 ? this : other;
+}
+
+extension SamarContext on BuildContext {
+  SamarColors get colors => Theme.of(this).extension<SamarColors>()!;
+  TextTheme get text => Theme.of(this).textTheme;
+  bool get still => MediaQuery.of(this).disableAnimations;
+}
+
+ThemeData samarTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final c = dark ? SamarColors.night : SamarColors.day;
+  final scheme = ColorScheme(
+    brightness: brightness,
+    primary: c.accent,
+    onPrimary: c.onAccent,
+    secondary: c.accentText,
+    onSecondary: dark ? c.onAccent : Colors.white,
+    secondaryContainer: c.mine,
+    onSecondaryContainer: c.ink,
+    primaryContainer: c.mine,
+    onPrimaryContainer: c.ink,
+    error: dark ? const Color(0xFFF0A29B) : const Color(0xFFB3413A),
+    onError: dark ? const Color(0xFF3A0B07) : Colors.white,
+    surface: c.panel,
+    onSurface: c.ink,
+    onSurfaceVariant: c.dim,
+    surfaceTint: Colors.transparent,
+    outline: c.line,
+    outlineVariant: c.line,
+    surfaceContainerHighest: c.raised,
+    surfaceContainerHigh: c.panel,
+  );
+  TextStyle text(
+    double size, [
+    FontWeight w = FontWeight.w400,
+    double h = 1.45,
+  ]) => TextStyle(fontSize: size, fontWeight: w, height: h, color: c.ink);
+  const bold = FontWeight.w600, medium = FontWeight.w500;
+  RoundedRectangleBorder round(double r) =>
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+  final button = round(12);
+  const turn = FadeForwardsPageTransitionsBuilder();
+  return ThemeData(
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: turn,
+        TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
+      },
+    ),
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: c.canvas,
+    extensions: [c],
+    iconTheme: IconThemeData(color: c.ink, size: 21),
+    textTheme: TextTheme(
+      displayLarge: text(30, bold, 1.25),
+      headlineMedium: text(19, bold, 1.3),
+      titleLarge: text(16.5, bold, 1.35),
+      titleMedium: text(14, bold),
+      bodyLarge: text(14.5),
+      bodyMedium: text(13.5),
+      bodySmall: text(12).copyWith(color: c.dim),
+      labelLarge: text(13.5, bold),
+      labelMedium: text(12.5, medium),
+      labelSmall: text(11, medium),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.canvas,
+      foregroundColor: c.ink,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 52,
+      titleTextStyle: text(17, bold, 1.3),
+      iconTheme: IconThemeData(color: c.ink, size: 21),
+      actionsIconTheme: IconThemeData(color: c.ink, size: 21),
+      centerTitle: false,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 62,
+      elevation: 0,
+      backgroundColor: c.panel,
+      indicatorColor: c.mine,
+      indicatorShape: round(12),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          size: 21,
+          color: s.contains(WidgetState.selected) ? c.accentText : c.dim,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? text(10.5, bold, 1.2).copyWith(color: c.accentText)
+            : text(10.5, medium, 1.2).copyWith(color: c.dim),
+      ),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: c.accentText,
+      unselectedLabelColor: c.dim,
+      labelStyle: text(13, bold),
+      unselectedLabelStyle: text(13, medium),
+      indicatorColor: c.accent,
+      dividerColor: c.line,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        // The metal is painted under the label; a disabled button keeps the plain color.
+        backgroundBuilder: (_, states, child) =>
+            states.contains(WidgetState.disabled)
+            ? child!
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: dark ? SamarColors.gold : SamarColors.navy,
+                ),
+                child: child,
+              ),
+        minimumSize: const Size(60, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        shape: button,
+        textStyle: text(14, bold),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(60, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        foregroundColor: c.ink,
+        side: BorderSide(color: c.line),
+        shape: button,
+        textStyle: text(14, bold),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: c.accentText,
+        textStyle: text(13, bold),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.accent,
+      foregroundColor: c.onAccent,
+      elevation: 2,
+      highlightElevation: 2,
+      shape: round(16),
+      sizeConstraints: const BoxConstraints.tightFor(width: 50, height: 50),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: c.panel,
+      selectedColor: c.mine,
+      side: BorderSide(color: c.line),
+      shape: round(10),
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      labelStyle: text(12.5, medium, 1.2),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      isDense: true,
+      filled: true,
+      fillColor: c.raised,
+      hintStyle: text(13.5).copyWith(color: c.dim),
+      labelStyle: text(13.5).copyWith(color: c.dim),
+      helperStyle: text(11.5).copyWith(color: c.dim),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.accent, width: 1.4),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: c.dim,
+      horizontalTitleGap: 12,
+      minVerticalPadding: 6,
+      visualDensity: VisualDensity.compact,
+      titleTextStyle: text(14, medium),
+      subtitleTextStyle: text(12).copyWith(color: c.dim),
+      leadingAndTrailingTextStyle: text(12.5).copyWith(color: c.dim),
+    ),
+    badgeTheme: BadgeThemeData(
+      backgroundColor: c.accent,
+      textColor: c.onAccent,
+      textStyle: text(10, bold, 1.2),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.panel,
+      shape: round(20),
+      titleTextStyle: text(16.5, bold),
+      contentTextStyle: text(13.5),
+    ),
+    dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.panel,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: c.ink,
+      contentTextStyle: text(13).copyWith(color: c.canvas),
+      shape: button,
+    ),
+  );
+}

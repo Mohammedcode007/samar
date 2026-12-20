@@ -1,0 +1,199 @@
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { id, OK, ok, page, pageQuery, cursorFilter, paginate } from '../../lib/http.js';
+import { AppError } from '../../config/errors.js';
+import { escapeRegex, nameKey } from '../../lib/names.js';
+import { emitAll, emitTo, onLogout, peopleIn } from '../../lib/bus.js';
+import { UserCard, cardMap } from '../users/users.dto.js';
+import { getSettings } from '../settings/settings.js';
+import { Catalog, Item, SLOTS, view } from '../catalog/catalog.js';
+import { ownedItem } from '../economy/store.js';
+import { giftPlaces } from '../economy/gifts.js';
+import { ensureWallet, idempotencyKey, once, pushWallet, spend } from '../economy/wallet.js';
+import { notify } from '../notifications/notifications.service.js';
+import { defineSpace } from './space.js';
+
+const { Schema } = mongoose;
+const favoriteSchema = new Schema({ user: Schema.Types.ObjectId, room: Schema.Types.ObjectId }, { timestamps: true, collection: 'room_favorites' });
+favoriteSchema.index({ user: 1, room: 1 }, { unique: true });
+const Favorite = mongoose.model('RoomFavorite', favoriteSchema);
+
+const boostSchema = new Schema({ room: { type: Schema.Types.ObjectId, ref: 'Room', required: true }, user: { type: Schema.Types.ObjectId, required: true }, package: Schema.Types.ObjectId, nameAr: String, nameEn: String, hours: Number, price: Number, startsAt: Date, endsAt: Date, stopped: { type: Boolean, default: false }, key: { type: String, unique: true } }, { timestamps: true, collection: 'room_boosts' });
+boostSchema.index({ room: 1, _id: -1 });
+export const RoomBoost = mongoose.model('RoomBoost', boostSchema);
+
+const boosted = () => ({ boostedUntil: { $gt: new Date() } });
+const listed = { status: 'active', listed: true };
+
+/** What the creator allows in the room. */
+export const GameRules = z.object({ enabled: z.boolean(), who: z.enum(['everyone', 'staff']), battles: z.boolean(), off: z.array(z.string()) });
+export const gameRules = (room) => ({ enabled: true, who: 'everyone', battles: true, off: [], ...room.games });
+
+export const rooms = defineSpace({
+  kind: 'room', plural: 'rooms', tag: 'Rooms',
+  roles: { owner: 6, super_admin: 5, admin: 4, moderator: 2, member: 1 },
+  defaults: { editInfo: 4, invite: 1, approve: 2, deleteMessages: 2, pin: 2, mute: 2, kick: 2, ban: 4, assignRoles: 4, assignBadges: 5, announce: 4, audio: 2, boost: 4, viewLog: 2 },
+  joinMode: 'open',
+  clearsOnExit: true,
+  guardOn: true,
+  guardRank: 5, // the creator and owners
+  teamManages: true,
+  filterWords: true, // public places: the banned list applies to messages too
+  extra: {
+    category: { type: Schema.Types.ObjectId, default: null }, country: { type: String, default: null }, language: { type: String, enum: ['ar', 'en', 'other'], default: 'ar' },
+    games: { type: Schema.Types.Mixed, default: {} }, playing: { type: Number, default: 0 }, battleUntil: { type: Date, default: null }, watch: { type: Schema.Types.Mixed, default: null },
+    listed: { type: Boolean, default: true }, featured: { type: Boolean, default: false }, boostedUntil: { type: Date, default: null },
+    theme: { type: Schema.Types.Mixed, default: null }, decoration: { type: Schema.Types.Mixed, default: null }, seatCount: { type: Number, default: null }, audioLive: { type: Boolean, default: false },
+  },
+  indexes: [{ status: 1, listed: 1, memberCount: -1 }, { boostedUntil: 1 }, { status: 1, listed: 1, lastMessageAt: -1 }],
+  input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean() },
+  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean() },
+  async extraView(viewer, rows) {
+    const fav = new Set((await Favorite.find({ user: viewer, room: { $in: rows.map((r) => r._id) } }).distinct('room')).map(String));
+    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch) });
+  },
+  guestRead: (room) => room.joinMode === 'open',
+  afterMessage: async (room, user, message) => { for (const step of rooms.onMessage) await step(room, user, message); },
+  onLeave: (room, userId) => rooms.hooks.leave?.(room, userId),
+  onRemove: (room) => rooms.hooks.remove?.(room),
+  routes: {
+    before({ api, Space, SpaceDto, toSpaces }) {
+      api.route({ method: 'get', path: '/categories', summary: 'Room categories', response: z.array(Item), handler: async () => (await Catalog['room-categories'].find({ active: true, archived: false }).sort({ order: 1 }).lean()).map(view) });
+      api.route({
+        method: 'get', path: '/discover', summary: 'Find rooms by section, category, country or words',
+        description: 'Boosted rooms are picked at random among the active boosts on each request, so every paid room gets a fair share of the top places.',
+        query: pageQuery(30).extend({ section: z.enum(['popular', 'boosted', 'featured', 'new', 'active', 'live', 'recommended', 'favorites']).default('popular'), category: id.optional(), country: z.string().regex(/^[A-Z]{2}$/).optional(), q: z.string().trim().max(60).optional() }),
+        response: page(SpaceDto).extend({ boosted: z.array(SpaceDto) }),
+        handler: async ({ user, query }) => {
+          const { section, cursor, limit } = query;
+          const filter = { ...listed, ...(query.category && { category: query.category }), ...(query.country && { country: query.country }) };
+          if (query.q) filter.nameKey = { $regex: escapeRegex(nameKey(query.q)) };
+          if (section === 'boosted') Object.assign(filter, boosted());
+          if (section === 'featured') filter.featured = true;
+          if (section === 'live') filter.audioLive = true;
+          if (section === 'favorites') filter._id = { $in: await Favorite.find({ user: user._id }).distinct('room') };
+          if (section === 'recommended') filter.language = user.lang;
+          const byMembers = ['popular', 'recommended'].includes(section);
+          const field = section === 'new' ? '_id' : 'lastMessageAt';
+          let rows; let nextCursor;
+          if (byMembers) { // numbers are not dates, so this list pages by position
+            const skip = /^\d{1,4}$/.test(cursor ?? '') ? Number(cursor) : 0;
+            rows = await Space.find(filter).sort({ memberCount: -1, _id: -1 }).skip(skip).limit(limit + 1).lean();
+            nextCursor = rows.length > limit && skip < 2000 ? String(skip + limit) : null;
+            rows = rows.slice(0, limit);
+          } else {
+            const found = await Space.find({ $and: [filter, cursorFilter(cursor, field)] }).sort({ [field]: -1, _id: -1 }).limit(limit + 1).lean();
+            ({ items: rows, nextCursor } = paginate(found, limit, field));
+          }
+          const slots = (await getSettings()).rooms.boostedSlots;
+          const top = cursor || section === 'boosted' ? [] : await Space.aggregate([{ $match: { ...listed, ...boosted(), ...(query.category && { category: new mongoose.Types.ObjectId(query.category) }) } }, { $sample: { size: slots } }]);
+          return { items: await toSpaces(user._id, rows), nextCursor, boosted: await toSpaces(user._id, top) };
+        },
+      });
+      api.route({ method: 'get', path: '/boost-packages', summary: 'Boost packages', response: z.array(Item), handler: async () => (await Catalog['boost-packages'].find({ active: true, archived: false }).sort({ order: 1, hours: 1 }).lean()).map(view) });
+    },
+    after({ api, Space, SpaceDto, Member, enter, can, log, channel, one }) {
+      const byId = z.object({ id });
+      api.route({
+        method: 'get', path: '/:id/online', summary: 'Who has the room open now', params: byId, response: z.object({ count: z.number(), users: z.array(UserCard.extend({ role: z.string().nullable() })) }),
+        handler: async ({ user, params }) => {
+          await enter(user._id, params.id, { read: true });
+          const ids = await peopleIn(channel(params.id));
+          // People who hide that they are online are counted, not named.
+          const [cards, members] = await Promise.all([cardMap(user._id, ids.slice(0, 100)), Member.find({ space: params.id, user: { $in: ids.slice(0, 100) }, state: 'active' }).select('user role').lean()]);
+          const role = new Map(members.map((m) => [String(m.user), m.role]));
+          return { count: ids.length, users: [...cards.values()].filter((c) => c.online !== null || c.id === String(user._id)).sort((a, b) => b.look.level - a.look.level).map((c) => ({ ...c, role: role.get(c.id) ?? null })) };
+        },
+      });
+      for (const [method, on] of [['put', true], ['delete', false]]) {
+        api.route({
+          method, path: '/:id/favorite', summary: `${on ? 'Add to' : 'Remove from'} favorites`, params: byId, response: ok,
+          handler: async ({ user, params }) => { if (on) { await enter(user._id, params.id, { read: true }); await Favorite.updateOne({ user: user._id, room: params.id }, {}, { upsert: true }); } else await Favorite.deleteOne({ user: user._id, room: params.id }); return OK; },
+        });
+      }
+      const BoostDto = z.object({ id: z.string(), nameAr: z.string(), nameEn: z.string(), hours: z.number(), price: z.number(), startsAt: z.string(), endsAt: z.string(), stopped: z.boolean(), createdAt: z.string() });
+      const toBoost = (b) => ({ id: b._id, nameAr: b.nameAr, nameEn: b.nameEn, hours: b.hours, price: b.price, startsAt: b.startsAt, endsAt: b.endsAt, stopped: b.stopped, createdAt: b.createdAt });
+      api.route({
+        method: 'post', path: '/:id/boosts', summary: 'Boost a public room with coins', description: 'Adds to the time that is left. There is no such endpoint for private groups.', limit: [10, 60], params: byId, body: z.object({ packageId: id, idempotencyKey }), response: BoostDto,
+        handler: async ({ user, params, body }) => {
+          const { space } = await enter(user._id, params.id, { action: 'boost' });
+          if (!space.listed) throw new AppError('NOT_AVAILABLE');
+          const { maxBoostHours } = (await getSettings()).economy;
+          await ensureWallet(user._id);
+          const key = `boost:${user._id}:${body.idempotencyKey}`;
+          const boost = await once(key, () => RoomBoost.findOne({ key }).lean(), async (session) => {
+            const p = await Catalog['boost-packages'].findOne({ _id: body.packageId, active: true, archived: false }).session(session).lean();
+            if (!p) throw new AppError('NOT_AVAILABLE');
+            await spend(session, { user: user._id, amount: p.price, type: 'boost', key, to: 'platform:boosts', ref: { kind: 'room', id: space._id } });
+            const now = new Date();
+            const room = await Space.findById(space._id).session(session).lean();
+            const startsAt = room.boostedUntil > now ? room.boostedUntil : now;
+            const endsAt = new Date(+startsAt + p.hours * 36e5);
+            if (endsAt - now > maxBoostHours * 36e5) throw new AppError('LIMIT_REACHED', { maxHours: maxBoostHours });
+            await Space.updateOne({ _id: space._id }, { boostedUntil: endsAt }, { session });
+            const [doc] = await RoomBoost.create([{ room: space._id, user: user._id, package: p._id, nameAr: p.nameAr, nameEn: p.nameEn, hours: p.hours, price: p.price, startsAt, endsAt, key }], { session });
+            return doc.toObject();
+          });
+          await log(space, user._id, 'boost', null, { hours: boost.hours });
+          await pushWallet(user._id);
+          emitTo(channel(space._id), 'room:update', { id: String(space._id) });
+          return toBoost(boost);
+        },
+      });
+      api.route({
+        method: 'get', path: '/:id/boosts', summary: 'Boost history of a room', params: byId, query: pageQuery(), response: page(BoostDto),
+        handler: async ({ user, params, query }) => { const { space } = await enter(user._id, params.id, { action: 'boost' }); const p = paginate(await RoomBoost.find({ room: space._id, ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean(), query.limit, '_id'); return { ...p, items: p.items.map(toBoost) }; },
+      });
+      api.route({
+        method: 'put', path: '/:id/theme', summary: 'Use an owned room theme or decoration (null removes it)', params: byId, body: z.object({ slot: z.enum(['theme', 'decoration']), itemId: id.nullable() }), response: SpaceDto,
+        handler: async ({ user, params, body }) => {
+          const { space } = await enter(user._id, params.id, { action: 'editInfo' });
+          let value = null;
+          if (body.itemId) {
+            const { item, product } = await ownedItem(user._id, body.itemId);
+            if (SLOTS[product.kind] !== `room:${body.slot}`) throw new AppError('NOT_AVAILABLE');
+            value = { ...product.render, expiresAt: item.expiresAt };
+          }
+          await Space.updateOne({ _id: space._id }, { [body.slot]: value });
+          emitTo(channel(space._id), 'room:update', { id: String(space._id) });
+          return one(user._id, space._id);
+        },
+      });
+    },
+  },
+});
+/** Steps of other modules when someone leaves a room, when it is deleted, and after a gift or a message in it. */
+rooms.hooks = {};
+rooms.onGift = [];
+rooms.onMessage = [];
+onLogout.push((userId) => rooms.exitAll(userId));
+
+giftPlaces.room = {
+  async check(user, target, roomId) {
+    await rooms.enter(user._id, roomId);
+    if ((await rooms.getMember(roomId, target._id))?.state !== 'active') throw new AppError('NOT_MEMBER');
+  },
+  async show(user, target, row, roomId) {
+    const space = await rooms.getSpace(roomId);
+    const gift = { ...row.snapshot, quantity: row.quantity, toId: String(target._id), toName: target.displayName };
+    await rooms.broadcast(space, 'message:new', await rooms.persist(space, user._id, { type: 'gift', gift }));
+    emitTo(rooms.channel(roomId), 'gift:effect', { roomId: String(roomId), fromId: String(user._id), fromName: user.displayName, gift: JSON.parse(JSON.stringify(gift)) });
+    for (const step of rooms.onGift) await step(space, user, target, row);
+    const { bigGiftCoins } = (await getSettings()).economy;
+    if (bigGiftCoins && row.total >= bigGiftCoins && space.listed) emitAll('gift:news', { roomId: String(roomId), roomName: space.name, fromName: user.displayName, gift: JSON.parse(JSON.stringify(gift)) });
+  },
+};
+
+/** Tells owners when a boost ends, once, and clears expired room themes. */
+export async function expireBoosts(now = new Date()) {
+  const ended = await rooms.Space.find({ boostedUntil: { $ne: null, $lte: now } }).limit(500).lean();
+  let n = 0;
+  for (const r of ended) {
+    if (!(await rooms.Space.updateOne({ _id: r._id, boostedUntil: r.boostedUntil }, { boostedUntil: null })).modifiedCount) continue;
+    n += 1;
+    emitTo(rooms.channel(r._id), 'boost:update', { id: String(r._id), boostedUntil: null });
+    await notify({ user: r.owner, kind: 'boost', data: { event: 'boost_expired', route: `/rooms/${r._id}`, name: r.name } });
+  }
+  for (const slot of ['theme', 'decoration']) await rooms.Space.updateMany({ [`${slot}.expiresAt`]: { $ne: null, $lte: now } }, { [slot]: null });
+  return n;
+}

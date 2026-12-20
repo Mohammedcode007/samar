@@ -1,0 +1,945 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/api.dart';
+import '../core/message_log.dart';
+import '../core/models.dart';
+import '../core/session.dart';
+import '../core/settings.dart';
+import '../core/theme.dart';
+import '../fx/engine.dart';
+import '../shared/widgets.dart';
+import 'chat_state.dart';
+import 'chats_screen.dart';
+import 'composer.dart';
+import 'gifts.dart';
+import 'media_view.dart';
+
+const quickReactions = ['❤️', '😂', '👍', '😮', '😢', '🙏'];
+
+/// Messages of any conversation, newest at the bottom.
+class MessageList extends StatelessWidget {
+  const MessageList({
+    super.key,
+    required this.messages,
+    required this.hasOlder,
+    required this.controller,
+    required this.myId,
+    required this.onActions,
+    this.chat,
+    this.selected = const {},
+    this.onToggle,
+    this.header,
+  });
+
+  final List<Message> messages;
+  final bool hasOlder;
+  final ScrollController controller;
+  final String myId;
+  final void Function(Message) onActions;
+  final Conversation? chat;
+  final Set<String> selected;
+
+  /// Not null while several messages are being selected.
+  final void Function(Message)? onToggle;
+
+  /// Shown above the first message when everything is loaded.
+  final Widget? header;
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    controller: controller,
+    reverse: true,
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    itemCount: messages.length + (hasOlder || header != null ? 1 : 0),
+    findChildIndexCallback: (key) {
+      final i = messages.indexWhere((m) => ValueKey(m.clientId) == key);
+      return i < 0 ? null : i;
+    },
+    itemBuilder: (context, i) {
+      if (i == messages.length) return hasOlder ? loader : header!;
+      final m = messages[i];
+      final older = i + 1 < messages.length ? messages[i + 1] : null;
+      final newDay = older == null
+          ? !hasOlder
+          : !sameDay(older.createdAt, m.createdAt);
+      return Column(
+        key: ValueKey(m.clientId),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (newDay) Note(context.day(m.createdAt)),
+          if (m.type == 'system')
+            SystemLine(m)
+          else
+            MessageBubble(
+              message: m,
+              chat: chat,
+              mine: m.senderId == myId,
+              tight:
+                  !newDay &&
+                  older?.senderId == m.senderId &&
+                  older?.type != 'system',
+              selected: selected.contains(m.id),
+              onTap: onToggle != null && m.state == SendState.sent
+                  ? () => onToggle!(m)
+                  : m.state == SendState.failed
+                  ? () => onActions(m)
+                  : null,
+              onLongPress: () => onActions(m),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// What happened in the place, told by the place itself: in the middle, never like a person's message. Each kind
+/// has its own color and sign.
+class SystemLine extends StatelessWidget {
+  const SystemLine(this.message, {super.key});
+  final Message message;
+
+  static (IconData, Color) look(Json? system) {
+    final value = system?['value'];
+    const red = Color(0xFFE05563), orange = Color(0xFFE8912E);
+    const green = Color(0xFF35A871), blue = Color(0xFF4A90D9);
+    return switch (system?['key']) {
+      'role' => (
+        Icons.military_tech_outlined,
+        Color(0xFF000000 | (rankColors[value] ?? 0x8A93A8)),
+      ),
+      'transfer' => (
+        Icons.workspace_premium,
+        Color(0xFF000000 | rankColors['owner']!),
+      ),
+      'mute' || 'guard_mute' => (Icons.volume_off_outlined, orange),
+      'remove' ||
+      'guard_kick' ||
+      'team_remove' => (Icons.person_remove_outlined, orange),
+      'ban' || 'guard_ban' || 'team_ban' => (Icons.block, red),
+      'unmute' ||
+      'unban' ||
+      'unlocked' ||
+      'read_all' ||
+      'links_on' => (Icons.check_circle_outline, green),
+      'guard_on' || 'guard_off' => (Icons.shield_outlined, blue),
+      'locked' ||
+      'read_only' ||
+      'links_off' ||
+      'slow_on' ||
+      'slow_off' => (Icons.lock_outline, blue),
+      _ => (Icons.info_outline, const Color(0xFF8A93A8)),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final system = message.system;
+    if (system?['key'] == 'joined' || system?['key'] == 'disappearing') {
+      return Note(systemText(context, message));
+    }
+    final (icon, color) = look(system);
+    final ink = readable(color, c.canvas);
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(color.withAlpha(34), c.canvas),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withAlpha(150)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: ink),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                systemText(context, message),
+                textAlign: TextAlign.center,
+                style: context.text.labelMedium?.copyWith(color: ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Note extends StatelessWidget {
+  const Note(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: context.text.bodySmall,
+    ),
+  );
+}
+
+/// One row of the action sheet: value, text key, icon, whether to show it.
+typedef BubbleAction = (String, String, IconData, bool);
+
+/// Reactions on top, then what is possible. Returns 'react:😀' or one of the values.
+Future<String?> messageSheet(
+  BuildContext context,
+  Message m,
+  List<BubbleAction> actions, {
+  bool reactions = true,
+}) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (reactions && !m.deleted)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (final e in quickReactions)
+                  IconButton(
+                    onPressed: () => Navigator.pop(context, 'react:$e'),
+                    icon: Text(e, style: const TextStyle(fontSize: 26)),
+                  ),
+              ],
+            ),
+          for (final (value, label, icon, show) in actions)
+            if (show)
+              ListTile(
+                leading: Icon(icon),
+                title: Text(context.s(label)),
+                onTap: () => Navigator.pop(context, value),
+              ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// What can be done with a message that has not left the phone yet.
+Future<void> outboxSheet(BuildContext context, WidgetRef ref, Message m) async {
+  final s = context.s;
+  final outbox = ref.read(outboxProvider.notifier);
+  final pick = await choose<String>(context, [
+    if (m.state == SendState.failed)
+      (value: 'retry', label: s('retry'), icon: Icons.refresh),
+    (value: 'discard', label: s('discard'), icon: Icons.delete_outline),
+  ], title: m.error == 'file' ? null : m.error);
+  if (pick == 'retry') outbox.retry(m.clientId);
+  if (pick == 'discard') outbox.discard(m.clientId);
+}
+
+Future<void> translateMessage(
+  BuildContext context,
+  WidgetRef ref,
+  String text,
+) async {
+  await attempt(context, () async {
+    final answer = asJson(
+      await ref.read(apiProvider).post('/tools/translate', {
+        'text': text.length > 4000 ? text.substring(0, 4000) : text,
+        'to': context.s.lang,
+      }),
+    );
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.s('translation')),
+        content: SingleChildScrollView(
+          child: SelectableText(answer['text'] as String),
+        ),
+      ),
+    );
+  });
+}
+
+TextDirection directionOf(String text) {
+  final first = RegExp(r'\p{L}', unicode: true).firstMatch(text)?.group(0);
+  if (first == null) return TextDirection.rtl;
+  final code = first.runes.first;
+  final rtl =
+      (code >= 0x590 && code <= 0x8FF) || (code >= 0xFB1D && code <= 0xFEFC);
+  return rtl ? TextDirection.rtl : TextDirection.ltr;
+}
+
+final _url = RegExp(r'https://[^\s<>"]+');
+String? firstLink(String text) => _url.firstMatch(text)?.group(0);
+
+Future<void> openLink(BuildContext context, String url) async {
+  final uri = Uri.tryParse(url);
+  // Only web pages: a message must not start other apps or run anything.
+  if (uri == null || uri.scheme != 'https') return;
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) toast(context, context.s('cannotOpen'));
+}
+
+final linkPreviewProvider = FutureProvider.family<Json?, String>((
+  ref,
+  url,
+) async {
+  try {
+    return asJson(
+      await ref
+          .read(apiProvider)
+          .get('/tools/link-preview', query: {'url': url}),
+    );
+  } on ApiException {
+    return null;
+  }
+});
+
+class LinkCard extends ConsumerWidget {
+  const LinkCard(this.url, {super.key, this.color});
+  final String url;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(linkPreviewProvider(url)).valueOrNull;
+    final fg = color ?? context.colors.ink;
+    final image = p?['imageUrl'] as String?;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Material(
+        color: fg.withAlpha(20),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openLink(context, url),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (image != null)
+                CachedNetworkImage(
+                  imageUrl: image,
+                  height: 130,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (p != null)
+                      Text(
+                        p['title'] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelLarge?.copyWith(color: fg),
+                      ),
+                    Text(
+                      p?['site'] as String? ?? url,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      style: context.text.labelSmall?.copyWith(color: fg),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MessageBubble extends ConsumerWidget {
+  const MessageBubble({
+    super.key,
+    required this.message,
+    required this.mine,
+    this.chat,
+    this.tight = false,
+    this.selected = false,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final Message message;
+
+  /// Set in private chats only: receipts and the other person's name come from it.
+  final Conversation? chat;
+  final bool mine, tight, selected;
+  final VoidCallback? onTap, onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final m = message;
+    final sender = m.sender;
+    final me = ref.watch(meLookProvider);
+    final look = mine ? me : sender?.look ?? chat?.peer.look;
+    final gradient = gradientOf(look?.item('bubble'));
+    // Store bubbles are dark by rule, so white text is always readable on them.
+    final fg = gradient != null
+        ? Colors.white
+        : mine
+        ? c.ink
+        : c.ink;
+    final soft = gradient != null ? fg.withAlpha(200) : c.dim;
+    final ink = colorsOf([
+      m.style?['color'] ?? look?.item('message_color')?['color'],
+    ]).firstOrNull;
+    const round = Radius.circular(16), point = Radius.circular(4);
+    final reply = m.replyTo;
+    final bare = m.type == 'sticker' && !m.deleted;
+    final body = context.text.bodyLarge!.copyWith(
+      // On a bubble from the store the writing stays white, because its colors were chosen for that.
+      color: ink == null || gradient != null
+          ? fg
+          : readable(ink, mine ? c.mine : c.panel),
+      fontWeight: m.style?['bold'] == true ? FontWeight.w600 : null,
+      fontStyle: m.style?['italic'] == true ? FontStyle.italic : null,
+    );
+    final showSender = chat == null && !mine && !tight && sender != null;
+    final counts = chat != null
+        ? {for (final r in m.reactions) r.emoji: 1}
+        : m.counts;
+
+    final bubble = Column(
+      crossAxisAlignment: mine
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        if (showSender)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: NameText.of(sender, style: context.text.labelMedium),
+                ),
+                if (m.role != null && m.role != 'member')
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 6),
+                    child: Text(
+                      context.s('role.${m.role}'),
+                      style: context.text.labelSmall?.copyWith(
+                        color: readable(
+                          Color(0xFF000000 | (rankColors[m.role] ?? 0x8A93A8)),
+                          c.canvas,
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final b in m.localBadges.take(2)) BadgeChip(b),
+              ],
+            ),
+          ),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * .76,
+          ),
+          child: DecoratedBox(
+            decoration: bare
+                ? const BoxDecoration()
+                : BoxDecoration(
+                    color: mine ? c.mine : c.panel,
+                    gradient: gradient,
+                    border: m.announcement
+                        ? Border.all(color: c.warm, width: 1.5)
+                        : null,
+                    borderRadius: BorderRadiusDirectional.only(
+                      topStart: round,
+                      topEnd: round,
+                      bottomStart: mine ? round : point,
+                      bottomEnd: mine ? point : round,
+                    ),
+                  ),
+            child: Padding(
+              padding: bare
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.fromLTRB(11, 6, 11, 4),
+              child: IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (m.forwarded && !m.deleted)
+                      Text(
+                        context.s('forwarded'),
+                        style: context.text.labelSmall?.copyWith(color: soft),
+                      ),
+                    if (m.announcement)
+                      Text(
+                        context.s('announcement'),
+                        style: context.text.labelSmall?.copyWith(color: soft),
+                      ),
+                    if (reply != null)
+                      _Quote(
+                        reply,
+                        color: fg,
+                        name:
+                            reply['senderName'] as String? ??
+                            (reply['senderId'] == chat?.peer.id
+                                ? chat!.peer.displayName
+                                : ref.watch(meProvider)?.displayName ?? ''),
+                      ),
+                    ..._content(context, ref, fg, soft, body),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (m.pinned)
+                          Icon(Icons.push_pin, size: 12, color: soft),
+                        if (m.expiresAt != null)
+                          Icon(Icons.timer_outlined, size: 12, color: soft),
+                        Text(
+                          ' ${m.edited && !m.deleted ? '${context.s('edited')} ' : ''}${context.time(m.createdAt)} ',
+                          style: context.text.labelSmall?.copyWith(
+                            color: bare ? c.dim : soft,
+                          ),
+                        ),
+                        if (mine && m.state != SendState.failed)
+                          chat != null
+                              ? Ticks(m, chat!, color: soft, lit: c.accentText)
+                              : Icon(
+                                  m.state == SendState.sending
+                                      ? Icons.schedule
+                                      : Icons.done,
+                                  size: 14,
+                                  color: bare ? c.dim : soft,
+                                ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (m.state == SendState.failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              context.s('notSent'),
+              style: context.text.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+        if (counts.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: c.panel,
+              border: Border.all(color: c.line),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              counts.entries
+                  .map(
+                    (e) =>
+                        '${e.key}${e.value > 1 ? ' ${context.number(e.value)}' : ''}',
+                  )
+                  .join('  '),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+      ],
+    );
+
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: ColoredBox(
+        color: selected ? c.accent.withAlpha(40) : Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(12, tight ? 2 : 10, 12, 0),
+          child: chat != null || mine
+              ? Align(
+                  alignment: mine
+                      ? AlignmentDirectional.centerEnd
+                      : AlignmentDirectional.centerStart,
+                  child: bubble,
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 42,
+                      child: showSender
+                          ? InkWell(
+                              onTap: () => context.push('/users/${sender.id}'),
+                              child: Align(
+                                alignment: AlignmentDirectional.topStart,
+                                child: Avatar.of(
+                                  sender,
+                                  size: 32,
+                                  role: m.role,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                    Flexible(child: bubble),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openOnce(BuildContext context, WidgetRef ref) async {
+    await attempt(context, () async {
+      final media = MediaFile.fromJson(
+        asJson(
+          await ref
+              .read(apiProvider)
+              .post(
+                '/chats/${message.conversationId}/messages/${message.id}/open',
+              ),
+        ),
+      );
+      if (context.mounted) showMedia(context, media);
+    });
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    Color fg,
+    Color soft,
+    TextStyle body,
+  ) {
+    final m = message;
+    if (m.deleted) {
+      return [
+        Text(
+          context.s('deletedMessage'),
+          style: context.text.bodyMedium?.copyWith(
+            color: soft,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      ];
+    }
+    final link = firstLink(m.text);
+    final text = m.text.isEmpty
+        ? null
+        : Text(
+            m.text,
+            style: body,
+            // Each message follows its own language, whatever the app language is.
+            textDirection: directionOf(m.text),
+          );
+    if (m.viewOnce && m.state == SendState.sent) {
+      final can = !mine && !m.viewed;
+      return [
+        InkWell(
+          onTap: can ? () => _openOnce(context, ref) : null,
+          child: Row(
+            children: [
+              Icon(
+                m.viewed ? Icons.visibility_off_outlined : Icons.filter_1,
+                color: fg,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.s(
+                    m.viewed
+                        ? 'viewOnceDone'
+                        : mine
+                        ? 'viewOnce'
+                        : 'viewOnceOpen',
+                  ),
+                  style: body,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (text != null) text,
+      ];
+    }
+    final contact = m.contact;
+    return switch (m.type) {
+      'text' => [
+        if (text != null) text,
+        if (link != null) LinkCard(link, color: fg),
+      ],
+      'sticker' => [
+        Align(
+          alignment: mine
+              ? AlignmentDirectional.centerEnd
+              : AlignmentDirectional.centerStart,
+          child: StickerView(m.sticker ?? '🙂'),
+        ),
+      ],
+      'poll' => [
+        if (m.poll != null)
+          PollView(m.poll!, color: fg)
+        else
+          Text(context.s('poll'), style: body),
+      ],
+      'gift' => [
+        Center(child: GiftIcon(m.gift!, size: 64, animate: true)),
+        if (m.gift!['toName'] != null)
+          Text(
+            context.s('giftFromTo', {
+              'from': m.sender?.displayName ?? context.s('you'),
+              'to': m.gift!['toName'] as String,
+            }),
+            textAlign: TextAlign.center,
+            style: body,
+          ),
+        Text(
+          [
+            localName(m.gift!, context.s.arabic),
+            if ((m.gift!['quantity'] as int? ?? 1) > 1)
+              '×${context.number(m.gift!['quantity'] as int)}',
+          ].join(' '),
+          textAlign: TextAlign.center,
+          style: context.text.titleMedium?.copyWith(
+            color: fg == Colors.white
+                ? fg
+                : readable(
+                    rarityColor(m.gift!['rarity'] as String?),
+                    mine ? context.colors.mine : context.colors.panel,
+                  ),
+          ),
+        ),
+      ],
+      'image' => [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Photo(m, ref.read(outboxProvider.notifier).progress),
+        ),
+        if (text != null) text,
+      ],
+      'video' => [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Photo(
+            m,
+            ref.read(outboxProvider.notifier).progress,
+            video: true,
+          ),
+        ),
+        if (text != null) text,
+      ],
+      'voice' || 'audio' when m.media != null => [
+        if (m.type == 'audio') Text(m.media!.name ?? '', style: body),
+        AudioTile(
+          m.media!.url,
+          color: fg,
+          seconds: (m.media!.json['duration'] as num?)?.toDouble(),
+        ),
+      ],
+      'contact' when contact != null => [
+        InkWell(
+          onTap: () => context.push('/users/${contact.id}'),
+          child: Row(
+            children: [
+              Avatar.of(contact, size: 40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: NameText(
+                  contact.displayName,
+                  verified: contact.verified,
+                  style: context.text.titleMedium?.copyWith(color: fg),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      'location' when m.location != null => [
+        InkWell(
+          onTap: () => openLink(
+            context,
+            'https://www.google.com/maps/search/?api=1&query=${m.location!['lat']},${m.location!['lng']}',
+          ),
+          child: _fileRow(
+            Icons.place_outlined,
+            m.location!['label'] as String? ?? context.s('location'),
+            fg,
+            body,
+          ),
+        ),
+      ],
+      _ => [
+        InkWell(
+          onTap: m.media == null ? null : () => openLink(context, m.media!.url),
+          child: _fileRow(
+            m.type == 'voice' || m.type == 'audio'
+                ? Icons.mic_none
+                : Icons.description_outlined,
+            m.media?.name ?? context.s(m.type),
+            fg,
+            body,
+          ),
+        ),
+        if (text != null) text,
+      ],
+    };
+  }
+
+  Widget _fileRow(IconData icon, String label, Color fg, TextStyle body) => Row(
+    children: [
+      Icon(icon, color: fg),
+      const SizedBox(width: 8),
+      Expanded(child: Text(label, style: body)),
+    ],
+  );
+}
+
+class _Quote extends StatelessWidget {
+  const _Quote(this.reply, {required this.name, required this.color});
+  final Json reply;
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = reply['type'] as String;
+    final text = reply['deleted'] == true
+        ? context.s('deletedMessage')
+        : (reply['text'] as String).isNotEmpty
+        ? reply['text'] as String
+        : typeLabel(context, type);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withAlpha(24),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelMedium?.copyWith(color: color),
+          ),
+          Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void showMedia(BuildContext context, MediaFile media) => Navigator.of(context)
+    .push(
+      MaterialPageRoute<void>(
+        builder: (_) => media.kind == 'video'
+            ? VideoScreen(media.url)
+            : PhotoViewer(media.url),
+      ),
+    );
+
+class Photo extends StatelessWidget {
+  const Photo(this.message, this.progress, {super.key, this.video = false});
+  final Message message;
+  final ValueNotifier<Map<String, double>> progress;
+  final bool video;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = message.media;
+    final local = message.localPath;
+    final width = MediaQuery.sizeOf(context).width * .66;
+    // The size is known before the picture loads, so the list does not jump.
+    final height = width / (media?.aspect ?? 1).clamp(.6, 1.8);
+    final broken = ColoredBox(
+      color: context.colors.raised,
+      child: Icon(
+        video ? Icons.videocam_outlined : Icons.broken_image_outlined,
+        color: context.colors.dim,
+      ),
+    );
+    final shown = video ? media?.thumbUrl : media?.url;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (shown != null)
+              CachedNetworkImage(
+                imageUrl: shown,
+                fit: BoxFit.cover,
+                memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+                placeholder: (_, __) =>
+                    ColoredBox(color: context.colors.raised),
+                errorWidget: (_, __, ___) => broken,
+              )
+            else if (local != null && !video)
+              Image.file(
+                File(local),
+                fit: BoxFit.cover,
+                cacheWidth: 800,
+                errorBuilder: (_, __, ___) => broken,
+              )
+            else
+              broken,
+            if (video && media != null)
+              const Icon(Icons.play_circle, color: Colors.white, size: 56),
+            if (media != null)
+              Semantics(
+                button: true,
+                label: context.s(video ? 'video' : 'photo'),
+                child: InkWell(onTap: () => showMedia(context, media)),
+              ),
+            if (message.state == SendState.sending)
+              Center(
+                child: ValueListenableBuilder<Map<String, double>>(
+                  valueListenable: progress,
+                  builder: (_, p, __) =>
+                      CircularProgressIndicator(value: p[message.clientId]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PhotoViewer extends StatelessWidget {
+  const PhotoViewer(this.url, {super.key});
+  final String url;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+    ),
+    body: InteractiveViewer(
+      maxScale: 5,
+      child: SizedBox.expand(
+        child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
+      ),
+    ),
+  );
+}
