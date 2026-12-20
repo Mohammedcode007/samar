@@ -104,4 +104,4 @@ for _ in $(seq 24); do
   sleep 5
 done
 echo "Not open yet. Check that both addresses point to this server, and that ports 80 and 443 are open. Then look here:"
-echo "  sudo samar ps"; echo "  sudo samar logs --tail 50 caddy backend"; exit 1
+echo "  sudo samar ps"; echo "  sudo samar logs --tail 50 backend"; exit 1

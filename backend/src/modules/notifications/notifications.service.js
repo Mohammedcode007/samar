@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Queue, Worker } from 'bullmq';
-import admin from 'firebase-admin';
+import { cert, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 import { env, isTest } from '../../config/env.js';
 import { createRedis, logger } from '../../lib/infra.js';
 import { emitToUser } from '../../lib/bus.js';
@@ -120,8 +121,12 @@ async function deliver(job) {
 export function startPush() {
   if (isTest) return async () => {};
   if (env.FIREBASE_SERVICE_ACCOUNT) {
-    const account = JSON.parse(Buffer.from(env.FIREBASE_SERVICE_ACCOUNT, 'base64').toString());
-    messaging = admin.messaging(admin.initializeApp({ credential: admin.credential.cert(account) }));
+    // A wrong key turns push off; it must not keep the whole server down.
+    try {
+      const account = JSON.parse(Buffer.from(env.FIREBASE_SERVICE_ACCOUNT, 'base64').toString());
+      messaging = getMessaging(initializeApp({ credential: cert(account) }));
+      logger.info({ project: account.project_id }, 'phone push is on');
+    } catch (err) { logger.error({ err: err.message }, 'FIREBASE_SERVICE_ACCOUNT is not valid: phone push is off'); }
   } else logger.warn('FIREBASE_SERVICE_ACCOUNT is empty: phone push is off');
   const connection = createRedis({ maxRetriesPerRequest: null });
   queue = new Queue('push', { connection });
