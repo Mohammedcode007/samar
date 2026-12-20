@@ -114,6 +114,8 @@ flutter run --dart-define-from-file=env.json
 
 على VPS أوبنتو، من جهاز Windows: دبل كليك على `5-deploy.bat`. يرفع الكود إلى `/opt/samar`، ثم يشغل `deploy/setup.sh` هناك: Docker، وشهادة HTTPS، والخادم، واللوحة، وRedis. قاعدة البيانات تبقى على Atlas، فأضف عنوان السيرفر في Network Access. للتحديث شغّل الملف نفسه مرة أخرى؛ إعدادات السيرفر وبياناته لا تتغير.
 
+إذا كان على السيرفر nginx شغال، يبقى في مكانه ويضاف سمر إليه كموقعين في `/etc/nginx/conf.d/samar.conf`، وشهادته من certbot. وإلا يشغل السكربت Caddy.
+
 أوامر السيرفر: `sudo samar ps`، و`sudo samar logs -f backend`، و`sudo samar restart backend`. الإعدادات في `/opt/samar/backend/.env`، وبعد تعديلها أعد تشغيل backend.
 
 عن طريق GitHub (مستودع خاص): على السيرفر `git clone` إلى `/opt/samar`، ثم `bash deploy/setup.sh`. بعدها كل تحديث: `git push` من جهازك، و`sudo samar update` على السيرفر. ملفات `.env` و`env.json` و`apk` لا تُرفع إلى Git.

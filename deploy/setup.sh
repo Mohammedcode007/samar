@@ -13,9 +13,18 @@ put() { # put KEY VALUE FILE: replaces the line or adds it, whatever characters 
   mv "$3.new" "$3"
 }
 
-# Another site on this server keeps its ports: stop before anything changes.
-if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^samar-caddy' && busy=$(ss -Htlnp '( sport = :80 or sport = :443 )' 2>/dev/null) && [ -n "$busy" ]; then
-  echo "Ports 80 and 443 are used by another program on this server. Nothing was changed."; echo "$busy"; exit 1
+# An nginx that already serves this server stays in front, and Samar is added to it as two more sites.
+# Any other program on these ports: stop before anything changes.
+FILES="-f $ROOT/deploy/docker-compose.yml"; NGINX=
+if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^samar-caddy'; then
+  busy=$(ss -Htlnp '( sport = :80 or sport = :443 )' 2>/dev/null || true)
+  if [ -n "$busy" ] && ! grep -qv '"nginx"' <<< "$busy" && command -v nginx >/dev/null; then
+    NGINX=/etc/nginx/conf.d/samar.conf; FILES="$FILES -f $ROOT/deploy/nginx.yml"
+    echo "nginx already runs here. Samar will be added to it; its other sites stay as they are."
+    nginx -t 2>/dev/null || { echo "The present nginx settings have an error, so nothing was changed. See: nginx -t"; exit 1; }
+  elif [ -n "$busy" ]; then
+    echo "Ports 80 and 443 are used by another program on this server. Nothing was changed."; echo "$busy"; exit 1
+  fi
 fi
 
 # ---- 1. Addresses ----
@@ -61,7 +70,7 @@ cat > /usr/local/bin/samar <<CMD
 #!/bin/sh
 # samar update: the last code from GitHub, then this setup again
 if [ "\$1" = update ]; then cd "$ROOT" && git pull --ff-only && exec bash deploy/setup.sh; fi
-exec docker compose --project-directory "$ROOT/deploy" -f "$ROOT/deploy/docker-compose.yml" --env-file "$ROOT/.env" "\$@"
+exec docker compose --project-directory "$ROOT/deploy" $FILES --env-file "$ROOT/.env" "\$@"
 CMD
 chmod 755 /usr/local/bin/samar
 S=/usr/local/bin/samar
@@ -71,7 +80,20 @@ $S run --rm -T backend npm run -s seed:catalog </dev/null || { echo; echo "The d
 read -rp "Create the merchant and admin accounts, or give them new passwords? (y/n, Enter = n): " team || team=n
 case "$team" in y|Y) $S run --rm -T backend npm run -s accounts </dev/null || echo "The accounts were not made. Later: sudo samar run --rm backend npm run accounts" ;; esac
 $S up -d --remove-orphans
-$S restart caddy >/dev/null # reads a changed Caddyfile
+if [ -z "$NGINX" ]; then
+  $S restart caddy >/dev/null # reads a changed Caddyfile
+else
+  if ! grep -q "server_name $API;" $NGINX 2>/dev/null; then # certbot writes in this file later, so it is made once
+    sed "s/API_DOMAIN/$API/; s/ADMIN_DOMAIN/$ADMIN/" deploy/nginx.conf > $NGINX; chmod 644 $NGINX
+    nginx -t 2>/dev/null || { nginx -t || true; rm -f $NGINX; echo "nginx refused the new sites, so they were removed again."; exit 1; }
+    nginx -s reload
+  fi
+  if ! grep -q ssl_certificate $NGINX; then
+    command -v certbot >/dev/null && certbot plugins 2>/dev/null | grep -q nginx || { apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -yq certbot python3-certbot-nginx; }
+    certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$API" -d "$ADMIN" \
+      || { echo "No certificate yet. Both addresses must point to this server, with ports 80 and 443 open. Then run this again."; exit 1; }
+  fi
+fi
 
 # ---- 5. Is it open from outside? ----
 echo "Waiting for the certificate..."

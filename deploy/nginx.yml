@@ -1,0 +1,5 @@
+# Added by setup.sh when nginx already runs on the server: it stays in front, and Caddy is not used.
+services:
+  caddy: { profiles: [caddy] }
+  backend: { ports: ["127.0.0.1:4410:4000"] }
+  admin: { ports: ["127.0.0.1:4411:3000"] }
