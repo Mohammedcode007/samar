@@ -19,7 +19,7 @@ android {
         applicationId = "com.samar.samar"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -42,4 +42,25 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Added by tool/setup_platforms.dart: your own key, when android/key.properties exists.
+val samarKey = rootProject.file("key.properties")
+if (samarKey.exists()) {
+    // Read by hand: inside this file the name "java" means the project's java settings, not the package.
+    val samarProps = samarKey.readLines()
+        .map { it.trim() }
+        .filter { it.contains("=") && !it.startsWith("#") }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+    android {
+        signingConfigs {
+            create("samar") {
+                storeFile = rootProject.file(samarProps.getValue("storeFile"))
+                storePassword = samarProps.getValue("storePassword")
+                keyAlias = samarProps.getValue("keyAlias")
+                keyPassword = samarProps.getValue("keyPassword")
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("samar")
+    }
 }
