@@ -151,14 +151,18 @@ const _signing = '''
 // Added by tool/setup_platforms.dart: your own key, when android/key.properties exists.
 val samarKey = rootProject.file("key.properties")
 if (samarKey.exists()) {
-    val samarProps = java.util.Properties().apply { samarKey.inputStream().use { load(it) } }
+    // Read by hand: inside this file the name "java" means the project's java settings, not the package.
+    val samarProps = samarKey.readLines()
+        .map { it.trim() }
+        .filter { it.contains("=") && !it.startsWith("#") }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
     android {
         signingConfigs {
             create("samar") {
-                storeFile = rootProject.file(samarProps.getProperty("storeFile"))
-                storePassword = samarProps.getProperty("storePassword")
-                keyAlias = samarProps.getProperty("keyAlias")
-                keyPassword = samarProps.getProperty("keyPassword")
+                storeFile = rootProject.file(samarProps.getValue("storeFile"))
+                storePassword = samarProps.getValue("storePassword")
+                keyAlias = samarProps.getValue("keyAlias")
+                keyPassword = samarProps.getValue("keyPassword")
             }
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("samar")
@@ -180,7 +184,13 @@ void main() {
   );
   change(
     '$app/build.gradle.kts',
-    (s) => s.contains('samarKey') ? s : '${s.trimRight()}\n$_signing',
+    (s) {
+      // A block written by an older version of this tool is replaced by the current one.
+      const mark = '// Added by tool/setup_platforms.dart';
+      final at = s.indexOf(mark);
+      final base = at < 0 ? s : s.substring(0, at);
+      return '${base.trimRight()}\n$_signing';
+    },
   );
   change(
     '$app/build.gradle',
