@@ -39,7 +39,7 @@ const Preview = z.object({ id: z.string(), type: z.string(), text: z.string(), s
 export const MessageDto = z.object({
   id: z.string(), conversationId: z.string(), seq: z.number(), clientId: z.string(), senderId: z.string(), type: z.string(),
   text: z.string(), style: style.nullable(), media: MediaDto.nullable(), location: location.nullable(), contact: UserCard.nullable(),
-  sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), viewOnce: z.boolean(), viewed: z.boolean(),
+  sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), invite: z.any(), viewOnce: z.boolean(), viewed: z.boolean(),
   replyTo: Preview.nullable(), forwarded: z.boolean(), system: z.object({ key: z.string(), value: z.any().optional() }).nullable(),
   reactions: z.array(z.object({ userId: z.string(), emoji: z.string() })),
   pinned: z.boolean(), edited: z.boolean(), deleted: z.boolean(), expiresAt: z.string().nullable(), createdAt: z.string(),
@@ -68,7 +68,7 @@ export async function toMessages(viewer, rows) {
       location: !gone && m.location?.lat != null ? m.location : null,
       contact: gone ? null : contacts.get(String(m.contact)) ?? null,
       replyTo: reply ? { id: reply._id, type: reply.type, text: reply.deletedAt ? '' : reply.text.slice(0, 140), senderId: reply.sender, deleted: Boolean(reply.deletedAt) } : null,
-      sticker: gone ? null : m.sticker ?? null, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift ?? null,
+      sticker: gone ? null : m.sticker ?? null, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift ?? null, invite: m.type === 'invite' ? m.invite : null,
       viewOnce: Boolean(m.viewOnce), viewed: Boolean(m.viewedAt),
       forwarded: m.forwarded, system: m.type === 'system' ? m.system : null,
       reactions: gone ? [] : m.reactions.map((r) => ({ userId: r.user, emoji: r.emoji })),

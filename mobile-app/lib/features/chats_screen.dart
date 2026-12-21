@@ -28,6 +28,8 @@ String messagePreview(BuildContext context, Message m) {
           ? context.s('sticker')
           : m.sticker ?? '',
     'gift' => '${m.gift?['icon'] ?? ''} ${context.s('gift')}',
+    'invite' => '📩 ${context.s('invite.short')}:',
+    'song' => '🎵',
     'poll' => '${context.s('poll')}: ${m.poll?['question'] ?? ''}',
     _ => typeLabel(context, m.type),
   };
@@ -59,6 +61,13 @@ String systemText(BuildContext context, Message m) {
     'name': '${system['targetName'] ?? ''}',
   };
   return switch (key) {
+    'broadcast' => [
+      asJson(value)['title'],
+      asJson(value)['text'],
+    ].whereType<String>().where((x) => x.isNotEmpty).join(': '),
+    String k when k.startsWith('song_') && s.has('sys.$k') => s('sys.$k', {
+      for (final e in asJson(value).entries) e.key: '${e.value ?? ''}',
+    }),
     'joined' => s('sysJoined', {'name': name}),
     'audio_started' => s('sysAudioStart', {'name': name}),
     'audio_ended' => s('sysAudioEnd'),

@@ -16,8 +16,14 @@ export const PRIVACY_DEFAULTS = {
   gender: 'nobody',
   spending: 'everyone', // my place in the list of top buyers
   calls: 'friends', // who may ring me in a private chat
+  invites: 'everyone', // who may invite me into a room or a group
 };
 export const NOTIFICATION_KINDS = ['message', 'friend_request', 'friend_accept', 'follow', 'security', 'mention', 'room', 'group', 'audio', 'story', 'tweet', 'gift', 'coins', 'store', 'boost', 'badge', 'support', 'announcement', 'growth', 'family', 'meet', 'call'];
+
+/** Sounds the app carries for messages and for other notices (mobile-app/assets/sounds/tones, Android res/raw). */
+export const MESSAGE_TONES = ['pop', 'bubble', 'ding', 'chirp', 'drop'];
+export const NOTICE_TONES = ['chime', 'bell', 'harp', 'rise', 'soft'];
+export const TONES = ['default', 'none', ...MESSAGE_TONES, ...NOTICE_TONES];
 
 const audience = (value) => ({ type: String, enum: AUDIENCES, default: value });
 
@@ -41,11 +47,16 @@ const userSchema = new Schema({
   readReceipts: { type: Boolean, default: true }, // off: nobody sees that I read, and I do not see that others read
   showTyping: { type: Boolean, default: true },
   roomPresence: { type: Boolean, default: true }, // the line "… came in" when I open a room
+  inviteBlocks: { type: [Schema.Types.ObjectId], default: [] }, // people whose invitations I never want to get
   notifications: {
     disabled: { type: [{ type: String, enum: NOTIFICATION_KINDS }], default: [] },
     quietStart: { type: Number, default: null }, // minutes from midnight, user's time zone
     quietEnd: { type: Number, default: null },
     timeZone: { type: String, default: 'Africa/Cairo' },
+    messageTone: { type: String, enum: TONES, default: 'pop' },
+    noticeTone: { type: String, enum: TONES, default: 'chime' },
+    inAppSound: { type: Boolean, default: true }, // a short sound inside the app too, when something arrives
+    vibrate: { type: Boolean, default: true },
   },
 
   status: { type: String, enum: ['active', 'suspended', 'banned', 'deleted'], default: 'active', index: true },

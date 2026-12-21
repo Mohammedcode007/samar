@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AUDIENCES, NOTIFICATION_KINDS, PRIVACY_DEFAULTS, User } from './user.model.js';
+import { AUDIENCES, NOTIFICATION_KINDS, PRIVACY_DEFAULTS, TONES, User } from './user.model.js';
 import { activeLimits } from '../auth/limits.js';
 import { onlineSet } from '../../realtime/presence.js';
 import { allows, relationsFor } from '../social/relations.js';
@@ -12,6 +12,7 @@ export const NotificationPrefs = z.object({
   quietStart: z.number().int().min(0).max(1439).nullable(),
   quietEnd: z.number().int().min(0).max(1439).nullable(),
   timeZone: z.string(),
+  messageTone: z.enum(TONES), noticeTone: z.enum(TONES), inAppSound: z.boolean(), vibrate: z.boolean(),
 });
 
 export const Limit = z.object({ feature: z.string(), until: z.string().nullable(), reason: z.string() });
@@ -32,6 +33,7 @@ export const toMe = (u) => ({
   notifications: {
     disabled: u.notifications?.disabled ?? [], quietStart: u.notifications?.quietStart ?? null,
     quietEnd: u.notifications?.quietEnd ?? null, timeZone: u.notifications?.timeZone ?? 'Africa/Cairo',
+    messageTone: u.notifications?.messageTone ?? 'pop', noticeTone: u.notifications?.noticeTone ?? 'chime', inAppSound: u.notifications?.inAppSound ?? true, vibrate: u.notifications?.vibrate ?? true,
   },
   hasPassword: Boolean(u.passwordSetAt), hasRecoveryCode: Boolean(u.recoverySetAt), messagingRestrictedUntil: u.messagingRestrictedUntil ?? null, limits: activeLimits(u),
 });

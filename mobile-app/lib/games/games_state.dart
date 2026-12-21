@@ -278,5 +278,7 @@ const gameIcons = {
   'connect4': '🔴',
   'race': '🏎️',
   'talent': '🎤',
+  'pool': '🎱',
+  'hop': '🪨',
   'pk': '⚔️',
 };

@@ -18,6 +18,8 @@ import 'chat_state.dart';
 import 'chats_screen.dart';
 import 'composer.dart';
 import 'gifts.dart';
+import 'invite_card.dart';
+import 'song_card.dart';
 import 'media_view.dart';
 
 const quickReactions = ['❤️', '😂', '👍', '😮', '😢', '🙏'];
@@ -75,6 +77,8 @@ class MessageList extends StatelessWidget {
           if (newDay) Note(context.day(m.createdAt)),
           if (m.type == 'system')
             SystemLine(m)
+          else if (m.type == 'song')
+            SongCard(m)
           else
             MessageBubble(
               message: m,
@@ -145,6 +149,7 @@ class SystemLine extends StatelessWidget {
       return Note(systemText(context, message));
     }
     if (system?['key'] == 'boosted') return BoostLine(message);
+    if (system?['key'] == 'broadcast') return TeamNotice(message);
     if (system?['key'] == 'here_in' || system?['key'] == 'here_out') {
       final inside = system?['key'] == 'here_in';
       return Center(
@@ -715,6 +720,7 @@ class MessageBubble extends ConsumerWidget {
         else
           Text(context.s('poll'), style: body),
       ],
+      'invite' => [InviteCard(m, mine: mine)],
       'gift' => [
         Center(child: GiftIcon(m.gift!, size: 64, animate: true)),
         if (m.gift!['toName'] != null)
@@ -767,6 +773,7 @@ class MessageBubble extends ConsumerWidget {
           m.media!.url,
           color: fg,
           seconds: (m.media!.json['duration'] as num?)?.toDouble(),
+          voice: m.type == 'voice',
         ),
       ],
       'contact' when contact != null => [
@@ -1066,4 +1073,61 @@ class _BoostLineState extends State<BoostLine>
       ),
     ),
   );
+}
+
+/// A message from the team of the app, sent into every room from the dashboard: a gold card in the middle.
+class TeamNotice extends StatelessWidget {
+  const TeamNotice(this.message, {super.key});
+  final Message message;
+  @override
+  Widget build(BuildContext context) {
+    final value = asJson(message.system?['value']);
+    final title = value['title'] as String?;
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        decoration: BoxDecoration(
+          gradient: SamarColors.gold,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(color: Color(0x55B98532), blurRadius: 14),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('📢', style: TextStyle(fontSize: 18)),
+                const SizedBox(width: 6),
+                Text(
+                  context.s('teamNotice'),
+                  style: context.text.labelLarge?.copyWith(
+                    color: Precious.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            if (title != null && title.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: context.text.titleMedium?.copyWith(color: Precious.ink),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              value['text'] as String? ?? '',
+              textAlign: TextAlign.center,
+              style: context.text.bodyMedium?.copyWith(color: Precious.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

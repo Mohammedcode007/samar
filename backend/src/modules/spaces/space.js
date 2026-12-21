@@ -21,7 +21,8 @@ import { notify } from '../notifications/notifications.service.js';
 import { managesRooms } from '../auth/guards.js';
 import { User } from '../users/user.model.js';
 import { UserCard, cardMap, publicCards } from '../users/users.dto.js';
-import { relationTo, unseenIds } from '../social/relations.js';
+import { allows, relationTo, unseenIds } from '../social/relations.js';
+import { sendInvite, settleInvites } from '../chats/chat.service.js';
 import { GUARD_DEFAULTS, Guard, GuardInput, inspect } from './guard.js';
 import { assertMay } from '../auth/limits.js';
 
@@ -78,10 +79,10 @@ export function defineSpace(cfg) {
   const Member = mongoose.model(`${K}Member`, memberSchema);
 
   const messageSchema = new Schema({
-    space: ref, seq: Number, sender: ref, clientId: String, type: { type: String, enum: [...TYPES, 'gift', 'system'] }, text: { type: String, default: '' }, searchKey: { type: String, default: '' },
+    space: ref, seq: Number, sender: { type: Schema.Types.ObjectId, required() { return !['system', 'song'].includes(this.type); } }, clientId: String, type: { type: String, enum: [...TYPES, 'gift', 'system', 'song'] }, text: { type: String, default: '' }, searchKey: { type: String, default: '' },
     style: { bold: Boolean, italic: Boolean, color: String }, media: { type: Schema.Types.ObjectId, default: null }, location: { lat: Number, lng: Number, label: String }, contact: { type: Schema.Types.ObjectId, default: null },
     sticker: { type: String, default: null }, poll: { type: Schema.Types.ObjectId, default: null }, gift: { type: Schema.Types.Mixed, default: null }, system: { type: Schema.Types.Mixed, default: null },
-    replyTo: { type: Schema.Types.ObjectId, default: null }, mentions: { type: [Schema.Types.ObjectId], default: [] }, announcement: { type: Boolean, default: false },
+    song: { type: Schema.Types.Mixed, default: null }, replyTo: { type: Schema.Types.ObjectId, default: null }, mentions: { type: [Schema.Types.ObjectId], default: [] }, announcement: { type: Boolean, default: false },
     reactions: { type: Schema.Types.Mixed, default: {} }, // emoji → count; who reacted is in its own collection
     pinnedAt: { type: Date, default: null }, editedAt: { type: Date, default: null }, deletedAt: { type: Date, default: null },
   }, { timestamps: true, collection: `${kind}_messages`, minimize: false });
@@ -166,7 +167,7 @@ export function defineSpace(cfg) {
   const Sender = UserCard.extend({ role: z.string().nullable(), rank: z.number(), localBadges: z.array(BadgeView) });
   const MessageDto = z.object({
     id: z.string(), spaceId: z.string(), seq: z.number(), clientId: z.string(), sender: Sender.nullable(), type: z.string(), text: z.string(), style: style.nullable(), media: MediaDto.nullable(), location: location.nullable(), contact: UserCard.nullable(),
-    sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), system: z.any(), replyTo: z.object({ id: z.string(), type: z.string(), text: z.string(), senderName: z.string(), deleted: z.boolean() }).nullable(), mentions: z.array(z.string()), announcement: z.boolean(),
+    sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), song: z.any(), system: z.any(), replyTo: z.object({ id: z.string(), type: z.string(), text: z.string(), senderName: z.string(), deleted: z.boolean() }).nullable(), mentions: z.array(z.string()), announcement: z.boolean(),
     reactions: z.record(z.string(), z.number()), myReaction: z.string().nullable(), pinned: z.boolean(), edited: z.boolean(), deleted: z.boolean(), createdAt: z.string(),
   });
   /** System lines always stay: they tell what happened in the place, not what the person says. */
@@ -196,7 +197,7 @@ export function defineSpace(cfg) {
         id: m._id, spaceId: m.space, seq: m.seq, clientId: m.clientId, type: m.type,
         sender: s ? { ...s, role: role.get(s.id) ?? null, rank: roles[role.get(s.id)] ?? 0, localBadges: badges.filter((b) => sameId(b.user, s.id) && b.badge).map((b) => toBadge(b.badge)) } : null,
         text: gone ? '' : m.text, style: !gone && m.style && Object.keys(m.style).length ? m.style : null, media: !gone && file ? toMedia(file) : null, location: !gone && m.location?.lat != null ? m.location : null,
-        contact: gone ? null : cards.get(String(m.contact)) ?? null, sticker: gone ? null : m.sticker, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift, system: m.system,
+        contact: gone ? null : cards.get(String(m.contact)) ?? null, sticker: gone ? null : m.sticker, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift, song: m.type === 'song' ? m.song ?? null : null, system: m.system,
         replyTo: !gone && r ? { id: r._id, type: r.type, text: quoted ? r.text.slice(0, 140) : '', senderName: cards.get(String(r.sender))?.displayName ?? '', deleted: Boolean(r.deletedAt) } : null,
         mentions: m.mentions, announcement: m.announcement, reactions: gone ? {} : Object.fromEntries(Object.entries(m.reactions ?? {}).filter(([, n]) => n > 0)), myReaction: reacted.get(String(m._id)) ?? null,
         pinned: Boolean(m.pinnedAt), edited: Boolean(m.editedAt), deleted: gone, createdAt: m.createdAt,
@@ -366,6 +367,7 @@ export function defineSpace(cfg) {
     }
     if (space.locked && !welcome) throw new AppError('SPACE_LOCKED');
     await activateMember(space, user._id);
+    if (m?.state === 'invited') await settleInvites(space._id, user._id, 'accepted');
     if (cfg.announceJoin) await systemMessage(space, user._id, 'joined');
     return 'active';
   }
@@ -500,6 +502,7 @@ export function defineSpace(cfg) {
       const m = await getMember(params.id, user._id);
       if (!m || ['banned', 'left'].includes(m.state)) throw new AppError('NOT_FOUND');
       await dropMember(space, user._id);
+      if (m.state === 'invited') await settleInvites(space._id, user._id, 'declined');
       return OK;
     },
   });
@@ -538,15 +541,33 @@ export function defineSpace(cfg) {
       for (const userId of new Set(body.userIds)) {
         const rel = await relationTo(user._id, userId);
         const m = await getMember(space._id, userId);
-        if (rel.self || rel.blockedMe || rel.blockedByMe || ['active', 'invited', 'banned'].includes(m?.state) || !await User.exists({ _id: userId, status: 'active' })) continue;
+        if (rel.self || rel.blockedMe || rel.blockedByMe || ['active', 'invited', 'banned'].includes(m?.state)) continue;
+        const target = await User.findOne({ _id: userId, status: 'active' }).select('privacy inviteBlocks').lean();
+        // The person decides who may invite them, and may refuse one inviter for good.
+        if (!target || !allows(target, 'invites', rel) || target.inviteBlocks?.some((b) => sameId(b, user._id))) continue;
         if (m?.state === 'pending') await activateMember(space, userId);
         else {
           await Member.updateOne({ space: space._id, user: userId }, { state: 'invited', invitedBy: user._id }, { upsert: true });
-          await notify({ user: userId, kind, actor: user._id, data: { event: 'space_invite', route: `/${plural}/${space._id}`, name: space.name } });
+          const card = (await spaceCfg()).dmInvites && await sendInvite(user._id, userId, { kind, id: String(space._id), to: String(userId), name: space.name, imageUrl: space.imageUrl ?? null });
+          if (!card) await notify({ user: userId, kind, actor: user._id, data: { event: 'space_invite', route: `/${plural}/${space._id}`, name: space.name } });
         }
         invited += 1;
       }
       return { invited };
+    },
+  });
+  api.route({
+    method: 'delete', path: '/:id/invite/:userId', summary: 'Take back an invitation that was not answered yet', params: byUser, response: ok,
+    description: 'The one who invited may, and anyone allowed to invite in this place. The card in the private chat then says it was cancelled.',
+    handler: async ({ user, params }) => {
+      const space = await getSpace(params.id);
+      const m = await getMember(space._id, params.userId);
+      if (m?.state !== 'invited') throw new AppError('NOT_FOUND');
+      if (!sameId(m.invitedBy, user._id)) await enter(user._id, params.id, { action: 'invite' });
+      await Member.deleteOne({ _id: m._id, state: 'invited' });
+      await settleInvites(space._id, params.userId, 'cancelled');
+      await log(space, user._id, 'uninvite', params.userId);
+      return OK;
     },
   });
   for (const yes of [true, false]) {

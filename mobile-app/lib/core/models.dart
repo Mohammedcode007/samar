@@ -139,6 +139,7 @@ class MediaFile {
   String get kind => json['kind'] as String;
   String get url => json['url'] as String;
   String? get thumbUrl => json['thumbUrl'] as String?;
+  double? get duration => (json['duration'] as num?)?.toDouble();
   String? get name => json['name'] as String?;
   double? get aspect {
     final w = json['width'] as num?, h = json['height'] as num?;
@@ -277,6 +278,12 @@ class Message {
 
   /// The server JSON, kept for the offline cache.
   final Json? raw;
+
+  /// An invitation into a room or a group, for a message of the kind 'invite'.
+  Json? get invite => raw?['invite'] == null ? null : asJson(raw!['invite']);
+
+  /// A song asked for in a room: the room's player plays it from YouTube.
+  Json? get song => raw?['song'] == null ? null : asJson(raw!['song']);
 
   bool expired(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now);
 }

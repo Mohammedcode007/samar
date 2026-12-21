@@ -144,6 +144,25 @@ void background(String app) {
   }
 }
 
+/// Copies the notification tones into the Android app, and keeps them in a release build:
+/// they are found by name at run time, so the build would otherwise drop them as unused.
+void tones(String app) {
+  final source = Directory('tool/android/raw');
+  final res = Directory('$app/src/main/res');
+  if (!source.existsSync() || !res.existsSync()) return;
+  final raw = Directory('${res.path}/raw')..createSync();
+  for (final f in source.listSync().whereType<File>()) {
+    final to = File('${raw.path}/${f.uri.pathSegments.last}');
+    final same = to.existsSync() && to.lengthSync() == f.lengthSync();
+    if (!same) f.copySync(to.path);
+  }
+  File('${raw.path}/keep_tones.xml').writeAsStringSync(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/tone_*" />\n',
+  );
+  stdout.writeln('updated   ${raw.path} (tones)');
+}
+
 /// With android/key.properties the release build is signed with your own key, so every new version installs
 /// over the old one. Without it the test key is used, as before.
 const _signing = '''
@@ -173,6 +192,7 @@ if (samarKey.exists()) {
 void main() {
   const app = 'android/app';
   background(app);
+  tones(app);
   change('$app/src/main/AndroidManifest.xml', manifest);
   change('$app/src/debug/AndroidManifest.xml', debugManifest);
   change(

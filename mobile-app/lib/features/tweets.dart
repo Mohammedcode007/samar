@@ -14,6 +14,7 @@ import '../core/theme.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
 import 'bubble.dart';
+import 'tweet_video.dart';
 import 'composer.dart';
 import 'report_sheet.dart';
 
@@ -315,7 +316,9 @@ class TweetBody extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: SizedBox(
-                height: media.length == 1 ? 220 : 150,
+                height: media.length == 1
+                    ? (media.first.kind == 'video' ? 300 : 220)
+                    : 150,
                 child: Row(
                   children: [
                     for (final m in media)
@@ -324,21 +327,12 @@ class TweetBody extends StatelessWidget {
                           padding: const EdgeInsets.all(1),
                           child: InkWell(
                             onTap: () => showMedia(context, m),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                CachedNetworkImage(
-                                  imageUrl: m.thumbUrl ?? m.url,
-                                  fit: BoxFit.cover,
-                                ),
-                                if (m.kind == 'video')
-                                  const Icon(
-                                    Icons.play_circle,
-                                    size: 48,
-                                    color: Colors.white,
+                            child: m.kind == 'video'
+                                ? TweetVideo(m, alone: media.length == 1)
+                                : CachedNetworkImage(
+                                    imageUrl: m.thumbUrl ?? m.url,
+                                    fit: BoxFit.cover,
                                   ),
-                              ],
-                            ),
                           ),
                         ),
                       ),
@@ -354,6 +348,8 @@ class TweetBody extends StatelessWidget {
     );
   }
 }
+
+bool _isVideo(String path) => fileMime(path)?.startsWith('video/') ?? false;
 
 Future<String?> pickAudience(BuildContext context, String now) =>
     choose<String>(
@@ -634,7 +630,7 @@ class _NewTweetScreenState extends ConsumerState<NewTweetScreen> {
           await api.upload(
             File(f.path),
             purpose: 'tweet',
-            mime: imageMime(f.path),
+            mime: fileMime(f.path) ?? imageMime(f.path),
             onProgress: (p) {
               if (mounted) {
                 setState(() => _progress = (ids.length + p) / _files.length);
@@ -701,11 +697,21 @@ class _NewTweetScreenState extends ConsumerState<NewTweetScreen> {
                             onTap: () => setState(() => _files.remove(f)),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: Image.file(
-                                File(f.path),
-                                width: 110,
-                                fit: BoxFit.cover,
-                              ),
+                              child: _isVideo(f.path)
+                                  ? Container(
+                                      width: 110,
+                                      color: Colors.black87,
+                                      child: const Icon(
+                                        Icons.videocam,
+                                        color: Colors.white,
+                                        size: 40,
+                                      ),
+                                    )
+                                  : Image.file(
+                                      File(f.path),
+                                      width: 110,
+                                      fit: BoxFit.cover,
+                                    ),
                             ),
                           ),
                         ),
@@ -740,6 +746,28 @@ class _NewTweetScreenState extends ConsumerState<NewTweetScreen> {
                               imageQuality: 86,
                             );
                             if (f != null) setState(() => _files.add(f));
+                          },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.videocam_outlined, size: 18),
+                    label: Text(s('video')),
+                    onPressed:
+                        _files.length >= 4 ||
+                            _files.any((f) => _isVideo(f.path))
+                        ? null
+                        : () async {
+                            final f = await ImagePicker().pickVideo(
+                              source: ImageSource.gallery,
+                              maxDuration: const Duration(minutes: 3),
+                            );
+                            if (f == null) return;
+                            if (fileMime(f.path)?.startsWith('video/') !=
+                                true) {
+                              if (context.mounted)
+                                toast(context, s('videoKind'));
+                              return;
+                            }
+                            setState(() => _files.add(f));
                           },
                   ),
                   ActionChip(

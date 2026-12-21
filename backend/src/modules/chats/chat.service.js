@@ -102,11 +102,40 @@ async function deliver(user, conv, message) {
   if (peer.mutedUntil > new Date() || await isOnline(peerId)) return;
   const burst = await rateLimit(`push:${peerId}:${conv._id}`, 1, 4).then(() => false, () => true);
   if (burst) return; // the phone already rang for this chat a moment ago
-  const icon = { image: '📷', video: '🎬', voice: '🎤', audio: '🎵', document: '📄', location: '📍', contact: '👤', poll: '📊', gift: '🎁' }[message.type];
+  const icon = { invite: '📩', image: '📷', video: '🎬', voice: '🎤', audio: '🎵', document: '📄', location: '📍', contact: '👤', poll: '📊', gift: '🎁' }[message.type];
   await queuePush({
     user: String(peerId), kind: 'message', actor: String(user._id), body: [icon ?? message.sticker?.slice(0, 8), message.text.slice(0, 160)].filter(Boolean).join(' '),
     collapse: String(conv._id), data: { route: `/chats/${conv._id}` },
   });
+}
+
+/**
+ * An invitation into a room or a group, as a card in the private chat from the one who invites.
+ * Returns null when the two cannot write to each other; the invitation then arrives as a notification only.
+ */
+export async function sendInvite(fromId, toId, invite) {
+  const from = await User.findById(fromId).lean();
+  let conv;
+  try {
+    conv = await openConversation(from, toId);
+    await assertCanMessage(from, toId);
+  } catch (err) {
+    if (err instanceof AppError) return null;
+    throw err;
+  }
+  const message = await persist(conv, from._id, { clientId: crypto.randomUUID(), type: 'invite', text: invite.name, invite: { ...invite, status: 'open' } });
+  await deliver(from, conv, message);
+  return message;
+}
+
+/** The open invitation cards for one person to one place show what became of them: accepted, declined or cancelled. */
+export async function settleInvites(spaceId, userId, status) {
+  const rows = await Message.find({ type: 'invite', 'invite.id': String(spaceId), 'invite.to': String(userId), 'invite.status': 'open' }).select('_id conversation').lean();
+  for (const row of rows) {
+    const message = await Message.findOneAndUpdate({ _id: row._id, 'invite.status': 'open' }, { 'invite.status': status }, { returnDocument: 'after' }).lean();
+    const conv = message && await Conversation.findById(row.conversation).lean();
+    if (conv) await broadcast(conv, 'message:update', message);
+  }
 }
 
 /** Steps of other modules after a private message was sent. */
@@ -157,7 +186,7 @@ export async function sendMessage(user, conversationId, input) {
 /** Copies visible messages into other conversations. Deleted and system messages are skipped. */
 export async function forwardMessages(user, fromId, messageIds, toIds) {
   const from = await getConversation(user._id, fromId);
-  const rows = await Message.find({ _id: { $in: messageIds }, ...visible(from, user._id), deletedAt: null, viewOnce: false, type: { $nin: ['system', 'gift', 'poll'] } }).sort({ seq: 1 }).lean();
+  const rows = await Message.find({ _id: { $in: messageIds }, ...visible(from, user._id), deletedAt: null, viewOnce: false, type: { $nin: ['system', 'gift', 'poll', 'invite'] } }).sort({ seq: 1 }).lean();
   if (!rows.length) throw new AppError('NOT_FOUND');
   const targets = [];
   for (const to of toIds) {

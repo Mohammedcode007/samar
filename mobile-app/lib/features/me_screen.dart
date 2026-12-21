@@ -12,6 +12,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../fx/sounds.dart';
 import '../shared/widgets.dart';
 import 'growth.dart';
 import 'leaving.dart';
@@ -442,6 +443,8 @@ class PrivacyScreen extends ConsumerWidget {
       'friendList',
       'stories',
       'tweetComments',
+      'calls',
+      'invites',
     ],
     'privacy.seen': ['online', 'lastSeen'],
     'privacy.more': ['gifts', 'spending'],
@@ -455,6 +458,7 @@ class PrivacyScreen extends ConsumerWidget {
     'profile': Icons.badge_outlined,
     'messages': Icons.chat_bubble_outline,
     'calls': Icons.call_outlined,
+    'invites': Icons.mail_outline,
     'friendList': Icons.people_outline,
     'stories': Icons.auto_awesome_outlined,
     'tweetComments': Icons.mode_comment_outlined,
@@ -545,6 +549,13 @@ class PrivacyScreen extends ConsumerWidget {
                 },
               ),
           ],
+          ListTile(
+            leading: const Icon(Icons.do_not_disturb_on_outlined),
+            title: Text(s('invite.blocks')),
+            subtitle: Text(s('invite.blocksHelp')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/invite-blocks'),
+          ),
         ],
       ),
     );
@@ -738,6 +749,92 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 class NotificationSettingsScreen extends ConsumerWidget {
   const NotificationSettingsScreen({super.key});
 
+  /// The sound of a private message and of other notices, inside the app and on the phone, and the buzz.
+  static List<Widget> _sounds(
+    BuildContext context,
+    Json prefs,
+    Future<void> Function(Json) save,
+  ) {
+    final s = context.s;
+    String name(String? tone) => s('tone.${tone ?? 'default'}');
+    Future<void> pick(
+      String field,
+      List<String> mine,
+      List<String> others,
+    ) async {
+      final now = prefs[field] as String?;
+      final tone = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final t in [...mine, ...others, 'default', 'none'])
+                  ListTile(
+                    leading: Icon(
+                      t == now
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                    ),
+                    title: Text(name(t)),
+                    trailing: mine.contains(t) || others.contains(t)
+                        ? IconButton(
+                            tooltip: s('tone.listen'),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            onPressed: () => ToneAudio.play(t),
+                          )
+                        : null,
+                    onTap: () => Navigator.pop(context, t),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (tone != null && tone != now) await save({field: tone});
+    }
+
+    return [
+      ListTile(
+        title: Text(
+          s('soundsTitle'),
+          style: context.text.labelLarge?.copyWith(
+            color: context.colors.accentText,
+          ),
+        ),
+      ),
+      ListTile(
+        leading: const Icon(Icons.chat_bubble_outline),
+        title: Text(s('tone.message')),
+        subtitle: Text(name(prefs['messageTone'] as String?)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => pick('messageTone', messageTones, noticeTones),
+      ),
+      ListTile(
+        leading: const Icon(Icons.notifications_none),
+        title: Text(s('tone.notice')),
+        subtitle: Text(name(prefs['noticeTone'] as String?)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => pick('noticeTone', noticeTones, messageTones),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.volume_up_outlined),
+        title: Text(s('tone.inApp')),
+        subtitle: Text(s('tone.inAppHelp')),
+        value: prefs['inAppSound'] != false,
+        onChanged: (v) => save({'inAppSound': v}),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.vibration),
+        title: Text(s('tone.vibrate')),
+        value: prefs['vibrate'] != false,
+        onChanged: (v) => save({'vibrate': v}),
+      ),
+    ];
+  }
+
   static const _kinds = {
     'message': 'n.message',
     'friend_request': 'k.friend_request',
@@ -781,6 +878,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(s('notifications'))),
       body: ListView(
         children: [
+          ..._sounds(context, prefs, save),
+          const Divider(),
           for (final e in _kinds.entries)
             SwitchListTile(
               title: Text(s(e.value)),

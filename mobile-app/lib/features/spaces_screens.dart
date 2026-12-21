@@ -545,6 +545,7 @@ class _SpaceFormState extends ConsumerState<SpaceForm> {
   late String? _country =
       _old?.json['country'] as String? ?? ref.read(meProvider)?.country;
   late bool _listed = _old?.json['listed'] as bool? ?? true;
+  late String _music = _old?.json['music'] as String? ?? 'everyone';
 
   @override
   void dispose() {
@@ -567,6 +568,7 @@ class _SpaceFormState extends ConsumerState<SpaceForm> {
         'category': _category,
         'country': _country,
         'listed': _listed,
+        'music': _music,
         if (_old == null) 'language': context.s.lang,
       },
     };
@@ -675,6 +677,19 @@ class _SpaceFormState extends ConsumerState<SpaceForm> {
               title: Text(s('listed')),
               value: _listed,
               onChanged: (v) => setState(() => _listed = v),
+            ),
+            ListTile(
+              leading: const Icon(Icons.music_note_outlined),
+              title: Text(s('room.music')),
+              subtitle: Text(s('room.music.$_music')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final pick = await choose<String>(context, [
+                  for (final v in const ['everyone', 'staff', 'off'])
+                    (value: v, label: s('room.music.$v'), icon: null),
+                ], selected: _music);
+                if (pick != null) setState(() => _music = pick);
+              },
             ),
           ],
           gap,

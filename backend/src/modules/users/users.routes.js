@@ -104,6 +104,25 @@ api.route({
   },
 });
 
+// ---------- People whose invitations I never want ----------
+api.route({
+  method: 'get', path: '/me/invite-blocks', summary: 'People who may not invite me into rooms and groups', response: z.array(UserCard),
+  handler: async ({ user }) => cardsByIds(user._id, (await User.findById(user._id).select('inviteBlocks').lean())?.inviteBlocks ?? []),
+});
+for (const add of [true, false]) {
+  api.route({
+    method: add ? 'put' : 'delete', path: '/me/invite-blocks/:userId', summary: add ? 'Never get invitations from this person' : 'Get their invitations again', params: z.object({ userId: id }), response: ok,
+    handler: async ({ user, params }) => {
+      if (add && !await User.exists({ _id: params.userId })) throw new AppError('USER_NOT_FOUND');
+      if (add && String(params.userId) === String(user._id)) throw new AppError('CANNOT_TARGET_SELF');
+      const me = await User.findById(user._id).select('inviteBlocks').lean();
+      if (add && (me.inviteBlocks?.length ?? 0) >= 500) throw new AppError('LIMIT_REACHED', { max: 500 });
+      await User.updateOne({ _id: user._id }, add ? { $addToSet: { inviteBlocks: params.userId } } : { $pull: { inviteBlocks: params.userId } });
+      return OK;
+    },
+  });
+}
+
 api.route({
   method: 'delete', path: '/me', summary: 'Delete my account for good', limit: [5, 3600],
   description: 'Required by the app stores. Personal data is erased at once; sent messages stay under a "deleted account" card.',

@@ -23,6 +23,7 @@ const schema = z.object({
   LIVEKIT_URL: optional,
   LIVEKIT_API_KEY: optional,
   LIVEKIT_API_SECRET: optional,
+  YOUTUBE_API_KEY: optional, // YouTube Data API v3, for "شغل …" in rooms; songs play in YouTube's own player
   GOOGLE_PLAY_PACKAGE: optional,
   GOOGLE_PLAY_SERVICE_ACCOUNT: optional,
   APPLE_BUNDLE_ID: optional,

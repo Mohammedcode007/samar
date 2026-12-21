@@ -192,3 +192,7 @@ export async function updateTicket(_: State, f: FormData): Promise<State> {
   return run('تم الحفظ.', () => api(`/admin/support/tickets/${str(f, 'id')}`, { method: 'PATCH', body }));
 }
 export async function agentTyping(id: string) { await api(`/admin/support/tickets/${id}/typing`, { method: 'POST' }).catch(() => {}); }
+
+export async function sendBroadcast(_: State, f: FormData): Promise<State> {
+  return run('بدأ الإرسال. تقدر تتابعه في القايمة تحت.', () => api('/admin/broadcasts', { method: 'POST', body: { target: str(f, 'target'), lang: str(f, 'lang') || 'all', title: str(f, 'title'), text: str(f, 'text') } }));
+}

@@ -385,6 +385,8 @@ class NotificationsScreen extends ConsumerWidget {
                   child: Icon(
                     n['kind'] == 'security'
                         ? Icons.shield_outlined
+                        : data['event'] == 'broadcast'
+                        ? Icons.campaign_outlined
                         : Icons.notifications_outlined,
                     color: context.colors.accentText,
                   ),
@@ -395,10 +397,16 @@ class NotificationsScreen extends ConsumerWidget {
               // A newer server may send an event this version has no words for.
               context.s(context.s.has(key) ? key : 'notifications'),
               if (place != null) '($place)',
+              if (data['event'] == 'broadcast' && data['title'] is String)
+                '— ${data['title']}',
             ].join(' '),
           ),
           subtitle: Text(
-            context.when(DateTime.parse(n['createdAt'] as String).toLocal()),
+            [
+              if (data['event'] == 'broadcast' && data['body'] is String)
+                data['body'] as String,
+              context.when(DateTime.parse(n['createdAt'] as String).toLocal()),
+            ].join('\n'),
           ),
           onTap: () => isOwnRoute(route)
               ? context.push(route as String)

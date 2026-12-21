@@ -43,16 +43,17 @@ export const rooms = defineSpace({
   extra: {
     category: { type: Schema.Types.ObjectId, default: null }, country: { type: String, default: null }, language: { type: String, enum: ['ar', 'en', 'other'], default: 'ar' },
     games: { type: Schema.Types.Mixed, default: {} }, playing: { type: Number, default: 0 }, battleUntil: { type: Date, default: null }, watch: { type: Schema.Types.Mixed, default: null },
+    music: { type: String, enum: ['everyone', 'staff', 'off'], default: 'everyone' }, songs: { type: [Schema.Types.Mixed], default: [] },
     listed: { type: Boolean, default: true }, featured: { type: Boolean, default: false }, boostedUntil: { type: Date, default: null },
     theme: { type: Schema.Types.Mixed, default: null }, decoration: { type: Schema.Types.Mixed, default: null }, seatCount: { type: Number, default: null }, audioLive: { type: Boolean, default: false },
   },
   indexes: [{ status: 1, listed: 1, memberCount: -1 }, { boostedUntil: 1 }, { status: 1, listed: 1, lastMessageAt: -1 }],
-  input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean() },
-  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean() },
+  input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean(), music: z.enum(['everyone', 'staff', 'off']) },
+  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean(), music: z.string() },
   async extraView(viewer, rows) {
     const fav = new Set((await Favorite.find({ user: viewer, room: { $in: rows.map((r) => r._id) } }).distinct('room')).map(String));
     const here = await hereCounts(rows.map((r) => r._id));
-    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch) });
+    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch), music: r.music ?? 'everyone' });
   },
   guestRead: (room) => room.joinMode === 'open',
   afterMessage: async (room, user, message) => { for (const step of rooms.onMessage) await step(room, user, message); },

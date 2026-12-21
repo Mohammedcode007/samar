@@ -146,9 +146,9 @@ export const videoId = (value) => {
     return found && VIDEO.test(found) ? found : null;
   } catch { return null; }
 };
-const WatchDto = z.object({ roomId: z.string(), video: z.string(), playing: z.boolean(), position: z.number().describe('seconds, at the time `now`'), now: z.number(), by: z.string(), url: z.string() }).nullable();
-const toWatch = (r) => (r.watch ? { roomId: String(r._id), video: r.watch.video, playing: r.watch.playing, position: r.watch.playing ? r.watch.position + (Date.now() - r.watch.at) / 1000 : r.watch.position, now: Date.now(), by: String(r.watch.by), url: `/watch/${r.watch.video}` } : null);
-const tellWatch = (r) => emitTo(rooms.channel(r._id), 'watch:update', { roomId: String(r._id), watch: toWatch(r) });
+const WatchDto = z.object({ roomId: z.string(), video: z.string(), title: z.string().nullable(), song: z.object({ byId: z.string(), byName: z.string(), seconds: z.number(), queued: z.number() }).nullable(), playing: z.boolean(), position: z.number().describe('seconds, at the time `now`'), now: z.number(), by: z.string(), url: z.string() }).nullable();
+export const toWatch = (r) => (r.watch ? { roomId: String(r._id), video: r.watch.video, playing: r.watch.playing, position: r.watch.playing ? r.watch.position + (Date.now() - r.watch.at) / 1000 : r.watch.position, now: Date.now(), by: String(r.watch.by), url: `/watch/${r.watch.video}`, title: r.watch.title ?? null, song: r.watch.song ? { byId: String(r.watch.by), byName: r.watch.byName ?? '', seconds: r.watch.seconds ?? 0, queued: r.songs?.length ?? 0 } : null } : null);
+export const tellWatch = (r) => emitTo(rooms.channel(r._id), 'watch:update', { roomId: String(r._id), watch: toWatch(r) });
 api.route({ method: 'get', path: '/rooms/:id/watch', summary: 'The video a room watches now', params: byId, response: WatchDto, handler: async ({ user, params }) => toWatch((await rooms.enter(user._id, params.id, { read: true })).space) });
 api.route({
   method: 'put', path: '/rooms/:id/watch', summary: 'Start a YouTube video for the room, or move, pause and play it (staff)', limit: [120, 60], params: byId, body: z.object({ link: z.string().max(300).optional(), playing: z.boolean().default(true), position: z.number().min(0).max(86400).default(0) }), response: WatchDto,
@@ -163,7 +163,7 @@ api.route({
     return toWatch(after);
   },
 });
-api.route({ method: 'delete', path: '/rooms/:id/watch', summary: 'Stop watching (staff)', params: byId, response: ok, handler: async ({ user, params }) => { const { space } = await rooms.enter(user._id, params.id, { action: 'audio' }); await rooms.Space.updateOne({ _id: space._id }, { watch: null }); tellWatch({ _id: space._id }); return OK; } });
+api.route({ method: 'delete', path: '/rooms/:id/watch', summary: 'Stop watching (staff)', params: byId, response: ok, handler: async ({ user, params }) => { const { space } = await rooms.enter(user._id, params.id, { action: 'audio' }); await rooms.Space.updateOne({ _id: space._id }, { watch: null, songs: [] }); tellWatch({ _id: space._id }); return OK; } });
 
 /**
  * The player inside the app. YouTube wants its own player on a real web page, so the app opens this one.

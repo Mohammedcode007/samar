@@ -117,6 +117,7 @@ api.route({
       const media = [];
       for (const m of body.mediaIds) media.push(await claimMedia(user._id, m, 'tweet', session));
       if (!tweets.videoUploads && media.some((m) => m.kind === 'video')) throw new AppError('CONTENT_RESTRICTED');
+      if (media.some((m) => m.kind === 'video' && m.duration > tweets.videoSeconds + 1)) throw new AppError('VIDEO_TOO_LONG', { maxSeconds: tweets.videoSeconds });
       const _id = new mongoose.Types.ObjectId();
       const poll = body.poll ? (await createPoll(user._id, body.poll, { kind: 'tweet', id: _id }, session))._id : null;
       const [doc] = await Tweet.create([{ _id, user: user._id, text: body.text, searchKey: foldText(body.text).slice(0, 2000), media: media.map((m) => m._id), link: body.link, location: body.location, hashtags: tags(body.text), mentions: people, poll, quote: body.quote, audience: body.audience }], { session });

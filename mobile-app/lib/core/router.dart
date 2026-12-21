@@ -17,6 +17,7 @@ import '../features/chats_screen.dart';
 import '../features/guard.dart';
 import '../features/home_screen.dart';
 import '../features/leaving.dart';
+import '../features/invite_card.dart';
 import '../features/me_screen.dart';
 import '../features/luxury.dart';
 import '../features/more.dart';
@@ -232,6 +233,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/hidden-people', (_) => const PeopleListScreen('hiddenPeople')),
       page('/edit-profile', (_) => const EditProfileScreen()),
       page('/privacy', (_) => const PrivacyScreen()),
+      page('/invite-blocks', (_) => const InviteBlocksScreen()),
       page('/security', (_) => const SecurityScreen()),
       page('/notification-settings', (_) => const NotificationSettingsScreen()),
     ],

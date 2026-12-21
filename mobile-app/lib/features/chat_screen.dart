@@ -138,7 +138,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         'forward',
         'forward',
         Icons.forward,
-        open && !m.viewOnce && m.type != 'gift' && m.type != 'poll',
+        open &&
+            !m.viewOnce &&
+            !const {'gift', 'poll', 'invite'}.contains(m.type),
       ),
       ('pin', m.pinned ? 'unpin' : 'pin', Icons.push_pin_outlined, open),
       ('select', 'select', Icons.check_circle_outline, true),

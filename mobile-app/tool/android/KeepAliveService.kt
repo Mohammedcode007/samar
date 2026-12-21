@@ -8,6 +8,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.IBinder
 
@@ -73,9 +76,44 @@ class KeepAliveService : Service() {
             false
         }
 
-        fun notice(context: Context, tag: String, title: String, text: String, route: String) {
+        /** Sounds of lib/fx/sounds.dart and of the server's TONES, each with its own channel. */
+        private val TONES = linkedMapOf(
+            "pop" to "فرقعة", "bubble" to "فقاعة", "ding" to "دينج", "chirp" to "عصفورة", "drop" to "نقطة مية",
+            "chime" to "أجراس", "bell" to "جرس", "harp" to "هارب", "rise" to "صعود", "soft" to "هادية",
+        )
+
+        /**
+         * Android fixes the sound of a channel once it exists, so each sound has its own channel:
+         * samar_<tone>, samar_default (the phone's own sound) and samar_none (silent). The server names one in each push.
+         */
+        fun channels(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val arabic = context.resources.configuration.locales[0].language == "ar"
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val m = manager(context)
+            fun make(id: String, name: String, sound: Uri?) {
+                val c = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
+                c.setSound(sound, if (sound == null) null else attrs)
+                c.enableVibration(true)
+                m.createNotificationChannel(c)
+            }
+            val alerts = if (arabic) "التنبيهات" else "Alerts"
+            make("samar_default", "$alerts - ${if (arabic) "صوت الموبايل" else "phone sound"}", Settings.System.DEFAULT_NOTIFICATION_URI)
+            make("samar_none", "$alerts - ${if (arabic) "بدون صوت" else "silent"}", null)
+            for ((tone, ar) in TONES) {
+                val res = context.resources.getIdentifier("tone_$tone", "raw", context.packageName)
+                if (res == 0) continue
+                make("samar_$tone", "$alerts - ${if (arabic) ar else tone}", Uri.parse("android.resource://${context.packageName}/$res"))
+            }
+        }
+
+        fun notice(context: Context, tag: String, title: String, text: String, route: String, channel: String = LOUD) {
             try {
-                manager(context).notify(tag, 2, build(context, LOUD, title, text, route, tag.hashCode()))
+                val id = if (channel.startsWith("samar_")) channel.also { channels(context) } else LOUD
+                manager(context).notify(tag, 2, build(context, id, title, text, route, tag.hashCode()))
             } catch (e: SecurityException) {
                 // Notices are not allowed for this app; the message waits inside it.
             }
@@ -85,7 +123,7 @@ class KeepAliveService : Service() {
 
         private fun build(context: Context, channel: String, title: String, text: String, route: String?, code: Int): Notification {
             val arabic = context.resources.configuration.locales[0].language == "ar"
-            if (Build.VERSION.SDK_INT >= 26) {
+            if (Build.VERSION.SDK_INT >= 26 && !channel.startsWith("samar_")) {
                 val quiet = channel == QUIET
                 val name = if (quiet) (if (arabic) "العمل في الخلفية" else "Background connection") else (if (arabic) "الرسائل والتنبيهات" else "Messages and alerts")
                 manager(context).createNotificationChannel(

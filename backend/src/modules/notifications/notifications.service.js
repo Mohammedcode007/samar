@@ -59,6 +59,7 @@ const TEXT = {
   family_accepted: { ar: 'تم قبولك في العائلة', en: 'You were accepted into the family' },
   bond_request: { ar: 'يريد ارتباطًا مميزًا معك', en: 'wants a special bond with you' },
   bond_accepted: { ar: 'قبل الارتباط المميز', en: 'accepted your bond' },
+  broadcast: { ar: 'رسالة من إدارة سمر', en: 'A message from the Samar team' },
   meet_start: { ar: 'بدأ الموعد الذي تنتظره', en: 'The event you are waiting for has started' },
   withdraw_paid: { ar: 'تم تحويل أرباحك', en: 'Your earnings were paid' },
   withdraw_rejected: { ar: 'لم يتم التحويل، وعادت أرباحك إلى رصيدك', en: 'The payout was refused and your earnings are back' },
@@ -93,6 +94,9 @@ export function inQuietHours(prefs, now = new Date()) {
   return start < end ? minute >= start && minute < end : minute >= start || minute < end;
 }
 
+/** The app makes one Android channel per sound, because Android fixes a channel's sound once it exists. */
+export const toneChannel = (tone) => `samar_${tone ?? 'default'}`;
+
 export async function buildPush(job, now = new Date()) {
   const user = await User.findById(job.user).lean();
   if (!user || user.status !== 'active' || user.notifications?.disabled?.includes(job.kind)) return null;
@@ -102,12 +106,13 @@ export async function buildPush(job, now = new Date()) {
   if (!tokens.length) return null;
   const actor = job.actor && await User.findById(job.actor).select('displayName avatarUrl').lean();
   const text = job.body ?? TEXT[job.event ?? job.kind]?.[user.lang] ?? '';
+  const tone = (job.kind === 'message' ? user.notifications?.messageTone ?? 'pop' : user.notifications?.noticeTone ?? 'chime');
   return {
     tokens,
     notification: { title: actor?.displayName ?? (user.lang === 'ar' ? 'سمر' : 'Samar'), body: text },
     data: { kind: job.kind, ...job.data },
-    android: { priority: 'high', collapseKey: job.collapse, notification: { tag: job.collapse, channelId: job.kind === 'message' ? 'messages' : 'general' } },
-    apns: { payload: { aps: { sound: 'default', ...(job.collapse && { threadId: job.collapse }) } } },
+    android: { priority: 'high', collapseKey: job.collapse, notification: { tag: job.collapse, channelId: toneChannel(tone) } },
+    apns: { payload: { aps: { ...(tone !== 'none' && { sound: 'default' }), ...(job.collapse && { threadId: job.collapse }) } } },
   };
 }
 

@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        KeepAliveService.channels(this) // ready before the first push names one of them
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "samar/background").apply {
             setMethodCallHandler { call, result ->
                 fun text(name: String) = call.argument<String>(name) ?: ""
@@ -21,7 +22,7 @@ class MainActivity : FlutterActivity() {
                     "stop" -> result.success(KeepAliveService.stop(this@MainActivity))
                     "minimize" -> result.success(moveTaskToBack(true))
                     "notice" -> {
-                        KeepAliveService.notice(this@MainActivity, text("tag"), text("title"), text("text"), text("route"))
+                        KeepAliveService.notice(this@MainActivity, text("tag"), text("title"), text("text"), text("route"), text("channel").ifEmpty { "arrivals" })
                         result.success(null)
                     }
                     "firstRoute" -> {

@@ -26,6 +26,53 @@ const giftSoundNames = {
   'siren', 'bell', 'choo', 'jet', 'heli', 'rocket', //
 };
 
+/// The sounds for messages and other notices. Names match TONES on the server.
+const messageTones = ['pop', 'bubble', 'ding', 'chirp', 'drop'];
+const noticeTones = ['chime', 'bell', 'harp', 'rise', 'soft'];
+
+/// The Android channel that carries a sound: the server names the same one in each push.
+String toneChannel(String? tone) => 'samar_${tone ?? 'default'}';
+
+/// Short sounds inside the app when something arrives, on their own player so they never cut a gift.
+abstract final class ToneAudio {
+  static AudioPlayer? _player;
+  static DateTime _last = DateTime(0);
+
+  static Future<void> play(String? tone) async {
+    if (tone == null ||
+        !(messageTones.contains(tone) || noticeTones.contains(tone)))
+      return;
+    // Many messages at once make one sound, not a burst.
+    final now = DateTime.now();
+    if (now.difference(_last) < const Duration(milliseconds: 1200)) return;
+    _last = now;
+    try {
+      final player = _player ??= AudioPlayer(playerId: 'tones')
+        ..setAudioContext(
+          AudioContext(
+            android: const AudioContextAndroid(
+              audioFocus: AndroidAudioFocus.none,
+              contentType: AndroidContentType.sonification,
+              usageType: AndroidUsageType.notification,
+            ),
+            iOS: AudioContextIOS(
+              category: AVAudioSessionCategory.playAndRecord,
+              options: const {
+                AVAudioSessionOptions.mixWithOthers,
+                AVAudioSessionOptions.defaultToSpeaker,
+                AVAudioSessionOptions.allowBluetooth,
+              },
+            ),
+          ),
+        ).ignore();
+      await player.stop();
+      await player.play(AssetSource('sounds/tones/$tone.m4a'), volume: .8);
+    } catch (e) {
+      debugPrint('tone $tone: $e');
+    }
+  }
+}
+
 /// One short sound at a time. It mixes with the room's voices and never takes the speaker from them.
 abstract final class GiftAudio {
   static AudioPlayer? _player;

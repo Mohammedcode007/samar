@@ -12,6 +12,7 @@ import '../fx/fx.dart';
 import '../shared/widgets.dart';
 import 'boards.dart';
 import 'games_state.dart';
+import 'new_views.dart';
 
 typedef Play = Future<void> Function(Json action);
 
@@ -189,6 +190,8 @@ class GameView extends StatelessWidget {
     'race' => RaceView(game, myId, play, room),
     'word' => WordView(game, myId, play),
     'talent' => TalentView(game, myId, play, room),
+    'pool' => PoolView(game, myId, play, room),
+    'hop' => HopView(game, myId, play, room),
     // A newer server may have a game that this version does not know.
     _ => EmptyState(context.s('updateForGame')),
   };

@@ -573,16 +573,40 @@ class _WatchPanelState extends ConsumerState<WatchPanel> {
             child: Row(
               children: [
                 const SizedBox(width: 14),
-                const Icon(Icons.live_tv, size: 18, color: Colors.white),
+                Icon(
+                  w['song'] != null ? Icons.music_note_rounded : Icons.live_tv,
+                  size: 18,
+                  color: Colors.white,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    s('watchTogether'),
+                    w['song'] != null
+                        ? '${w['title'] ?? ''} · ${s('song.by', {'name': asJson(w['song'])['byName'] as String? ?? ''})}'
+                        : s('watchTogether'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: context.text.labelMedium?.copyWith(
                       color: Colors.white,
                     ),
                   ),
                 ),
+                if (w['song'] != null &&
+                    (widget.space.can('audio') ||
+                        w['by'] == ref.read(myIdProvider)))
+                  IconButton(
+                    tooltip: s('song.skip'),
+                    icon: const Icon(
+                      Icons.skip_next_rounded,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => attempt(
+                      context,
+                      () => ref
+                          .read(apiProvider)
+                          .post('/music/rooms/${widget.space.id}/skip'),
+                    ),
+                  ),
                 IconButton(
                   tooltip: s(_hidden ? 'showVideo' : 'hideVideo'),
                   icon: Icon(

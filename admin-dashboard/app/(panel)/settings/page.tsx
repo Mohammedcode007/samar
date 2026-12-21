@@ -29,9 +29,9 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 }] },
   { key: 'rooms', title: 'الغرف العامة', fields: [
     { key: 'creation', label: 'من ينشئ الغرف', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'غرف لكل مستخدم', kind: 'number', min: 1, max: 100 },
-    { key: 'maxMembers', label: 'أقصى عدد أعضاء', kind: 'number', min: 10, max: 100000 }, { key: 'boostedSlots', label: 'أماكن الغرف المعززة في الصدارة', kind: 'number', min: 1, max: 20 }] },
+    { key: 'maxMembers', label: 'أقصى عدد أعضاء', kind: 'number', min: 10, max: 100000 }, { key: 'boostedSlots', label: 'أماكن الغرف المعززة في الصدارة', kind: 'number', min: 1, max: 20 }, { key: 'dmInvites', label: 'الدعوة توصل كرسالة في الخاص', kind: 'switch' }] },
   { key: 'groups', title: 'المجموعات الخاصة', fields: [
-    { key: 'creation', label: 'من ينشئ المجموعات', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'مجموعات لكل مستخدم', kind: 'number', min: 1, max: 100 }, { key: 'maxMembers', label: 'أقصى عدد أعضاء', kind: 'number', min: 5, max: 5000 }, { key: 'keepDays', label: 'حذف رسائل المجموعات من الخادم بعد كام يوم (0 = لا تُحذف)', kind: 'number', min: 0, max: 3650 }] },
+    { key: 'creation', label: 'من ينشئ المجموعات', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'مجموعات لكل مستخدم', kind: 'number', min: 1, max: 100 }, { key: 'maxMembers', label: 'أقصى عدد أعضاء', kind: 'number', min: 5, max: 5000 }, { key: 'keepDays', label: 'حذف رسائل المجموعات من الخادم بعد كام يوم (0 = لا تُحذف)', kind: 'number', min: 0, max: 3650 }, { key: 'dmInvites', label: 'الدعوة توصل كرسالة في الخاص', kind: 'switch' }] },
   { key: 'audio', title: 'الصوت المباشر', fields: [
     { key: 'defaultSeats', label: 'المقاعد الافتراضية', kind: 'number', min: 2, max: 20 }, { key: 'maxSeats', label: 'أقصى عدد مقاعد', kind: 'number', min: 2, max: 20 }, { key: 'maxSessionMinutes', label: 'أطول جلسة بالدقائق', kind: 'number', min: 10, max: 1440 }, { key: 'enabled', label: 'السماح بالجلسات الصوتية', kind: 'switch' }] },
   { key: 'economy', title: 'الكوينز والهدايا', fields: [
@@ -40,7 +40,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
   { key: 'stories', title: 'القصص', fields: [
     { key: 'perDay', label: 'قصص في اليوم', kind: 'number', min: 1, max: 200 }, { key: 'enabled', label: 'تفعيل القصص', kind: 'switch' }, { key: 'archive', label: 'الاحتفاظ بأرشيف خاص بعد ٢٤ ساعة', kind: 'switch' }, { key: 'highlights', label: 'تثبيت قصص في الملف الشخصي', kind: 'switch' }] },
   { key: 'tweets', title: 'المنشورات', fields: [
-    { key: 'perDay', label: 'منشورات في اليوم', kind: 'number', min: 1, max: 500 }, { key: 'maxLength', label: 'أقصى طول', kind: 'number', min: 50, max: 5000 }, { key: 'editWindowMinutes', label: 'مهلة التعديل بالدقائق', kind: 'number', min: 0, max: 10080 }, { key: 'videoUploads', label: 'السماح برفع الفيديو', kind: 'switch' }] },
+    { key: 'perDay', label: 'منشورات في اليوم', kind: 'number', min: 1, max: 500 }, { key: 'maxLength', label: 'أقصى طول', kind: 'number', min: 50, max: 5000 }, { key: 'editWindowMinutes', label: 'مهلة التعديل بالدقائق', kind: 'number', min: 0, max: 10080 }, { key: 'videoUploads', label: 'السماح برفع الفيديو', kind: 'switch' }, { key: 'videoSeconds', label: 'أقصى مدة للفيديو بالثواني', kind: 'number', min: 5, max: 600 }] },
   { key: 'support', title: 'الدعم الفني', fields: [
     { key: 'autoReplyAr', label: 'الرد التلقائي بالعربية', kind: 'text' }, { key: 'autoReplyEn', label: 'الرد التلقائي بالإنجليزية', kind: 'text' }, { key: 'maxOpenPerUser', label: 'تذاكر مفتوحة لكل مستخدم', kind: 'number', min: 1, max: 20 }] },
   { key: 'games', title: 'الألعاب', fields: [
@@ -62,6 +62,8 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     on('enabled', 'تشغيل الأرباح'), on('cashOut', 'السماح بطلب تحويل مالي (راجع الجانب القانوني أولًا)')] },
   { key: 'match', title: 'التعارف الصوتي', fields: [
     n('minutes', 'مدة المكالمة بالدقائق', 15, 1), n('perDay', 'مكالمات للشخص في اليوم', 500, 1), on('enabled', 'تشغيل التعارف الصوتي (١٨+، ويحتاج LiveKit)')] },
+  { key: 'music', title: 'الأغاني في الغرف («شغل اسم الأغنية»)', fields: [
+    { key: 'enabled', label: 'تشغيل الأغاني في الغرف', kind: 'switch' }, { key: 'perUserHour', label: 'أغاني لكل شخص في الساعة', kind: 'number', min: 1, max: 100 }, { key: 'maxQueue', label: 'أقصى عدد في قايمة الغرفة', kind: 'number', min: 1, max: 50 }, { key: 'maxMinutes', label: 'أطول أغنية بالدقايق', kind: 'number', min: 1, max: 60 }] },
   { key: 'together', title: 'معًا في الغرف', fields: [on('watch', 'مشاهدة يوتيوب الجماعية'), on('meets', 'مواعيد الغرف'), on('bonds', 'الارتباط المميز بين صديقين')] },
   { key: 'moderation', title: 'الإشراف على المحتوى', fields: [
     { key: 'blockedDomains', label: 'مواقع ممنوعة (موقع في كل سطر)', kind: 'words' }] },

@@ -39,6 +39,8 @@ import support, { adminSupport } from './modules/support/support.js';
 import search from './modules/search/search.js';
 import platform from './modules/admin/platform.routes.js';
 import announcements from './modules/admin/announcements.js';
+import broadcasts from './modules/admin/broadcasts.js';
+import music from './modules/growth/music.js';
 import games from './modules/play/games.js';
 import battles from './modules/play/battles.js';
 import adminPlay from './modules/play/admin.js';
@@ -73,9 +75,9 @@ system.route({
   },
 });
 
-export const modules = [system, auth, users, social, chats, calls, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, support, search, scheduled, tools, announcements,
+export const modules = [system, auth, users, social, chats, calls, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, support, search, scheduled, tools, announcements, music,
   games, battles, growth, referral, families, together, match, earnings, help, adminPlay, adminReferrals, adminFamilies, adminEarnings,
-  catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, platform, admin];
+  catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, broadcasts, platform, admin];
 
 export function createApp() {
   const app = express();

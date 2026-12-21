@@ -1,16 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/background.dart';
 import '../core/models.dart';
 import '../core/push.dart';
+import '../core/router.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/socket.dart';
 import '../core/theme.dart';
+import '../fx/sounds.dart';
 import '../shared/widgets.dart';
 import 'chat_state.dart';
 import 'chats_screen.dart';
@@ -97,11 +100,13 @@ class _StayAliveState extends ConsumerState<StayAlive>
           title: asJson(e.data['peer'])['displayName'] as String? ?? '',
           text: context.s('callIncoming'),
           route: '/calls/$id',
+          channel: toneChannel(_prefs['noticeTone'] as String?),
         );
       }
       return;
     }
-    if (!_away || !_background.enabled || !mounted) return;
+    if (!_away) return _ring(e);
+    if (!_background.enabled || !mounted) return;
     final s = context.s;
     final myId = ref.read(myIdProvider);
     final unseen = ref.read(unseenProvider);
@@ -120,6 +125,7 @@ class _StayAliveState extends ConsumerState<StayAlive>
           title: chat?.peer.displayName ?? s('newMessage'),
           text: messagePreview(context, m),
           route: '/chats/${m.conversationId}',
+          channel: toneChannel(_prefs['messageTone'] as String?),
         );
       case 'group:message:new':
         final m = Message.fromSpace(asJson(e.data['message']));
@@ -140,6 +146,7 @@ class _StayAliveState extends ConsumerState<StayAlive>
           title: group.name,
           text: '${m.sender?.displayName ?? ''}: ${messagePreview(context, m)}',
           route: group.path,
+          channel: toneChannel(_prefs['messageTone'] as String?),
         );
       // With Firebase the phone already gets these from the server.
       case 'notification:new' when !pushReady:
@@ -161,10 +168,56 @@ class _StayAliveState extends ConsumerState<StayAlive>
             title: actor ?? data['name'] as String? ?? s('app'),
             text: s(s.has(key) ? key : 'notifications'),
             route: data['route'] as String? ?? '/notifications',
+            channel: toneChannel(_prefs['noticeTone'] as String?),
           );
         } on ApiException {
           // It waits in the list of notifications.
         }
+    }
+  }
+
+  Json get _prefs => ref.read(meProvider)?.notifications ?? const {};
+
+  /// With the app on the screen: a short sound and a light buzz for a private message or a notice,
+  /// as the person chose them in the settings. Nothing for the chat that is open right now.
+  void _ring(ServerEvent e) {
+    final prefs = _prefs;
+    final sound = prefs['inAppSound'] != false,
+        buzz = prefs['vibrate'] != false;
+    if (!sound && !buzz) return;
+    String? tone;
+    switch (e.name) {
+      case 'message:new':
+        final m = Message.fromJson(asJson(e.data['message']));
+        if (m.senderId == ref.read(myIdProvider) || m.type == 'system') return;
+        if (_watching('/chats/${m.conversationId}')) return;
+        final chat = ref
+            .read(chatsProvider)
+            .valueOrNull
+            ?.where((c) => c.id == m.conversationId)
+            .firstOrNull;
+        if (chat?.muted == true) return;
+        tone = prefs['messageTone'] as String? ?? 'pop';
+      case 'notification:new' when e.data['kind'] != 'message':
+        tone = prefs['noticeTone'] as String? ?? 'chime';
+      default:
+        return;
+    }
+    if (sound) ToneAudio.play(tone);
+    if (buzz && tone != 'none') HapticFeedback.lightImpact();
+  }
+
+  bool _watching(String path) {
+    try {
+      return ref
+              .read(routerProvider)
+              .routerDelegate
+              .currentConfiguration
+              .uri
+              .path ==
+          path;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -32,7 +32,7 @@ export const Session = mongoose.model('Session', sessionSchema);
 
 export const ADMIN_ROLES = {
   superadmin: ['*'],
-  admin: ['catalog.read', 'catalog.write', 'spaces.read', 'spaces.manage', 'content.moderate', 'badges.assign', 'subscriptions.manage', 'wallet.read', 'support.read', 'support.manage', 'stats.read', 'users.read', 'users.moderate', 'users.verify', 'users.password', 'reports.read', 'reports.resolve', 'settings.read', 'settings.write', 'audit.read'],
+  admin: ['broadcast.send', 'catalog.read', 'catalog.write', 'spaces.read', 'spaces.manage', 'content.moderate', 'badges.assign', 'subscriptions.manage', 'wallet.read', 'support.read', 'support.manage', 'stats.read', 'users.read', 'users.moderate', 'users.verify', 'users.password', 'reports.read', 'reports.resolve', 'settings.read', 'settings.write', 'audit.read'],
   moderator: ['spaces.read', 'spaces.manage', 'content.moderate', 'stats.read', 'users.read', 'users.moderate', 'reports.read', 'reports.resolve'],
   support: ['support.read', 'users.read', 'reports.read'],
   finance: ['wallet.read', 'wallet.adjust', 'catalog.read', 'subscriptions.manage', 'stats.read', 'users.read'],

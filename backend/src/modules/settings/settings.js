@@ -42,12 +42,14 @@ export const settingsSchema = z.object({
     maxOwned: z.number().int().min(1).max(100).default(2),
     maxMembers: z.number().int().min(10).max(100000).default(1000),
     boostedSlots: z.number().int().min(1).max(20).default(5),
+    dmInvites: z.boolean().default(true), // invitations arrive as a card in the private chat
   }).prefault({}),
   groups: z.object({
     creation: z.enum(['everyone', 'vip', 'admins']).default('everyone'),
     maxOwned: z.number().int().min(1).max(100).default(10),
     maxMembers: z.number().int().min(5).max(5000).default(500),
     keepDays: z.number().int().min(0).max(3650).default(15), // messages of groups are erased from the server after this; 0 keeps them
+    dmInvites: z.boolean().default(true),
   }).prefault({}),
   audio: z.object({
     enabled: z.boolean().default(true),
@@ -73,6 +75,7 @@ export const settingsSchema = z.object({
     maxLength: z.number().int().min(50).max(5000).default(500),
     editWindowMinutes: z.number().int().min(0).max(10080).default(30),
     videoUploads: z.boolean().default(true),
+    videoSeconds: z.number().int().min(5).max(600).default(180), // the longest video a post may carry
   }).prefault({}),
   support: z.object({
     autoReplyAr: z.string().max(1000).default('وصلتنا رسالتك، وسيرد عليك أحد أفراد الفريق قريبًا.'),
@@ -133,6 +136,12 @@ export const settingsSchema = z.object({
     enabled: z.boolean().default(false),
     minutes: z.number().int().min(1).max(15).default(3),
     perDay: z.number().int().min(1).max(500).default(20),
+  }).prefault({}),
+  music: z.object({
+    enabled: z.boolean().default(true), // "شغل اسم الأغنية" in rooms
+    perUserHour: z.number().int().min(1).max(100).default(10),
+    maxQueue: z.number().int().min(1).max(50).default(20),
+    maxMinutes: z.number().int().min(1).max(60).default(10),
   }).prefault({}),
   together: z.object({
     watch: z.boolean().default(true),

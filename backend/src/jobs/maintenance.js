@@ -12,12 +12,14 @@ import { reconcile } from '../modules/economy/wallet.js';
 import { expireStories } from '../modules/stories/stories.js';
 import { startMeets } from '../modules/growth/together.js';
 import { expireCalls } from '../modules/chats/calls.js';
+import { advanceSongs } from '../modules/growth/music.js';
 import { cleanupMedia } from '../modules/media/media.service.js';
 
 const JOBS = {
   'scheduled-messages': { every: 10_000, run: () => sendScheduled() },
   'start-meets': { every: 15_000, run: () => startMeets() },
   'expire-calls': { every: 5_000, run: () => expireCalls() },
+  'room-songs': { every: 5_000, run: () => advanceSongs() },
   'audio-supervisor': { every: 10_000, run: () => superviseAudio() },
   'expire-items': { every: 60_000, run: () => expireItems() },
   'expire-boosts': { every: 60_000, run: () => expireBoosts() },

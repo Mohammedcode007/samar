@@ -339,9 +339,9 @@ api.route({
     return OK;
   },
 });
-const Action = z.looseObject({ type: z.string().max(20), text: z.string().max(80).optional(), tile: z.array(z.number().int().min(0).max(6)).length(2).optional(), side: z.enum(['left', 'right']).optional(), choice: z.number().int().optional(), round: z.number().int().optional(), n: z.number().int().optional(), token: z.number().int().optional(), col: z.number().int().optional(), stars: z.number().int().optional() });
+const Action = z.looseObject({ type: z.string().max(20), text: z.string().max(80).optional(), tile: z.array(z.number().int().min(0).max(6)).length(2).optional(), side: z.enum(['left', 'right']).optional(), choice: z.number().int().optional(), round: z.number().int().optional(), n: z.number().int().optional(), token: z.number().int().optional(), col: z.number().int().optional(), stars: z.number().int().optional(), angle: z.number().min(-10).max(10).optional(), power: z.number().min(0).max(1).optional(), place: z.object({ x: z.number(), y: z.number() }).optional() });
 api.route({
-  method: 'post', path: '/:id/act', summary: 'Make a move', description: 'quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}. The server decides everything, dice included.', limit: [240, 60], params: byId, body: Action, response: GameDto,
+  method: 'post', path: '/:id/act', summary: 'Make a move', description: 'quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}; pool {shoot, angle, power, place?}; hop {throw}. The server decides everything, dice included.', limit: [240, 60], params: byId, body: Action, response: GameDto,
   handler: async ({ user, params, body }) => {
     const me = String(user._id);
     const seen = await load(params.id);

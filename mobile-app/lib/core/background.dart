@@ -86,11 +86,13 @@ class Background {
     required String title,
     required String text,
     required String route,
+    String channel = '',
   }) => _call('notice', {
     'tag': tag,
     'title': title,
     'text': text,
     'route': route,
+    'channel': channel,
   });
 }
 

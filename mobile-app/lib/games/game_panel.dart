@@ -838,6 +838,44 @@ class _GameCard extends StatelessWidget {
                     );
                   case 'quiz':
                     paintClock(c, m, m, 20, 1 - t / 6 % 1, t);
+                  case 'pool':
+                    // The white rolls into the eight again and again.
+                    final k = t / 1.6 % 1;
+                    final hit = k > .5;
+                    c.box(m, m, 52, 34, 6, 0, 0x138A4E, 1);
+                    c.dot(
+                      m - 18 + (hit ? 18 : k * 2 * 18),
+                      m + 4,
+                      5,
+                      0xF7F3E8,
+                      1,
+                    );
+                    c.dot(
+                      m + 6 + (hit ? (k - .5) * 2 * 14 : 0),
+                      m - 2,
+                      5,
+                      0x151515,
+                      1,
+                    );
+                    c.dot(
+                      m + 6 + (hit ? (k - .5) * 2 * 14 : 0),
+                      m - 2,
+                      2.2,
+                      0xFFFFFF,
+                      1,
+                    );
+                  case 'hop':
+                    for (var i = 0; i < 3; i++) {
+                      c.box(m, m + 14 - i * 13, 14, 12, 2, 0, 0xFFFFFF, .25);
+                    }
+                    final k = t / 1.2 % 1;
+                    c.dot(
+                      m,
+                      m + 14 - k * 26 - math.sin(k * math.pi) * 8,
+                      3.5,
+                      0x8C8C8C,
+                      1,
+                    );
                   case 'connect4':
                     for (var i = 0; i < 3; i++) {
                       c.dot(
