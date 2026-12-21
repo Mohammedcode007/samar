@@ -56,6 +56,43 @@ case "$(value MONGODB_URI $ENV)" in
     read -rp "MONGODB_URI: " uri; uri=${uri//$'\r'/}
     case "$uri" in mongodb*) put MONGODB_URI "$uri" $ENV ;; *) echo "It must start with mongodb. Run this again."; exit 1 ;; esac ;;
 esac
+# ---- 2b. Live voice (rooms and calls) on this server, unless another LiveKit is already set ----
+LK=$(value LIVEKIT_DOMAIN $SITE)
+if [ -z "$LK" ]; then
+  case "$API" in api.*) LK="livekit.${API#api.}" ;; *) LK="livekit.$API" ;; esac
+  put LIVEKIT_DOMAIN "$LK" $SITE
+fi
+case "$(value LIVEKIT_URL $ENV)" in
+  ''|"wss://$LK") SELF=1 ;;
+  *) SELF= ; echo "LiveKit is set to another server in backend/.env, so none runs here." ;;
+esac
+if [ -n "$SELF" ]; then
+  [ -n "$(value LIVEKIT_KEY $SITE)" ] || put LIVEKIT_KEY "samar$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')" $SITE
+  [ -n "$(value LIVEKIT_SECRET $SITE)" ] || put LIVEKIT_SECRET "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" $SITE
+  put LIVEKIT_URL "wss://$LK" $ENV; put LIVEKIT_API_KEY "$(value LIVEKIT_KEY $SITE)" $ENV; put LIVEKIT_API_SECRET "$(value LIVEKIT_SECRET $SITE)" $ENV
+  # No secret in this file: the keys come from the environment.
+  cat > livekit.yaml <<LKC
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+turn:
+  enabled: true
+  domain: $LK
+  udp_port: 3478
+webhook:
+  api_key: $(value LIVEKIT_KEY $SITE)
+  urls: [https://$API/webhooks/livekit]
+logging:
+  level: info
+LKC
+  chmod 644 livekit.yaml
+  FILES="$FILES -f $ROOT/deploy/livekit.yml"
+  if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+    ufw allow 7881/tcp >/dev/null; ufw allow 7882/udp >/dev/null; ufw allow 3478/udp >/dev/null
+  fi
+fi
 chown 1000:1000 $ENV; chmod 600 $ENV $SITE # 1000 is the user inside the container
 mkdir -p backend/downloads; chmod -R a+rX backend/src backend/package*.json backend/downloads deploy admin-dashboard
 
@@ -93,13 +130,26 @@ else
     certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$API" -d "$ADMIN" \
       || { echo "No certificate yet. Both addresses must point to this server, with ports 80 and 443 open. Then run this again."; exit 1; }
   fi
+  LKN=/etc/nginx/conf.d/samar-livekit.conf
+  if [ -n "$SELF" ] && ! grep -q "server_name $LK;" $LKN 2>/dev/null; then
+    sed "s/LIVEKIT_DOMAIN/$LK/" deploy/livekit-nginx.conf > $LKN; chmod 644 $LKN
+    nginx -t 2>/dev/null && nginx -s reload || { rm -f $LKN; echo "nginx refused the voice address."; }
+  fi
+  if [ -n "$SELF" ] && [ -f $LKN ] && ! grep -q ssl_certificate $LKN; then
+    certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$LK" || echo "No certificate for $LK yet: it must point to this server. Run this again later."
+  fi
 fi
 
 # ---- 5. Is it open from outside? ----
 echo "Waiting for the certificate..."
 for _ in $(seq 24); do
   if curl -fsS --max-time 5 "https://$API/health/ready" 2>/dev/null; then
-    echo; echo; echo "It works."; echo "  Backend:    https://$API"; echo "  Dashboard:  https://$ADMIN"; exit 0
+    echo; echo; echo "It works."; echo "  Backend:    https://$API"; echo "  Dashboard:  https://$ADMIN"
+    if [ -n "$SELF" ]; then
+      if curl -fsS --max-time 5 "https://$LK" >/dev/null 2>&1; then echo "  Voice:      wss://$LK"; else echo "  Voice:      wss://$LK is not answering yet: see  sudo samar logs --tail 30 livekit"; fi
+      echo "  Open in the Hostinger firewall: TCP 7881, UDP 7882, UDP 3478"
+    fi
+    exit 0
   fi
   sleep 5
 done

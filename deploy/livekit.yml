@@ -1,0 +1,11 @@
+# Added by setup.sh when this server carries the live voice itself: free, nothing outside.
+# Host network: the voice travels on UDP 7882, TCP 7881 and TURN 3478 straight to the phones.
+services:
+  livekit:
+    image: livekit/livekit-server:v1
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_KEY:?}: ${LIVEKIT_SECRET:?}"
+    volumes: ["../livekit.yaml:/etc/livekit.yaml:ro"]

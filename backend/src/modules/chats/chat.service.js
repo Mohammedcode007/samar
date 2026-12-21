@@ -322,6 +322,13 @@ export async function setDisappearing(user, conversationId, seconds) {
   return getConversation(user._id, conversationId);
 }
 
+/** A line of the chat itself, such as how a call went. It never counts as unread. */
+export async function systemNote(conv, senderId, key, value) {
+  const message = await persist(conv, senderId, { clientId: crypto.randomUUID(), type: 'system', system: { key, value } });
+  await broadcast(conv, 'message:new', message);
+  return message;
+}
+
 /** Runs every minute. Files are released first, so none are orphaned if the job stops between steps. */
 export async function purgeExpired(now = new Date()) {
   const rows = await Message.find({ expiresAt: { $lte: now } }).select('media conversation').limit(1000).lean();

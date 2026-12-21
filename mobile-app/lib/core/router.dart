@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/calls.dart';
 import '../features/chat_screen.dart';
 import '../features/chat_state.dart';
 import '../features/earnings.dart';
@@ -77,6 +78,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         return ChatScreen(id, key: ValueKey(id));
       }),
       page('/users/:id', (s) => ProfileScreen(s.pathParameters['id']!)),
+      page(
+        '/calls/:id',
+        (s) => CallScreen(
+          s.pathParameters['id']!,
+          key: ValueKey(s.pathParameters['id']),
+          ticket: s.extra is Map ? asJson(s.extra) : null,
+        ),
+      ),
       for (final kind in ['room', 'group']) ...[
         page('/create/$kind', (_) => SpaceForm(kind)),
         page('/${kind}s/:id', (s) {

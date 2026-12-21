@@ -63,6 +63,7 @@ String systemText(BuildContext context, Message m) {
     'audio_started' => s('sysAudioStart', {'name': name}),
     'audio_ended' => s('sysAudioEnd'),
     'event' => s('sysEvent', {'name': name, 'title': '${value ?? ''}'}),
+    'call' => _callText(context, asJson(value), m.senderId),
     'disappearing' => s(
       value is num && value > 0 ? 'sysDisappearOn' : 'sysDisappearOff',
     ),
@@ -474,4 +475,17 @@ class _SearchMessagesScreenState extends State<SearchMessagesScreen> {
             ),
           ),
   );
+}
+
+/// How a call went, from the side of whoever reads it.
+String _callText(BuildContext context, Json v, String callerId) {
+  final s = context.s;
+  final seconds = v['seconds'] as int? ?? 0;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(seconds ~/ 60)}:${two(seconds % 60)}';
+  return switch (v['status']) {
+    'ended' => '📞 ${s('callLine', {'time': time})}',
+    'declined' => '📵 ${s('callDeclined')}',
+    _ => '📵 ${s('callMissed')}',
+  };
 }

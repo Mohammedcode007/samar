@@ -53,6 +53,8 @@ const _reasons = {
 };
 
 String manifest(String s) {
+  // The name under the icon on the phone.
+  s = s.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="سمر"');
   final lines = [
     for (final p in _permissions)
       if (!s.contains('android.permission.$p"'))
@@ -89,7 +91,10 @@ String plist(String s) {
     if (!s.contains('NSAppTransportSecurity')) '\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsLocalNetworking</key>\n\t\t<true/>\n\t</dict>\n',
   ].join();
   final end = s.lastIndexOf('</dict>');
-  return '${s.substring(0, end)}$add${s.substring(end)}';
+  return '${s.substring(0, end)}$add${s.substring(end)}'.replaceFirstMapped(
+    RegExp(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)'),
+    (m) => '${m[1]}سمر${m[2]}',
+  );
 }
 
 /// permission_handler leaves out every iOS permission that is not listed here.
@@ -139,6 +144,28 @@ void background(String app) {
   }
 }
 
+/// With android/key.properties the release build is signed with your own key, so every new version installs
+/// over the old one. Without it the test key is used, as before.
+const _signing = '''
+
+// Added by tool/setup_platforms.dart: your own key, when android/key.properties exists.
+val samarKey = rootProject.file("key.properties")
+if (samarKey.exists()) {
+    val samarProps = java.util.Properties().apply { samarKey.inputStream().use { load(it) } }
+    android {
+        signingConfigs {
+            create("samar") {
+                storeFile = rootProject.file(samarProps.getProperty("storeFile"))
+                storePassword = samarProps.getProperty("storePassword")
+                keyAlias = samarProps.getProperty("keyAlias")
+                keyPassword = samarProps.getProperty("keyPassword")
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("samar")
+    }
+}
+''';
+
 void main() {
   const app = 'android/app';
   background(app);
@@ -150,6 +177,10 @@ void main() {
       'minSdk = flutter.minSdkVersion',
       'minSdk = maxOf(24, flutter.minSdkVersion)',
     ),
+  );
+  change(
+    '$app/build.gradle.kts',
+    (s) => s.contains('samarKey') ? s : '${s.trimRight()}\n$_signing',
   );
   change(
     '$app/build.gradle',

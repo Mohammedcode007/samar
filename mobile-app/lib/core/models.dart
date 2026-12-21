@@ -86,6 +86,7 @@ class Me {
   bool get verified => json['verified'] as bool? ?? false;
   bool get readReceipts => json['readReceipts'] as bool? ?? true;
   bool get showTyping => json['showTyping'] as bool? ?? true;
+  String get lang => json['lang'] as String? ?? 'ar';
   bool get roomPresence => json['roomPresence'] as bool? ?? true;
   bool get hasPassword => json['hasPassword'] as bool? ?? true;
   bool get hasRecoveryCode => json['hasRecoveryCode'] as bool? ?? false;

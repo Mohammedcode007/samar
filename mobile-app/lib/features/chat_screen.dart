@@ -12,6 +12,7 @@ import '../core/socket.dart';
 import '../core/theme.dart';
 import '../shared/widgets.dart';
 import 'bubble.dart';
+import 'calls.dart';
 import 'chat_state.dart';
 import 'chats_screen.dart';
 import 'composer.dart';
@@ -466,6 +467,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         ),
       ),
       actions: [
+        if (!chat.peer.deleted)
+          IconButton(
+            tooltip: context.s('callVoice'),
+            icon: const Icon(Icons.call_outlined),
+            onPressed: () => startCall(context, ref, chat.peer.id),
+          ),
         if (chat.disappearingSeconds > 0)
           Icon(
             Icons.timer_outlined,

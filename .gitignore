@@ -18,3 +18,6 @@ mobile-app/build/
 *.tsbuildinfo
 *.log
 dump.rdb
+
+# made on the server by deploy/setup.sh
+/livekit.yaml

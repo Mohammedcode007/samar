@@ -9,6 +9,8 @@ services:
     environment:
       API_DOMAIN: ${API_DOMAIN:?}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN:?}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN:-livekit.invalid}
+    extra_hosts: ["host.docker.internal:host-gateway"] # LiveKit runs on the host network
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data

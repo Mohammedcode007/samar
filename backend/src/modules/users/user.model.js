@@ -15,8 +15,9 @@ export const PRIVACY_DEFAULTS = {
   gifts: 'everyone',
   gender: 'nobody',
   spending: 'everyone', // my place in the list of top buyers
+  calls: 'friends', // who may ring me in a private chat
 };
-export const NOTIFICATION_KINDS = ['message', 'friend_request', 'friend_accept', 'follow', 'security', 'mention', 'room', 'group', 'audio', 'story', 'tweet', 'gift', 'coins', 'store', 'boost', 'badge', 'support', 'announcement', 'growth', 'family', 'meet'];
+export const NOTIFICATION_KINDS = ['message', 'friend_request', 'friend_accept', 'follow', 'security', 'mention', 'room', 'group', 'audio', 'story', 'tweet', 'gift', 'coins', 'store', 'boost', 'badge', 'support', 'announcement', 'growth', 'family', 'meet', 'call'];
 
 const audience = (value) => ({ type: String, enum: AUDIENCES, default: value });
 

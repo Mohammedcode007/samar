@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +63,89 @@ class SpaceImage extends StatelessWidget {
   }
 }
 
+/// People inside each room on the screen now. The tiles that are shown say which rooms; one question every 20
+/// seconds answers for all of them.
+class HereCounts extends Notifier<Map<String, int>> {
+  final _shown = <String, int>{};
+  bool _alive = true;
+
+  @override
+  Map<String, int> build() {
+    final timer = Timer.periodic(const Duration(seconds: 20), (_) => _ask());
+    ref.onDispose(() {
+      _alive = false;
+      timer.cancel();
+    });
+    return const {};
+  }
+
+  void show(String id) => _shown[id] = (_shown[id] ?? 0) + 1;
+  void hide(String id) {
+    final n = (_shown[id] ?? 1) - 1;
+    if (n <= 0) {
+      _shown.remove(id);
+    } else {
+      _shown[id] = n;
+    }
+  }
+
+  Future<void> _ask() async {
+    if (_shown.isEmpty) return;
+    try {
+      final ids = _shown.keys.take(25).join(',');
+      final got = asJson(
+        await ref.read(apiProvider).get('/rooms/here', query: {'ids': ids}),
+      );
+      if (_alive) {
+        state = {...state, for (final e in got.entries) e.key: e.value as int};
+      }
+    } on ApiException {
+      // The next round asks again.
+    }
+  }
+}
+
+final hereCountsProvider = NotifierProvider<HereCounts, Map<String, int>>(
+  HereCounts.new,
+);
+
+/// "12 here now" for a room, kept fresh while its tile is on the screen.
+class HereNow extends ConsumerStatefulWidget {
+  const HereNow(this.space, {super.key});
+  final Space space;
+  @override
+  ConsumerState<HereNow> createState() => _HereNowState();
+}
+
+class _HereNowState extends ConsumerState<HereNow> {
+  late final HereCounts _counts = ref.read(hereCountsProvider.notifier);
+  @override
+  void initState() {
+    super.initState();
+    _counts.show(widget.space.id);
+  }
+
+  @override
+  void dispose() {
+    _counts.hide(widget.space.id);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n =
+        ref.watch(hereCountsProvider)[widget.space.id] ?? widget.space.here;
+    return Text(
+      '🟢 ${context.s('hereNow', {'n': context.number(n)})}',
+      maxLines: 1,
+      style: context.text.labelSmall?.copyWith(
+        color: n > 0 ? const Color(0xFF2FA36B) : context.colors.dim,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
 class SpaceTile extends StatelessWidget {
   const SpaceTile(this.space, {super.key, this.boosted = false, this.trailing});
   final Space space;
@@ -109,17 +194,23 @@ class SpaceTile extends StatelessWidget {
           ],
         ],
       ),
-      subtitle: Text(
-        [
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           // A room shows who is inside right now, not only who ever joined.
-          if (space.isRoom)
-            '🟢 ${s('hereNow', {'n': context.number(space.here)})}',
-          s('members', {'n': context.number(space.memberCount)}),
-          if (space.description.isNotEmpty && !(space.joined && !space.isRoom))
-            space.description,
-        ].join('، '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+          if (space.isRoom) HereNow(space),
+          Text(
+            [
+              s('members', {'n': context.number(space.memberCount)}),
+              if (space.description.isNotEmpty &&
+                  !(space.joined && !space.isRoom))
+                space.description,
+            ].join('، '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
       trailing:
           trailing ??

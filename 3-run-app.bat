@@ -10,6 +10,7 @@ rem Older copies used an address that works on the emulator only.
 findstr /c:"10.0.2.2" env.json >nul && copy /y env.json env.old.json >nul && powershell -NoProfile -Command "(Get-Content env.old.json) -replace '10\.0\.2\.2','127.0.0.1' | Set-Content env.json -Encoding ascii"
 call flutter pub get || (pause & exit /b 1)
 call dart run tool/setup_platforms.dart || (pause & exit /b 1)
+call dart run flutter_launcher_icons || (pause & exit /b 1)
 rem The phone reaches the backend on this computer through the cable.
 set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 if not exist "%ADB%" set "ADB=adb"

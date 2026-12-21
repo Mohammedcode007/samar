@@ -166,3 +166,61 @@ describe('snakes and ladders', () => {
     expect(next.last).toMatchObject({ kind: 'move' });
   });
 });
+
+describe('calls in a private chat', () => {
+  it('rings friends only by default, answers, hangs up and writes it in the chat', async () => {
+    const { env } = await import('../src/config/env.js');
+    Object.assign(env, { LIVEKIT_URL: 'wss://lk.test', LIVEKIT_API_KEY: 'key', LIVEKIT_API_SECRET: 'secret-secret-secret-secret-secret' });
+    const { befriend } = await import('./helpers.js');
+    const { expireCalls } = await import('../src/modules/chats/calls.js');
+    const [a, b, c] = [await newUser('أحمد'), await newUser('بسمة'), await newUser('كريم')];
+    expect((await a.as('post', '/calls', { userId: b.id })).error.code).toBe('CALL_NOT_ALLOWED');
+    await befriend(a, b);
+    const sb = openSocket(b.token); await sb.ready();
+    const rung = await a.as('post', '/calls', { userId: b.id });
+    expect(rung.status).toBe(201);
+    expect(rung.data).toMatchObject({ url: 'wss://lk.test', call: { status: 'ringing', outgoing: true } });
+    expect((await sb.next('call:incoming')).peer.id).toBe(a.id);
+    // Someone else cannot ring a person who is already in a call.
+    await c.as('patch', '/users/me/privacy', { calls: 'everyone' });
+    await b.as('patch', '/users/me/privacy', { calls: 'everyone' });
+    expect((await c.as('post', '/calls', { userId: b.id })).error.code).toBe('CALL_BUSY');
+    expect((await a.as('post', `/calls/${rung.data.call.id}/accept`)).error.code).toBe('FORBIDDEN');
+    const took = await b.as('post', `/calls/${rung.data.call.id}/accept`);
+    expect(took.data.call.status).toBe('active');
+    expect(typeof took.data.token).toBe('string');
+    await a.as('post', `/calls/${rung.data.call.id}/end`);
+    expect((await b.as('get', `/calls/${rung.data.call.id}`)).data.status).toBe('ended');
+    const lines = (await a.as('get', `/chats/${rung.data.call.conversationId}/messages`)).data.items.filter((m) => m.system?.key === 'call');
+    expect(lines[0].system.value.status).toBe('ended');
+    // Nobody answers: a missed call, and a notice for the one who missed it.
+    const again = await a.as('post', '/calls', { userId: b.id });
+    await expireCalls(new Date(Date.now() + 60_000));
+    expect((await a.as('get', `/calls/${again.data.call.id}`)).data.status).toBe('missed');
+    expect((await b.as('get', '/notifications')).data.items.some((n) => n.kind === 'call')).toBe(true);
+    await b.as('patch', '/users/me/privacy', { calls: 'nobody' });
+    expect((await a.as('post', '/calls', { userId: b.id })).error.code).toBe('CALL_NOT_ALLOWED');
+  });
+});
+
+describe('help speaks the language of the question', () => {
+  it('answers Arabic to Arabic, and a number in the language of the list', async () => {
+    const { teamAccount } = await import('../src/scripts/accounts.js');
+    const { forgetAgents } = await import('../src/modules/growth/help.js');
+    await seedCatalog();
+    const team = await teamAccount({ role: 'support', username: 'samar.merchant', email: 'merchant@samar.app', name: 'خدمة عملاء سمر' });
+    forgetAgents();
+    const u = await newUser('سائل');
+    await u.as('patch', '/users/me', { lang: 'en' });
+    const merchant = (await u.as('get', '/help')).data.account;
+    const chat = await openChat(u, merchant);
+    const last = async () => { await wait(150); return (await u.as('get', `/chats/${chat.id}/messages`)).data.items[0].text; };
+    await u.as('post', `/chats/${chat.id}/messages`, text('مساعدة'));
+    expect(await last()).toMatch(/أهلًا بك في سمر/);
+    await u.as('post', `/chats/${chat.id}/messages`, text('2'));
+    expect(await last()).toMatch(/الغرف/);
+    await u.as('post', `/chats/${chat.id}/messages`, text('help'));
+    expect(await last()).toMatch(/Welcome to Samar/);
+    expect(team.username).toBe('samar.merchant');
+  });
+});

@@ -62,8 +62,21 @@ class Background {
   Future<void> start(String title, String text) =>
       _call('start', {'title': title, 'text': text});
   Future<void> stop() => _call('stop');
-  Future<void> minimize() => _call('minimize');
-  Future<void> close() => _call('close');
+
+  /// Without the Android part (a build made before setup_platforms ran) the app still goes away: minimizing
+  /// falls back to closing, and closing to the system's own way out.
+  Future<void> minimize() async {
+    if (await _call<bool>('minimize') != true) await SystemNavigator.pop();
+  }
+
+  Future<void> close() async {
+    if (!supported || await _call<bool>('close') != true) {
+      await SystemNavigator.pop();
+    }
+  }
+
+  /// True when this build has the Android part that keeps the app working behind others.
+  Future<bool> ready() async => await _call<bool>('ready') == true;
 
   /// The phone's own page for this app, where battery limits are lifted.
   Future<void> openSettings() => _call('settings');

@@ -454,6 +454,7 @@ class PrivacyScreen extends ConsumerWidget {
   static const _icons = {
     'profile': Icons.badge_outlined,
     'messages': Icons.chat_bubble_outline,
+    'calls': Icons.call_outlined,
     'friendList': Icons.people_outline,
     'stories': Icons.auto_awesome_outlined,
     'tweetComments': Icons.mode_comment_outlined,

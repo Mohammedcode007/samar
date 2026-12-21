@@ -62,6 +62,8 @@ const TEXT = {
   meet_start: { ar: 'بدأ الموعد الذي تنتظره', en: 'The event you are waiting for has started' },
   withdraw_paid: { ar: 'تم تحويل أرباحك', en: 'Your earnings were paid' },
   withdraw_rejected: { ar: 'لم يتم التحويل، وعادت أرباحك إلى رصيدك', en: 'The payout was refused and your earnings are back' },
+  call_incoming: { ar: 'يتصل بك الآن 📞', en: 'is calling you 📞' },
+  call_missed: { ar: 'مكالمة فائتة', en: 'Missed call' },
   new_device: { ar: 'دخل جهاز جديد إلى حسابك', en: 'A new device signed in to your account' },
 };
 

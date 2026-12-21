@@ -26,7 +26,7 @@ bool get pushReady => _started;
 bool isOwnRoute(Object? route) =>
     route is String &&
     RegExp(
-      r'^/(((chats|rooms|groups|tweets|support|team/support)/[a-f0-9]{24}(/members)?)|notifications|wallet|vip|inventory)$',
+      r'^/(((chats|rooms|groups|tweets|calls|support|team/support)/[a-f0-9]{24}(/members)?)|notifications|wallet|vip|inventory)$',
     ).hasMatch(route);
 
 void _open(RemoteMessage m) {

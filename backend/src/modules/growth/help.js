@@ -44,9 +44,13 @@ async function merchants() {
 afterMessage.push(async ({ user, peerId, conv, message }) => {
   if (message.type !== 'text' || !(await merchants()).some((m) => sameId(m, peerId))) return;
   const key = `help:${conv._id}`;
-  const answer = await helpFor(message.text, user.lang ?? 'ar', Boolean(await redis.exists(key)));
+  // The language of the question itself: Arabic letters get Arabic. A bare number keeps the language of the
+  // list that was shown; "help" in Latin letters follows the language of the app.
+  const open = await redis.get(key);
+  const lang = /[\u0600-\u06FF]/.test(message.text) ? 'ar' : /^[\s\d٠-٩.]+$/.test(message.text) && open ? open : user.lang === 'en' ? 'en' : 'ar';
+  const answer = await helpFor(message.text, lang, Boolean(open));
   if (!answer) return;
-  if (answer.menu) await redis.set(key, '1', 'EX', 3600);
+  if (answer.menu) await redis.set(key, lang, 'EX', 3600);
   await answerAs(peerId, conv, answer.text, `help-${message._id}`);
 });
 

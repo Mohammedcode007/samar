@@ -92,6 +92,11 @@ export const rooms = defineSpace({
           return { items: await toSpaces(user._id, rows), nextCursor, boosted: await toSpaces(user._id, top) };
         },
       });
+      api.route({
+        method: 'get', path: '/here', summary: 'How many people have each room open right now', description: 'For lists that stay on the screen: ask again every half minute.',
+        query: z.object({ ids: z.string().max(25 * 25).transform((v) => v.split(',').filter(Boolean)).pipe(z.array(id).max(25)) }), response: z.record(z.string(), z.number()),
+        handler: async ({ query }) => Object.fromEntries(await hereCounts(query.ids)),
+      });
       api.route({ method: 'get', path: '/boost-packages', summary: 'Boost packages', response: z.array(Item), handler: async () => (await Catalog['boost-packages'].find({ active: true, archived: false }).sort({ order: 1, hours: 1 }).lean()).map(view) });
     },
     after({ api, Space, SpaceDto, Member, enter, can, log, channel, one }) {
@@ -101,10 +106,10 @@ export const rooms = defineSpace({
         handler: async ({ user, params }) => {
           await enter(user._id, params.id, { read: true });
           const ids = await hereIds(params.id);
-          // People who hide that they are online are counted, not named.
+          // Everyone inside is listed: being in a public room is seen by all, whatever one shows of being online.
           const [cards, members] = await Promise.all([cardMap(user._id, ids.slice(0, 100)), Member.find({ space: params.id, user: { $in: ids.slice(0, 100) }, state: 'active' }).select('user role').lean()]);
           const role = new Map(members.map((m) => [String(m.user), m.role]));
-          return { count: ids.length, users: [...cards.values()].filter((c) => c.online !== null || c.id === String(user._id)).sort((a, b) => b.look.level - a.look.level).map((c) => ({ ...c, role: role.get(c.id) ?? null })) };
+          return { count: ids.length, users: [...cards.values()].sort((a, b) => b.look.level - a.look.level).map((c) => ({ ...c, role: role.get(c.id) ?? null })) };
         },
       });
       for (const [method, on] of [['put', true], ['delete', false]]) {

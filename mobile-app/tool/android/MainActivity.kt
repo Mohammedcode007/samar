@@ -33,9 +33,12 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "close" -> {
-                        result.success(null)
+                        // Out for good: the connection and its notice end with the app.
+                        KeepAliveService.stop(this@MainActivity)
+                        result.success(true)
                         finishAndRemoveTask()
                     }
+                    "ready" -> result.success(true)
                     else -> result.notImplemented()
                 }
             }

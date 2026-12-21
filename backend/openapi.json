@@ -33353,6 +33353,84 @@
         }
       }
     },
+    "/api/v1/rooms/here": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "How many people have each room open right now",
+        "description": "For lists that stay on the screen: ask again every half minute.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 625
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rooms/boost-packages": {
       "get": {
         "tags": [
@@ -89179,6 +89257,1414 @@
         }
       }
     },
+    "/api/v1/calls": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Ring someone",
+        "description": "Who may call is the privacy rule `calls` of the person called: everyone, friends (the default) or nobody. Blocking in either way stops it.\n\nRate limit: 20 requests per 300 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  }
+                },
+                "required": [
+                  "userId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "outgoing": {
+                              "type": "boolean"
+                            },
+                            "peer": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "publicId": {
+                                  "type": "string"
+                                },
+                                "username": {
+                                  "type": "string"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "avatarUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "verified": {
+                                  "type": "boolean"
+                                },
+                                "deleted": {
+                                  "type": "boolean"
+                                },
+                                "online": {
+                                  "nullable": true,
+                                  "type": "boolean"
+                                },
+                                "lastSeenAt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "look": {
+                                  "type": "object",
+                                  "properties": {
+                                    "items": {
+                                      "type": "object",
+                                      "additionalProperties": {},
+                                      "description": "slot → render data of the equipped item"
+                                    },
+                                    "badges": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "nameAr": {
+                                            "type": "string"
+                                          },
+                                          "nameEn": {
+                                            "type": "string"
+                                          },
+                                          "icon": {
+                                            "type": "string"
+                                          },
+                                          "imageUrl": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "animationUrl": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "color": {
+                                            "type": "string"
+                                          },
+                                          "rarity": {
+                                            "type": "string"
+                                          },
+                                          "emblem": {
+                                            "type": "string"
+                                          },
+                                          "colors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "nameAr",
+                                          "nameEn",
+                                          "icon",
+                                          "imageUrl",
+                                          "animationUrl",
+                                          "color",
+                                          "rarity",
+                                          "emblem",
+                                          "colors"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "vip": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "type": "number"
+                                    },
+                                    "family": {
+                                      "nullable": true,
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "tag": {
+                                          "type": "string"
+                                        },
+                                        "emblem": {
+                                          "type": "string"
+                                        },
+                                        "colors": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "tag",
+                                        "emblem",
+                                        "colors"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "items",
+                                    "badges",
+                                    "vip",
+                                    "level",
+                                    "family"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "publicId",
+                                "username",
+                                "displayName",
+                                "avatarUrl",
+                                "verified",
+                                "deleted",
+                                "online",
+                                "lastSeenAt",
+                                "look"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "ringUntil": {
+                              "type": "string"
+                            },
+                            "answeredAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "endedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "seconds": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "conversationId",
+                            "status",
+                            "outgoing",
+                            "peer",
+                            "ringUntil",
+                            "answeredAt",
+                            "endedAt",
+                            "seconds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "token": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "url",
+                        "token"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}": {
+      "get": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "One call",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "outgoing": {
+                          "type": "boolean"
+                        },
+                        "peer": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "avatarUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            },
+                            "deleted": {
+                              "type": "boolean"
+                            },
+                            "online": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lastSeenAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "look": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": {},
+                                  "description": "slot → render data of the equipped item"
+                                },
+                                "badges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "nameAr": {
+                                        "type": "string"
+                                      },
+                                      "nameEn": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "type": "string"
+                                      },
+                                      "imageUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "animationUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string"
+                                      },
+                                      "emblem": {
+                                        "type": "string"
+                                      },
+                                      "colors": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nameAr",
+                                      "nameEn",
+                                      "icon",
+                                      "imageUrl",
+                                      "animationUrl",
+                                      "color",
+                                      "rarity",
+                                      "emblem",
+                                      "colors"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "vip": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "type": "number"
+                                },
+                                "family": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "tag": {
+                                      "type": "string"
+                                    },
+                                    "emblem": {
+                                      "type": "string"
+                                    },
+                                    "colors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "tag",
+                                    "emblem",
+                                    "colors"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "items",
+                                "badges",
+                                "vip",
+                                "level",
+                                "family"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "publicId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "verified",
+                            "deleted",
+                            "online",
+                            "lastSeenAt",
+                            "look"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "ringUntil": {
+                          "type": "string"
+                        },
+                        "answeredAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "status",
+                        "outgoing",
+                        "peer",
+                        "ringUntil",
+                        "answeredAt",
+                        "endedAt",
+                        "seconds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}/accept": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Answer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "outgoing": {
+                              "type": "boolean"
+                            },
+                            "peer": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "publicId": {
+                                  "type": "string"
+                                },
+                                "username": {
+                                  "type": "string"
+                                },
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "avatarUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "verified": {
+                                  "type": "boolean"
+                                },
+                                "deleted": {
+                                  "type": "boolean"
+                                },
+                                "online": {
+                                  "nullable": true,
+                                  "type": "boolean"
+                                },
+                                "lastSeenAt": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "look": {
+                                  "type": "object",
+                                  "properties": {
+                                    "items": {
+                                      "type": "object",
+                                      "additionalProperties": {},
+                                      "description": "slot → render data of the equipped item"
+                                    },
+                                    "badges": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "nameAr": {
+                                            "type": "string"
+                                          },
+                                          "nameEn": {
+                                            "type": "string"
+                                          },
+                                          "icon": {
+                                            "type": "string"
+                                          },
+                                          "imageUrl": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "animationUrl": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "color": {
+                                            "type": "string"
+                                          },
+                                          "rarity": {
+                                            "type": "string"
+                                          },
+                                          "emblem": {
+                                            "type": "string"
+                                          },
+                                          "colors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "nameAr",
+                                          "nameEn",
+                                          "icon",
+                                          "imageUrl",
+                                          "animationUrl",
+                                          "color",
+                                          "rarity",
+                                          "emblem",
+                                          "colors"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "vip": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "type": "number"
+                                    },
+                                    "family": {
+                                      "nullable": true,
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "tag": {
+                                          "type": "string"
+                                        },
+                                        "emblem": {
+                                          "type": "string"
+                                        },
+                                        "colors": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "tag",
+                                        "emblem",
+                                        "colors"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "items",
+                                    "badges",
+                                    "vip",
+                                    "level",
+                                    "family"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "publicId",
+                                "username",
+                                "displayName",
+                                "avatarUrl",
+                                "verified",
+                                "deleted",
+                                "online",
+                                "lastSeenAt",
+                                "look"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "ringUntil": {
+                              "type": "string"
+                            },
+                            "answeredAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "endedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "seconds": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "conversationId",
+                            "status",
+                            "outgoing",
+                            "peer",
+                            "ringUntil",
+                            "answeredAt",
+                            "endedAt",
+                            "seconds"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "token": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "url",
+                        "token"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}/decline": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Refuse",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "outgoing": {
+                          "type": "boolean"
+                        },
+                        "peer": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "avatarUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            },
+                            "deleted": {
+                              "type": "boolean"
+                            },
+                            "online": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lastSeenAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "look": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": {},
+                                  "description": "slot → render data of the equipped item"
+                                },
+                                "badges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "nameAr": {
+                                        "type": "string"
+                                      },
+                                      "nameEn": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "type": "string"
+                                      },
+                                      "imageUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "animationUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string"
+                                      },
+                                      "emblem": {
+                                        "type": "string"
+                                      },
+                                      "colors": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nameAr",
+                                      "nameEn",
+                                      "icon",
+                                      "imageUrl",
+                                      "animationUrl",
+                                      "color",
+                                      "rarity",
+                                      "emblem",
+                                      "colors"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "vip": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "type": "number"
+                                },
+                                "family": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "tag": {
+                                      "type": "string"
+                                    },
+                                    "emblem": {
+                                      "type": "string"
+                                    },
+                                    "colors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "tag",
+                                    "emblem",
+                                    "colors"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "items",
+                                "badges",
+                                "vip",
+                                "level",
+                                "family"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "publicId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "verified",
+                            "deleted",
+                            "online",
+                            "lastSeenAt",
+                            "look"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "ringUntil": {
+                          "type": "string"
+                        },
+                        "answeredAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "status",
+                        "outgoing",
+                        "peer",
+                        "ringUntil",
+                        "answeredAt",
+                        "endedAt",
+                        "seconds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{id}/end": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Hang up, or stop ringing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "outgoing": {
+                          "type": "boolean"
+                        },
+                        "peer": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "avatarUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            },
+                            "deleted": {
+                              "type": "boolean"
+                            },
+                            "online": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lastSeenAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "look": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": {},
+                                  "description": "slot → render data of the equipped item"
+                                },
+                                "badges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "nameAr": {
+                                        "type": "string"
+                                      },
+                                      "nameEn": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "type": "string"
+                                      },
+                                      "imageUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "animationUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string"
+                                      },
+                                      "emblem": {
+                                        "type": "string"
+                                      },
+                                      "colors": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nameAr",
+                                      "nameEn",
+                                      "icon",
+                                      "imageUrl",
+                                      "animationUrl",
+                                      "color",
+                                      "rarity",
+                                      "emblem",
+                                      "colors"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "vip": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "type": "number"
+                                },
+                                "family": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "tag": {
+                                      "type": "string"
+                                    },
+                                    "emblem": {
+                                      "type": "string"
+                                    },
+                                    "colors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "tag",
+                                    "emblem",
+                                    "colors"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "items",
+                                "badges",
+                                "vip",
+                                "level",
+                                "family"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "publicId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "verified",
+                            "deleted",
+                            "online",
+                            "lastSeenAt",
+                            "look"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "ringUntil": {
+                          "type": "string"
+                        },
+                        "answeredAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "status",
+                        "outgoing",
+                        "peer",
+                        "ringUntil",
+                        "answeredAt",
+                        "endedAt",
+                        "seconds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -89412,6 +90898,14 @@
                                     "friends",
                                     "nobody"
                                   ]
+                                },
+                                "calls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
                                 }
                               },
                               "required": [
@@ -89425,7 +90919,8 @@
                                 "tweetComments",
                                 "gifts",
                                 "gender",
-                                "spending"
+                                "spending",
+                                "calls"
                               ],
                               "additionalProperties": false
                             },
@@ -89466,7 +90961,8 @@
                                       "announcement",
                                       "growth",
                                       "family",
-                                      "meet"
+                                      "meet",
+                                      "call"
                                     ]
                                   }
                                 },
@@ -89826,6 +91322,14 @@
                                     "friends",
                                     "nobody"
                                   ]
+                                },
+                                "calls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
                                 }
                               },
                               "required": [
@@ -89839,7 +91343,8 @@
                                 "tweetComments",
                                 "gifts",
                                 "gender",
-                                "spending"
+                                "spending",
+                                "calls"
                               ],
                               "additionalProperties": false
                             },
@@ -89880,7 +91385,8 @@
                                       "announcement",
                                       "growth",
                                       "family",
-                                      "meet"
+                                      "meet",
+                                      "call"
                                     ]
                                   }
                                 },
@@ -90206,6 +91712,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -90219,7 +91733,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -90260,7 +91775,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -90670,6 +92186,14 @@
                                     "friends",
                                     "nobody"
                                   ]
+                                },
+                                "calls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
                                 }
                               },
                               "required": [
@@ -90683,7 +92207,8 @@
                                 "tweetComments",
                                 "gifts",
                                 "gender",
-                                "spending"
+                                "spending",
+                                "calls"
                               ],
                               "additionalProperties": false
                             },
@@ -90724,7 +92249,8 @@
                                       "announcement",
                                       "growth",
                                       "family",
-                                      "meet"
+                                      "meet",
+                                      "call"
                                     ]
                                   }
                                 },
@@ -91178,6 +92704,14 @@
                                     "friends",
                                     "nobody"
                                   ]
+                                },
+                                "calls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
                                 }
                               },
                               "required": [
@@ -91191,7 +92725,8 @@
                                 "tweetComments",
                                 "gifts",
                                 "gender",
-                                "spending"
+                                "spending",
+                                "calls"
                               ],
                               "additionalProperties": false
                             },
@@ -91232,7 +92767,8 @@
                                       "announcement",
                                       "growth",
                                       "family",
-                                      "meet"
+                                      "meet",
+                                      "call"
                                     ]
                                   }
                                 },
@@ -92266,6 +93802,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -92279,7 +93823,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -92320,7 +93865,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -92659,6 +94205,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -92672,7 +94226,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -92713,7 +94268,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -93142,6 +94698,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -93155,7 +94719,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -93196,7 +94761,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -93520,6 +95086,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -93533,7 +95107,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -93574,7 +95149,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -93888,6 +95464,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -93901,7 +95485,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -93942,7 +95527,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -94172,6 +95758,14 @@
                       "friends",
                       "nobody"
                     ]
+                  },
+                  "calls": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "friends",
+                      "nobody"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -94337,6 +95931,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -94350,7 +95952,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -94391,7 +95994,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -94559,7 +96163,8 @@
                         "announcement",
                         "growth",
                         "family",
-                        "meet"
+                        "meet",
+                        "call"
                       ]
                     }
                   },
@@ -94743,6 +96348,14 @@
                                 "friends",
                                 "nobody"
                               ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
                             }
                           },
                           "required": [
@@ -94756,7 +96369,8 @@
                             "tweetComments",
                             "gifts",
                             "gender",
-                            "spending"
+                            "spending",
+                            "calls"
                           ],
                           "additionalProperties": false
                         },
@@ -94797,7 +96411,8 @@
                                   "announcement",
                                   "growth",
                                   "family",
-                                  "meet"
+                                  "meet",
+                                  "call"
                                 ]
                               }
                             },
@@ -101758,6 +103373,9 @@
                             "audio": {
                               "type": "boolean"
                             },
+                            "calls": {
+                              "type": "boolean"
+                            },
                             "stories": {
                               "type": "boolean"
                             },
@@ -101791,6 +103409,7 @@
                           },
                           "required": [
                             "audio",
+                            "calls",
                             "stories",
                             "translation",
                             "games",
@@ -101924,6 +103543,10 @@
                   "SPACE_LOCKED",
                   "SLOW_MODE",
                   "CONTENT_RESTRICTED",
+                  "CALL_NOT_ALLOWED",
+                  "CALL_BUSY",
+                  "CALL_OVER",
+                  "CALLS_NOT_CONFIGURED",
                   "AUDIO_NOT_CONFIGURED",
                   "AUDIO_NOT_LIVE",
                   "SEAT_TAKEN",

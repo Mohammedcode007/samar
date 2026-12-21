@@ -49,6 +49,19 @@ class _StayAliveState extends ConsumerState<StayAlive>
     _background
       ..listen()
       ..askPermission();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  /// The account speaks the language of the app (help, notices), and a build without its Android part says so.
+  Future<void> _check() async {
+    final api = ref.read(apiProvider);
+    final me = ref.read(meProvider);
+    if (me != null && me.lang != api.lang) {
+      api.patch('/users/me', {'lang': api.lang}).ignore();
+    }
+    if (Background.supported && !await _background.ready() && mounted) {
+      toast(context, context.s('bgMissing'));
+    }
   }
 
   @override
@@ -74,6 +87,20 @@ class _StayAliveState extends ConsumerState<StayAlive>
 
   /// With the app out of sight the phone shows a notice for what would have been seen on the screen.
   Future<void> _arrived(ServerEvent e) async {
+    // A call rings on the screen at once, and as a notice when the app is out of sight.
+    if (e.name == 'call:incoming') {
+      final id = e.data['id'] as String;
+      pushRoutes.add('/calls/$id');
+      if (_away && _background.enabled && mounted) {
+        await _background.notice(
+          tag: 'call:$id',
+          title: asJson(e.data['peer'])['displayName'] as String? ?? '',
+          text: context.s('callIncoming'),
+          route: '/calls/$id',
+        );
+      }
+      return;
+    }
     if (!_away || !_background.enabled || !mounted) return;
     final s = context.s;
     final myId = ref.read(myIdProvider);

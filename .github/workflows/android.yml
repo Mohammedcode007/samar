@@ -1,0 +1,51 @@
+# Builds the Android app on GitHub's computers: Actions → "Android app" → Run workflow.
+# The file is under the finished run, in Artifacts. Nothing secret is in this file: values come from
+# Settings → Secrets and variables → Actions.
+name: Android app
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Address of the backend
+        default: https://api.2-24-75-147.sslip.io
+        required: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Platform folders
+        run: |
+          if [ ! -d android ]; then flutter create --org com.samar --project-name samar --platforms android,ios .; fi
+      - name: Settings of the app
+        env:
+          API_URL: ${{ inputs.api_url }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+        run: |
+          node -e 'const e=process.env;console.log(JSON.stringify({API_URL:e.API_URL,FIREBASE_API_KEY:e.FIREBASE_API_KEY||"",FIREBASE_PROJECT_ID:e.FIREBASE_PROJECT_ID||"",FIREBASE_SENDER_ID:e.FIREBASE_SENDER_ID||"",FIREBASE_ANDROID_APP_ID:e.FIREBASE_ANDROID_APP_ID||"",FIREBASE_IOS_APP_ID:""}))' > env.json
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > android/samar.jks
+            printf 'storeFile=samar.jks\nstorePassword=%s\nkeyAlias=samar\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: the test key is used, and a phone must remove the old app before this one installs."
+          fi
+      - run: flutter pub get
+      - run: dart run tool/setup_platforms.dart
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release --dart-define-from-file=env.json
+      - run: mv build/app/outputs/flutter-apk/app-release.apk samar.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: samar-apk, path: mobile-app/samar.apk, retention-days: 14 }
