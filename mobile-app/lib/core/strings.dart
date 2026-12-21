@@ -751,6 +751,8 @@ const strings = <String, (String, String)>{
   'gifts.premium': ('مميزة', 'Premium'),
   'gifts.animated': ('مبهرة', 'Spectacular'),
   'gifts.vip': ('VIP', 'VIP'),
+  'gifts.animals': ('حيوانات وعربيات', 'Animals & rides'),
+  'giftSounds': ('صوت الهدايا', 'Gift sounds'),
   'giftNews': (
     '{from} أرسل {gift} إلى {to} في غرفة {room}',
     '{from} sent {gift} to {to} in {room}',

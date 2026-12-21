@@ -182,16 +182,13 @@ void main() {
       'minSdk = maxOf(24, flutter.minSdkVersion)',
     ),
   );
-  change(
-    '$app/build.gradle.kts',
-    (s) {
-      // A block written by an older version of this tool is replaced by the current one.
-      const mark = '// Added by tool/setup_platforms.dart';
-      final at = s.indexOf(mark);
-      final base = at < 0 ? s : s.substring(0, at);
-      return '${base.trimRight()}\n$_signing';
-    },
-  );
+  change('$app/build.gradle.kts', (s) {
+    // A block written by an older version of this tool is replaced by the current one.
+    const mark = '// Added by tool/setup_platforms.dart';
+    final at = s.indexOf(mark);
+    final base = at < 0 ? s : s.substring(0, at);
+    return '${base.trimRight()}\n$_signing';
+  });
   change(
     '$app/build.gradle',
     (s) => s.replaceFirst(

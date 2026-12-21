@@ -82,6 +82,7 @@ export async function seedCatalog() {
   await fill('plans', [['basic', 'أساسية', 'Basic', 300, 5, 0, 0, '', 0], ['vip', 'VIP', 'VIP', 900, 10, 1, 5, 'standard', 50], ['premium', 'مميزة', 'Premium', 1800, 15, 2, 10, 'premium', 150], ['elite', 'النخبة', 'Elite', 3500, 20, 4, 20, 'premium', 400], ['legendary', 'الأسطورية', 'Legendary', 8000, 30, 8, 40, 'vip', 1000]].map(([tier, a, e, price, storeDiscountPercent, extraRooms, extraGroups, publisherTier, monthlyCoins]) => n(a, e, { tier, price, badge: tier === 'basic' ? null : badge('VIP'), skuGoogle: `sub_${tier}`, skuApple: `sub_${tier}`, benefits: { storeDiscountPercent, extraRooms, extraGroups, publisherTier, monthlyCoins, textAr: [`خصم ${storeDiscountPercent}% في المتجر`, ...(extraRooms ? [`${extraRooms} غرف إضافية`] : []), ...(publisherTier ? ['نشر المنشورات'] : []), ...(monthlyCoins ? [`${monthlyCoins} كوين هدية`] : [])], textEn: [`${storeDiscountPercent}% off in the store`, ...(extraRooms ? [`${extraRooms} extra rooms`] : []), ...(publisherTier ? ['Publish posts'] : []), ...(monthlyCoins ? [`${monthlyCoins} bonus coins`] : [])] } })));
   await seedLuxury(n, g);
   await seedJewels(n);
+  await seedAnimals(n);
   return faces;
 }
 
@@ -137,4 +138,34 @@ if (process.argv[1]?.endsWith('seedCatalog.js')) {
   await mongoose.disconnect();
   redis.disconnect();
   console.log('Catalog is ready.');
+}
+
+/** The fourth collection: animals and vehicles that cross the whole room, most of them with a sound. */
+async function seedAnimals(n) {
+  // Gifts from before that are animals or vehicles move like them now, unless the team chose another animation since.
+  const moved = [['Rocket', 'meteor', 'rocket'], ['Luxury car', 'fireworks', 'race_car'], ['Golden lion', 'gold_rain', 'lion_roar'], ['Arabian horse', 'gold_rain', 'horse_run'], ['Motorbike', 'fire', 'moto'], ['Dolphin', 'bubbles', 'dolphin']];
+  for (const [nameEn, from, effect] of moved) await Catalog.gifts.updateOne({ nameEn, effect: from }, { effect });
+  await add('gifts', [
+    // Cute
+    ['بطوط صغيرة', 'Little ducks', '🦆', 60, 'duck', 'common'], ['أرنوب نطاط', 'Hopping bunny', '🐰', 80, 'bunny', 'common'], ['قطة كيوت', 'Cute kitty', '🐱', 100, 'kitty', 'common'],
+    ['كلب لطيف', 'Sweet puppy', '🐶', 120, 'puppy', 'uncommon'], ['بطاريق', 'Penguins', '🐧', 180, 'penguin', 'uncommon'], ['كوالا', 'Koala', '🐨', 250, 'koala', 'uncommon'],
+    ['باندا بترقص', 'Dancing panda', '🐼', 350, 'panda', 'rare'], ['يونيكورن', 'Unicorn', '🦄', 4000, 'unicorn', 'legendary'],
+    // Funny
+    ['فرخة مستعجلة', 'Hurried hen', '🐔', 50, 'chicken', 'common'], ['ضفدع', 'Frog', '🐸', 70, 'frog', 'common'], ['خرفان', 'Sheep', '🐑', 90, 'sheep', 'common'],
+    ['قرد مجنون', 'Crazy monkey', '🐒', 150, 'monkey', 'uncommon'], ['بومة', 'Owl', '🦉', 200, 'owl', 'uncommon'], ['جمل', 'Camel', '🐪', 400, 'camel', 'rare'],
+    // Fierce
+    ['أسد يزأر', 'Roaring lion', '🦁', 2500, 'lion_roar', 'legendary'], ['نمر', 'Tiger', '🐯', 2200, 'tiger', 'epic'], ['فهد سريع', 'Cheetah', '🐆', 1600, 'cheetah', 'epic'],
+    ['ذئب يعوي', 'Howling wolf', '🐺', 1200, 'wolf', 'rare'], ['دب', 'Bear', '🐻', 900, 'bear', 'rare'], ['قرش', 'Shark', '🦈', 1400, 'shark', 'epic'], ['تمساح', 'Crocodile', '🐊', 1000, 'crocodile', 'rare'],
+    ['نسر', 'Eagle', '🦅', 1800, 'eagle', 'epic'], ['فيل', 'Elephant', '🐘', 3500, 'elephant', 'legendary'], ['حصان جامح', 'Wild horse', '🐎', 2000, 'horse_run', 'epic'],
+    ['ديناصور', 'T-Rex', '🦖', 8000, 'trex', 'mythic'], ['تنين النار', 'Fire dragon', '🐉', 12000, 'dragon', 'mythic'],
+    // Vehicles
+    ['عجلة', 'Bicycle', '🚲', 60, 'bicycle', 'common'], ['عربية رياضية', 'Sports car', '🚗', 700, 'sports_car', 'rare'], ['عربية مطافي', 'Fire truck', '🚒', 800, 'fire_truck', 'rare'],
+    ['عربية سباق', 'Race car', '🏎️', 1500, 'race_car', 'epic'], ['قطر', 'Steam train', '🚂', 2000, 'train', 'epic'], ['هليكوبتر', 'Helicopter', '🚁', 2600, 'helicopter', 'epic'],
+    ['طيارة', 'Airplane', '✈️', 3000, 'plane', 'legendary'], ['صاروخ الفضاء', 'Space rocket', '🚀', 5000, 'rocket', 'legendary'],
+    // Birds and more animals (v6.6)
+    ['ببغاء', 'Parrot', '🦜', 150, 'parrot', 'uncommon'], ['حمامة السلام', 'Dove of peace', '🕊️', 120, 'dove', 'uncommon'], ['سنجاب', 'Squirrel', '🐿️', 90, 'squirrel', 'common'],
+    ['سلحفاة مستعجلة', 'Hurried turtle', '🐢', 70, 'turtle', 'common'], ['ثعلب', 'Fox', '🦊', 450, 'fox', 'rare'], ['كنغر', 'Kangaroo', '🦘', 600, 'kangaroo', 'rare'],
+    ['فلامنجو', 'Flamingo', '🦩', 700, 'flamingo', 'rare'], ['بجعة', 'Swan', '🦢', 900, 'swan', 'rare'], ['غزال', 'Deer', '🦌', 1100, 'deer', 'epic'],
+    ['حمير وحشية', 'Zebras', '🦓', 1300, 'zebra', 'epic'], ['زرافة', 'Giraffe', '🦒', 3000, 'giraffe', 'legendary'], ['حوت', 'Whale', '🐋', 6000, 'whale', 'mythic'],
+  ].map(([a, e, icon, price, effect, rarity]) => n(a, e, { icon, price, effect, rarity, category: 'animals', places: ['chat', 'room', 'profile'] })));
 }

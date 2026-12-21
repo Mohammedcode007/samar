@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:samar/fx/engine.dart';
 import 'package:samar/games/boards.dart';
@@ -69,7 +71,9 @@ class _Counter implements FxCanvas {
     int rgb,
     double a, {
     bool left = false,
-  }) => _check([x, y, size, a]);
+    double angle = 0,
+    bool mirror = false,
+  }) => _check([x, y, size, a, angle]);
 }
 
 void main() {
@@ -92,6 +96,85 @@ void main() {
         expect(c.drawn > 0 && c.drawn < 900, true, reason: '$t: ${c.drawn}');
       }
     }
+  });
+
+  test(
+    'every animal and vehicle crosses, roars or flies, and leaves on time',
+    () {
+      for (final MapEntry(key: name, value: a) in actors.entries) {
+        for (final (w, h) in const [(360.0, 720.0), (800.0, 400.0)]) {
+          var seen = 0;
+          for (var t = 0.0; t <= a.seconds; t += .07) {
+            final c = _Counter();
+            paintFx(c, name, w, h, t);
+            expect(c.drawn > 0 && c.drawn < 900, true, reason: '$name $t');
+            seen++;
+          }
+          expect(seen > 20, true);
+        }
+        expect(a.sound.isNotEmpty, true, reason: name);
+      }
+    },
+  );
+
+  test(
+    'a real animation follows the same path, gliding instead of bouncing',
+    () {
+      for (final MapEntry(key: name, value: a) in actors.entries) {
+        var seen = 0;
+        for (var t = 0.0; t <= a.seconds; t += .1) {
+          final poses = actorPoses(name, 360, 720, t);
+          expect(poses.length <= a.herd, true, reason: name);
+          for (final p in poses) {
+            expect(p.x.isFinite && p.y.isFinite && p.size >= 0, true);
+            expect(p.angle.abs() < 1.2, true, reason: '$name ${p.angle}');
+            seen++;
+          }
+          final c = _Counter();
+          paintStage(c, name, 360, 720, t);
+          expect(c.drawn > 0 && c.drawn < 900, true);
+        }
+        expect(seen > 0, true, reason: name);
+      }
+      // A horse with real legs barely rises; the emoji horse has to jump to look like it runs.
+      double rise(bool natural) {
+        var top = 0.0;
+        for (var t = 1.0; t < 3; t += .02) {
+          final p = actorPoses(
+            'horse_run',
+            360,
+            720,
+            t,
+            natural: natural,
+          ).single;
+          top = math.max(top, 720 * .62 - p.y);
+        }
+        return top;
+      }
+
+      expect(rise(true) < rise(false) * .3, true);
+    },
+  );
+
+  test('gifts in the list move more as they cost more, and never far', () {
+    expect(giftTier(10), 0);
+    expect(giftTier(100), 1);
+    expect(giftTier(1000), 2);
+    expect(giftTier(5000), 3);
+    expect(giftTier(50000), 4);
+    for (final effect in [null, 'sparkle', ...actors.keys]) {
+      for (final price in const [5, 100, 900, 4000, 30000]) {
+        for (var t = 0.0; t < 20; t += .11) {
+          final m = giftMotion(effect, price, t);
+          expect(m.dx.abs() < 14 && m.dy.abs() < 14, true, reason: '$effect');
+          expect(m.angle.abs() < .5 && (m.scale - 1).abs() < .3, true);
+        }
+      }
+    }
+    expect(giftSound('lion_roar', ''), 'roar');
+    expect(giftSound('lion_roar', 'growl'), 'growl');
+    expect(giftSound('hearts', null), '');
+    expect(giftSound('lion_roar', 'none'), '');
   });
 
   test('the squares of snakes and ladders wind up the board', () {

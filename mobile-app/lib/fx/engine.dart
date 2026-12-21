@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+part 'actors.dart';
+
 /// Every animation of the app, as pure mathematics: the picture at a moment depends only on the time.
 /// Nothing here knows Flutter, so an effect can be checked anywhere, and it needs no files or downloads.
 abstract class FxCanvas {
@@ -64,6 +66,8 @@ abstract class FxCanvas {
     int rgb,
     double alpha, {
     bool left = false,
+    double angle = 0,
+    bool mirror = false,
   });
 }
 
@@ -251,10 +255,11 @@ const _gold = [0xF8DE9A, 0xE9B949, 0xFFF3D1, 0xC8923A];
 const _party = [0xF2C75C, 0xE5588F, 0x5FB8F0, 0x6FD6A0, 0xB58BF5, 0xFF8A5C];
 
 /// Names match `EFFECTS` on the server. An unknown name sparkles.
-const fxNames = [
+final fxNames = [
   'sparkle', 'hearts', 'petals', 'fireworks', 'confetti', 'stars', 'snow', //
   'gold_rain', 'butterflies', 'bubbles', 'lightning', 'aurora', 'galaxy', //
   'fire', 'feathers', 'lanterns', 'crown', 'meteor', //
+  ...actors.keys,
 ];
 
 /// Draws [name] at [t] seconds in an area [w] × [h]. [power] scales everything's strength, for soft ends.
@@ -267,6 +272,7 @@ void paintFx(
   double power = 1,
 }) {
   final u = math.min(w, h) / 400; // sizes stay in proportion on any screen
+  if (_paintActor(c, name, w, h, t, power, u)) return;
   switch (name) {
     case 'hearts':
       _rising(c, w, h, t, power, 26, (i, x, y, a) {

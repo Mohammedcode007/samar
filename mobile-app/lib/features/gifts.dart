@@ -12,7 +12,9 @@ import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/socket.dart';
 import '../core/theme.dart';
+import '../fx/engine.dart';
 import '../fx/fx.dart';
+import '../fx/sounds.dart';
 import '../shared/widgets.dart';
 
 /// The balance always comes from the server, and again after every change.
@@ -71,6 +73,150 @@ class GiftIcon extends StatelessWidget {
   }
 }
 
+/// A gift with its own moving picture (a WebP, GIF or Lottie uploaded in the dashboard), not only an emoji.
+bool hasArt(Json gift) =>
+    (gift['animationUrl'] as String? ?? '').isNotEmpty ||
+    (gift['imageUrl'] as String? ?? '').isNotEmpty;
+
+/// The gift's own moving picture, filling its box; its emoji if the picture cannot load.
+Widget giftArt(Json gift) {
+  final animation = gift['animationUrl'] as String? ?? '';
+  final image = gift['imageUrl'] as String? ?? '';
+  final emoji = FittedBox(
+    child: Text(
+      gift['icon'] as String? ?? '🎁',
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(fontSize: 80, height: 1.2),
+    ),
+  );
+  if (animation.isNotEmpty) {
+    return Lottie.network(
+      animation,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => emoji,
+    );
+  }
+  if (image.isEmpty) return emoji;
+  return Image.network(
+    image,
+    fit: BoxFit.contain,
+    gaplessPlayback: true,
+    filterQuality: FilterQuality.medium,
+    errorBuilder: (_, __, ___) => emoji,
+  );
+}
+
+/// Starts loading the moving pictures of the gifts, so they are ready when one is sent.
+void warmGiftArt(BuildContext context, List<Json> gifts) {
+  for (final g in gifts) {
+    final image = g['imageUrl'] as String? ?? '';
+    if (image.isNotEmpty) precacheImage(NetworkImage(image), context).ignore();
+  }
+}
+
+/// Plays a gift over the whole screen, as the room would show it, for trying it before buying.
+void tryGift(BuildContext context, Json gift) {
+  final effect = gift['effect'] as String? ?? 'sparkle';
+  if (context.still) return;
+  if (!(actors.containsKey(effect) && hasArt(gift))) {
+    playFx(context, effect, seconds: actorSeconds(effect) ?? 3.5);
+    return;
+  }
+  final overlay = Overlay.of(context, rootOverlay: true);
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => Positioned.fill(
+      child: GiftStage(
+        effect,
+        art: giftArt(gift),
+        seconds: actorSeconds(effect)!,
+        facesRight: gift['faces'] == 'right',
+        onDone: () => entry.remove(),
+      ),
+    ),
+  );
+  overlay.insert(entry);
+}
+
+/// A gift in the list that moves with its price: an animal runs or hops on the spot, a car shakes,
+/// a bird floats; a precious gift glows and has sparks going around it. 🔊 marks a gift with a sound.
+class MovingGift extends StatelessWidget {
+  const MovingGift(
+    this.gift, {
+    super.key,
+    required this.clock,
+    this.phase = 0,
+    this.size = 44,
+  });
+  final Json gift;
+
+  /// Goes from 0 to 1 in a minute, again and again.
+  final Animation<double> clock;
+  final double phase;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final price = gift['price'] as int? ?? 0;
+    final effect = gift['effect'] as String?;
+    final rgb = rarityColor(gift['rarity'] as String?).toARGB32() & 0xFFFFFF;
+    final art = hasArt(gift);
+    final icon = GiftIcon(gift, size: size, animate: art);
+    final still = context.still;
+    return SizedBox.square(
+      dimension: size + 14,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (giftTier(price) >= 2)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: FxClockPainter(
+                  still ? AlwaysStoppedAnimation(.04) : clock,
+                  60,
+                  (c, box, t) =>
+                      paintGiftAura(c, box.width, box.height, price, rgb, t),
+                  offset: phase,
+                ),
+              ),
+            ),
+          if (still)
+            icon
+          else
+            AnimatedBuilder(
+              animation: clock,
+              child: icon,
+              builder: (_, child) {
+                final m = giftMotion(effect, price, clock.value * 60 + phase);
+                // A real animation moves its own legs: here it only sways a little.
+                final k = art ? .3 : 1.0;
+                return Transform.translate(
+                  offset: Offset(m.dx * k, m.dy * k),
+                  child: Transform.rotate(
+                    angle: m.angle * k,
+                    child: Transform.scale(scale: m.scale, child: child),
+                  ),
+                );
+              },
+            ),
+          if (giftSound(effect, gift['sound'] as String?).isNotEmpty ||
+              (gift['soundUrl'] as String? ?? '').isNotEmpty)
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: Icon(
+                Icons.volume_up_rounded,
+                size: 13,
+                color: context.colors.accent,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 Future<void> showGifts(
   BuildContext context, {
   required String toId,
@@ -91,7 +237,30 @@ class _GiftSheet extends ConsumerStatefulWidget {
   ConsumerState<_GiftSheet> createState() => _GiftSheetState();
 }
 
-class _GiftSheetState extends ConsumerState<_GiftSheet> {
+class _GiftSheetState extends ConsumerState<_GiftSheet>
+    with SingleTickerProviderStateMixin {
+  /// One clock for every moving gift in the list.
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 60),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.still) {
+      _clock.stop();
+    } else if (!_clock.isAnimating) {
+      _clock.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
   Json? _gift;
   int _quantity = 1;
   String? _kind;
@@ -147,9 +316,25 @@ class _GiftSheetState extends ConsumerState<_GiftSheet> {
                 s('giftFor', {'name': widget.toName}),
                 style: context.text.titleLarge,
               ),
-              trailing: InkWell(
-                onTap: () => context.push('/wallet'),
-                child: CoinText(balance),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: s('giftSounds'),
+                    icon: Icon(
+                      ref.watch(giftSoundsProvider)
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                    ),
+                    onPressed: () => ref
+                        .read(giftSoundsProvider.notifier)
+                        .set(!ref.read(giftSoundsProvider)),
+                  ),
+                  InkWell(
+                    onTap: () => context.push('/wallet'),
+                    child: CoinText(balance),
+                  ),
+                ],
               ),
             ),
             SizedBox(
@@ -162,6 +347,7 @@ class _GiftSheetState extends ConsumerState<_GiftSheet> {
                     null,
                     'basic',
                     'premium',
+                    'animals',
                     'animated',
                     'vip',
                   ])
@@ -186,43 +372,46 @@ class _GiftSheetState extends ConsumerState<_GiftSheet> {
                   childAspectRatio: .78,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
-                    for (final g in all)
-                      if ((g['places'] as List).contains(widget.place) &&
-                          (_kind == null || g['category'] == _kind))
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => _choose(gift: g),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
+                    for (final (i, g) in [
+                      for (final g in all)
+                        if ((g['places'] as List).contains(widget.place) &&
+                            (_kind == null || g['category'] == _kind))
+                          g,
+                    ].indexed)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => _choose(gift: g),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: _gift?['id'] == g['id']
+                                ? context.colors.raised
+                                : null,
+                            border: Border.all(
                               color: _gift?['id'] == g['id']
-                                  ? context.colors.raised
-                                  : null,
-                              border: Border.all(
-                                color: _gift?['id'] == g['id']
-                                    ? rarityColor(g['rarity'] as String?)
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                GiftIcon(g),
-                                Text(
-                                  localName(g, s.arabic),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.labelSmall,
-                                ),
-                                CoinText(
-                                  g['price'] as int,
-                                  style: context.text.labelSmall,
-                                ),
-                              ],
+                                  ? rarityColor(g['rarity'] as String?)
+                                  : Colors.transparent,
+                              width: 2,
                             ),
                           ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              MovingGift(g, clock: _clock, phase: i * .37),
+                              Text(
+                                localName(g, s.arabic),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.labelSmall,
+                              ),
+                              CoinText(
+                                g['price'] as int,
+                                style: context.text.labelSmall,
+                              ),
+                            ],
+                          ),
                         ),
+                      ),
                   ],
                 ),
               ),
@@ -263,11 +452,20 @@ class _GiftSheetState extends ConsumerState<_GiftSheet> {
                 children: [
                   if (_gift != null) ...[
                     OutlinedButton(
-                      onPressed: () => playFx(
-                        context,
-                        _gift!['effect'] as String? ?? 'sparkle',
-                        seconds: 3.5,
-                      ),
+                      onPressed: () {
+                        final effect = _gift!['effect'] as String? ?? 'sparkle';
+                        tryGift(context, _gift!);
+                        final sound = giftSound(
+                          effect,
+                          _gift!['sound'] as String?,
+                        );
+                        if (ref.read(giftSoundsProvider)) {
+                          GiftAudio.forGift(
+                            sound,
+                            _gift!['soundUrl'] as String?,
+                          );
+                        }
+                      },
                       child: Text(s('tryIt')),
                     ),
                     const SizedBox(width: 10),
@@ -296,61 +494,108 @@ class _GiftSheetState extends ConsumerState<_GiftSheet> {
 }
 
 /// A gift for everyone in the room to see: who sent it, to whom, and its own animation.
-/// A small one passes at the side; a precious one takes the whole room. It never blocks touches.
-class GiftEffect extends StatelessWidget {
+/// A small one passes at the side; a precious one takes the whole room. An animal or a vehicle always
+/// crosses the whole room, and makes its sound if this phone has gift sounds on. It never blocks touches.
+class GiftEffect extends ConsumerStatefulWidget {
   const GiftEffect(this.event, {super.key});
   final Json event;
 
   static bool isGrand(Json gift) =>
       (gift['price'] as int? ?? 0) * (gift['quantity'] as int? ?? 1) >= 200;
 
+  /// How long the gift stays on the screen.
+  static double seconds(Json gift) =>
+      actorSeconds(gift['effect'] as String? ?? '') ?? 4.2;
+
+  @override
+  ConsumerState<GiftEffect> createState() => _GiftEffectState();
+}
+
+class _GiftEffectState extends ConsumerState<GiftEffect> {
+  Json get _gift => asJson(widget.event['gift']);
+
+  @override
+  void initState() {
+    super.initState();
+    final sound = giftSound(
+      _gift['effect'] as String?,
+      _gift['sound'] as String?,
+    );
+    if (ref.read(giftSoundsProvider)) {
+      GiftAudio.forGift(sound, _gift['soundUrl'] as String?);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final gift = asJson(event['gift']);
+    final gift = _gift;
+    final event = widget.event;
     final quantity = gift['quantity'] as int? ?? 1;
     final color = rarityColor(gift['rarity'] as String?);
+    final grand = GiftEffect.isGrand(gift);
+    final effect = gift['effect'] as String? ?? 'sparkle';
     final words = context.s('giftFromTo', {
       'from': event['fromName'] as String,
       'to': gift['toName'] as String,
     });
-    final count = quantity > 1
-        ? _Count(quantity, size: isGrand(gift) ? 40 : 24)
-        : null;
-    if (!isGrand(gift)) {
+    final count = quantity > 1 ? _Count(quantity, size: grand ? 40 : 24) : null;
+    final line = Container(
+      margin: const EdgeInsetsDirectional.only(start: 10, end: 60),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 12, 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [const Color(0xF0141A2B), color.withAlpha(220)],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: color),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              words,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GiftIcon(gift, size: 38, animate: true),
+          if (count != null) count,
+        ],
+      ),
+    );
+    if (actors.containsKey(effect)) {
+      // The animal or the vehicle is the show: the words wait at the top, out of its way.
+      final seconds = GiftEffect.seconds(gift);
+      return IgnorePointer(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (grand) _Dim(seconds: seconds),
+            if (hasArt(gift))
+              GiftStage(
+                effect,
+                art: giftArt(gift),
+                seconds: seconds,
+                facesRight: gift['faces'] == 'right',
+              )
+            else
+              FxOnce(effect, seconds: seconds),
+            Align(
+              alignment: const AlignmentDirectional(-1, -.62),
+              child: _SlideIn(child: line),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!grand) {
       return IgnorePointer(
         child: Align(
           alignment: const AlignmentDirectional(-1, .35),
-          child: _SlideIn(
-            child: Container(
-              margin: const EdgeInsetsDirectional.only(start: 10, end: 60),
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 12, 6),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [const Color(0xF0141A2B), color.withAlpha(220)],
-                ),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: color),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      words,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelLarge?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GiftIcon(gift, size: 38, animate: true),
-                  if (count != null) count,
-                ],
-              ),
-            ),
-          ),
+          child: _SlideIn(child: line),
         ),
       );
     }
@@ -359,7 +604,7 @@ class GiftEffect extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const _Dim(),
-          FxOnce(gift['effect'] as String? ?? 'sparkle', seconds: 4.2),
+          FxOnce(effect, seconds: 4.2),
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -404,11 +649,12 @@ class GiftEffect extends StatelessWidget {
 
 /// Quiets the room for a moment, so a grand gift can be seen on any theme.
 class _Dim extends StatelessWidget {
-  const _Dim();
+  const _Dim({this.seconds = 4.2});
+  final double seconds;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
-    duration: const Duration(milliseconds: 4200),
+    duration: Duration(milliseconds: (seconds * 1000).round()),
     builder: (_, v, __) => ColoredBox(
       color: Colors.black.withAlpha(
         (150 * (v < .1 ? v * 10 : (v > .85 ? (1 - v) / .15 : 1))).round(),

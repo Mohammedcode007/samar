@@ -9,6 +9,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/socket.dart';
 import '../core/store.dart';
+import '../fx/engine.dart';
 import 'unseen.dart';
 
 typedef SpaceKey = ({String kind, String id});
@@ -247,7 +248,17 @@ class SpaceController
     final next = _gifts.isEmpty ? null : _gifts.removeAt(0);
     _set((s) => s.copyWith(gift: () => next));
     if (next != null) {
-      _later('gift', const Duration(milliseconds: 4200), _nextGift);
+      _later(
+        'gift',
+        Duration(
+          milliseconds:
+              ((actorSeconds(asJson(next['gift'])['effect'] as String? ?? '') ??
+                          4.2) *
+                      1000)
+                  .round(),
+        ),
+        _nextGift,
+      );
     }
   }
 

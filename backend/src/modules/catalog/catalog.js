@@ -31,7 +31,14 @@ export const SLOTS = {
   entry_message: null, gif_avatar: null, badge: null, sticker_pack: null, reaction_pack: null, publisher: null,
 };
 /** Animations the app draws itself. A profile effect, an entrance or a gift names one of them. */
-export const EFFECTS = ['sparkle', 'hearts', 'petals', 'fireworks', 'confetti', 'stars', 'snow', 'gold_rain', 'butterflies', 'bubbles', 'lightning', 'aurora', 'galaxy', 'fire', 'feathers', 'lanterns', 'crown', 'meteor'];
+export const EFFECTS = ['sparkle', 'hearts', 'petals', 'fireworks', 'confetti', 'stars', 'snow', 'gold_rain', 'butterflies', 'bubbles', 'lightning', 'aurora', 'galaxy', 'fire', 'feathers', 'lanterns', 'crown', 'meteor',
+  // Animals and vehicles that cross the whole room (mobile-app/lib/fx/actors.dart).
+  'duck', 'bunny', 'kitty', 'puppy', 'panda', 'koala', 'penguin', 'unicorn', 'monkey', 'frog', 'sheep', 'chicken', 'camel', 'owl',
+  'lion_roar', 'tiger', 'cheetah', 'wolf', 'bear', 'shark', 'crocodile', 'eagle', 'dragon', 'trex', 'elephant', 'horse_run', 'dolphin',
+  'parrot', 'flamingo', 'dove', 'swan', 'giraffe', 'zebra', 'deer', 'kangaroo', 'squirrel', 'fox', 'turtle', 'whale',
+  'race_car', 'sports_car', 'moto', 'fire_truck', 'bicycle', 'train', 'plane', 'helicopter', 'rocket'];
+/** Sounds the app carries (mobile-app/assets/sounds). Empty: the animal's own sound, or none. */
+export const SOUNDS = ['', 'none', 'quack', 'boing', 'meow', 'bark', 'giggle', 'squeak', 'chime', 'laugh', 'ribbit', 'baa', 'cluck', 'gallop', 'hoot', 'roar', 'growl', 'whoosh', 'howl', 'splash', 'snap', 'screech', 'trumpet', 'engine', 'horn', 'siren', 'bell', 'choo', 'jet', 'heli', 'rocket'];
 /** Badges the app draws as moving jewels. An empty emblem shows the icon or the picture. */
 export const EMBLEMS = ['', 'shield', 'crown', 'star', 'gem', 'wings', 'flame', 'heart', 'moon', 'bolt', 'rose', 'laurel', 'eye', 'sun', 'sword', 'planet', 'lion'];
 /** Kinds a person may set for one conversation only. */
@@ -78,7 +85,7 @@ export const RESOURCES = {
     },
   },
   'coin-packages': { model: 'CoinPackage', collection: 'coin_packages', label: 'باقات الكوينز', schema: z.object({ ...name, coins: coins.min(1), bonus: coins.default(0), priceMinor: z.number().int().min(0).describe('السعر بأصغر وحدة: 50 جنيهًا = 5000'), currency: z.string().regex(/^[A-Z]{3}$/).default('EGP'), discountPercent: z.number().int().min(0).max(99).default(0), tag: text(30), ...sku, ...window, ...order }) },
-  gifts: { model: 'Gift', collection: 'gifts', label: 'الهدايا', schema: z.object({ ...name, icon: text(16), imageUrl: url, animationUrl: url, price: coins.min(1), rarity, effect: z.enum(EFFECTS).default('sparkle').describe('الحركة التي تظهر في الغرفة عند إرسال الهدية'), category: z.enum(['basic', 'premium', 'animated', 'seasonal', 'vip', 'limited']).default('basic'), places: z.array(z.enum(['chat', 'room', 'profile'])).min(1).default(['chat', 'room', 'profile']), limitPerDay: z.number().int().min(0).default(0), ...window, ...order }) },
+  gifts: { model: 'Gift', collection: 'gifts', label: 'الهدايا', schema: z.object({ ...name, icon: text(16), imageUrl: url.describe('صورة متحركة حقيقية للحيوان: WebP أو GIF بخلفية شفافة. لو موجودة تظهر بدل الإيموجي'), animationUrl: url.describe('أو أنيميشن Lottie بصيغة JSON'), price: coins.min(1), rarity, effect: z.enum(EFFECTS).default('sparkle').describe('الحركة التي تظهر في الغرفة عند إرسال الهدية'), soundUrl: url.describe('صوت خاص بالهدية (mp3 أو m4a)؛ لو موجود يشتغل بدل الصوت الجاهز'), sound: z.enum(SOUNDS).default('').describe('صوت الهدية؛ فارغ = صوت الحيوان نفسه، none = بلا صوت'), faces: z.enum(['left', 'right']).default('left').describe('الحيوان في الصورة المتحركة باصص لأي ناحية؟ كل الحيوانات بتعدّي من اليمين لليسار'), category: z.enum(['basic', 'premium', 'animated', 'animals', 'seasonal', 'vip', 'limited']).default('basic'), places: z.array(z.enum(['chat', 'room', 'profile'])).min(1).default(['chat', 'room', 'profile']), limitPerDay: z.number().int().min(0).default(0), ...window, ...order }) },
   'boost-packages': { model: 'BoostPackage', collection: 'boost_packages', label: 'باقات تعزيز الغرف', schema: z.object({ ...name, hours: z.number().int().min(1).max(8760), price: coins.min(1), ...order }) },
   plans: {
     model: 'SubscriptionPlan', collection: 'subscription_plans', label: 'خطط الاشتراك',

@@ -47,6 +47,10 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
   @override
   void initState() {
     super.initState();
+    // Real gift animations are loaded early, so an animal does not appear late or half drawn.
+    ref.read(giftsProvider.future).then((all) {
+      if (mounted) warmGiftArt(context, all);
+    }, onError: (_) {});
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 600) _space.loadOlder();
       final away = _scroll.offset > 400;

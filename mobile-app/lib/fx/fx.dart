@@ -174,8 +174,10 @@ class _Brush implements FxCanvas {
     int rgb,
     double alpha, {
     bool left = false,
+    double angle = 0,
+    bool mirror = false,
   }) {
-    if (alpha <= 0 || value.isEmpty) return;
+    if (alpha <= 0 || value.isEmpty || size < 1) return;
     if (_lines.length > 300) _lines.clear();
     final line = _lines.putIfAbsent(
       (value, size.round(), rgb, (alpha * 20).round()),
@@ -192,12 +194,22 @@ class _Brush implements FxCanvas {
         maxLines: 1,
         ellipsis: '…',
         textDirection: TextDirection.ltr,
-      )..layout(maxWidth: 110),
+      )..layout(maxWidth: math.max(110, size * 2.2)),
     );
-    line.paint(
-      canvas,
-      Offset(left ? x : x - line.width / 2, y - line.height / 2),
-    );
+    if (angle == 0 && !mirror) {
+      line.paint(
+        canvas,
+        Offset(left ? x : x - line.width / 2, y - line.height / 2),
+      );
+      return;
+    }
+    canvas
+      ..save()
+      ..translate(x, y)
+      ..rotate(angle);
+    if (mirror) canvas.scale(-1, 1);
+    line.paint(canvas, Offset(left ? 0 : -line.width / 2, -line.height / 2));
+    canvas.restore();
   }
 }
 
@@ -373,6 +385,143 @@ class _Once extends CustomPainter {
 
   @override
   bool shouldRepaint(_Once old) => old.effect != effect;
+}
+
+/// A painter on a clock that someone else keeps, so many small pictures can share one ticker.
+class FxClockPainter extends CustomPainter {
+  FxClockPainter(this.clock, this.span, this.painter, {this.offset = 0})
+    : super(repaint: clock);
+  final Animation<double> clock;
+
+  /// Seconds the clock takes from 0 to 1.
+  final double span;
+  final FxPainter painter;
+  final double offset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    painter(_Brush(canvas), size, clock.value * span + offset);
+  }
+
+  @override
+  bool shouldRepaint(FxClockPainter old) => old.painter != painter;
+}
+
+/// An animal or vehicle gift whose picture is a real animation (a moving WebP, GIF or Lottie):
+/// the stage is drawn as usual and [art] glides along the same path, its own legs and wings moving.
+/// [facesRight] turns a picture that looks to the right, since everything crosses from right to left.
+class GiftStage extends StatefulWidget {
+  const GiftStage(
+    this.effect, {
+    super.key,
+    required this.art,
+    this.seconds = 5,
+    this.facesRight = false,
+    this.onDone,
+  });
+  final String effect;
+  final Widget art;
+  final double seconds;
+  final bool facesRight;
+  final VoidCallback? onDone;
+  @override
+  State<GiftStage> createState() => _GiftStageState();
+}
+
+class _GiftStageState extends State<GiftStage>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.seconds * 1000).round()),
+  );
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _run.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _done = true);
+      widget.onDone?.call();
+    });
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth, h = box.maxHeight;
+          return AnimatedBuilder(
+            animation: _run,
+            builder: (context, _) {
+              final t = _run.value * widget.seconds;
+              final power = math
+                  .min(1.0, math.min(t / .35, (widget.seconds - t) / .9))
+                  .clamp(0.0, 1.0);
+              return Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _StagePainter(widget.effect, t, power),
+                    ),
+                  ),
+                  for (final pose in actorPoses(widget.effect, w, h, t))
+                    Positioned(
+                      // An emoji's font size is about two thirds of the picture it draws.
+                      left: pose.x - pose.size * .75,
+                      top: pose.y - pose.size * .75,
+                      width: pose.size * 1.5,
+                      height: pose.size * 1.5,
+                      child: Opacity(
+                        opacity: (pose.alpha * power).clamp(0.0, 1.0),
+                        child: Transform.rotate(
+                          angle: pose.angle,
+                          child: Transform.flip(
+                            flipX: widget.facesRight,
+                            child: widget.art,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StagePainter extends CustomPainter {
+  _StagePainter(this.effect, this.t, this.power);
+  final String effect;
+  final double t, power;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    paintStage(
+      _Brush(canvas),
+      effect,
+      size.width,
+      size.height,
+      t,
+      power: power,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StagePainter old) => old.t != t || old.power != power;
 }
 
 /// Plays an effect over everything, for trying it before buying.

@@ -88,9 +88,12 @@ logging:
   level: info
 LKC
   chmod 644 livekit.yaml
+  # Bigger UDP buffers, as LiveKit asks for a busy server; kept after a restart.
+  printf 'net.core.rmem_max=5000000\nnet.core.wmem_max=5000000\n' > /etc/sysctl.d/90-samar-livekit.conf
+  sysctl -q -p /etc/sysctl.d/90-samar-livekit.conf || true
   FILES="$FILES -f $ROOT/deploy/livekit.yml"
   if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-    ufw allow 7881/tcp >/dev/null; ufw allow 7882/udp >/dev/null; ufw allow 3478/udp >/dev/null
+    ufw allow 7881/tcp >/dev/null; ufw allow 7882/udp >/dev/null; ufw allow 3478/udp >/dev/null; ufw allow 30000:40000/udp >/dev/null
   fi
 fi
 chown 1000:1000 $ENV; chmod 600 $ENV $SITE # 1000 is the user inside the container
@@ -147,7 +150,7 @@ for _ in $(seq 24); do
     echo; echo; echo "It works."; echo "  Backend:    https://$API"; echo "  Dashboard:  https://$ADMIN"
     if [ -n "$SELF" ]; then
       if curl -fsS --max-time 5 "https://$LK" >/dev/null 2>&1; then echo "  Voice:      wss://$LK"; else echo "  Voice:      wss://$LK is not answering yet: see  sudo samar logs --tail 30 livekit"; fi
-      echo "  Open in the Hostinger firewall: TCP 7881, UDP 7882, UDP 3478"
+      echo "  Open in the Hostinger firewall: TCP 7881, UDP 7882, UDP 3478, UDP 30000-40000"
     fi
     exit 0
   fi

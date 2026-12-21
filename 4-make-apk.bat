@@ -1,6 +1,9 @@
 @echo off
 rem Builds the app as one file and puts it behind the invitation links: http://YOUR-SERVER/i/CODE
 cd /d "%~dp0mobile-app"
+rem The dart that comes with Flutter: another Dart installed on the computer may be too old for these packages.
+for /f "delims=" %%i in ('where flutter.bat 2^>nul') do if not defined FLUTTER_DART set "FLUTTER_DART=%%~dpidart.bat"
+if not defined FLUTTER_DART set FLUTTER_DART=dart
 where flutter >nul 2>nul || (echo Flutter is missing. Install it from https://docs.flutter.dev/get-started then run this file again. & pause & exit /b 1)
 if not exist android call flutter create --org com.samar --project-name samar --platforms android,ios .
 if not exist env.json copy env.example.json env.json
@@ -11,8 +14,8 @@ set API=
 set /p API=Address: 
 if "%API%"=="" (echo Nothing was written. & pause & exit /b 1)
 call flutter pub get || (pause & exit /b 1)
-call dart run tool/setup_platforms.dart || (pause & exit /b 1)
-call dart run flutter_launcher_icons || (pause & exit /b 1)
+call "%FLUTTER_DART%" run tool/setup_platforms.dart || (pause & exit /b 1)
+call "%FLUTTER_DART%" run flutter_launcher_icons || (pause & exit /b 1)
 rem A computer with little memory: Gradle gets 2 GB and works on one thing at a time.
 powershell -NoProfile -Command "$f='android\gradle.properties'; $l=@(Get-Content $f | Where-Object { $_ -notmatch '^(org\.gradle\.jvmargs|org\.gradle\.workers\.max|kotlin\.daemon\.jvmargs)=' }); $l + 'org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m' + 'org.gradle.workers.max=1' + 'kotlin.daemon.jvmargs=-Xmx768m' | Set-Content $f -Encoding ascii"
 rem Android refuses plain http in release builds, so a test address gets a debug build.

@@ -95,7 +95,8 @@ export async function confirmUpload(userId, mediaId) {
     throw new AppError('FILE_TOO_LARGE');
   }
   const url = {
-    image: () => provider.url(media.publicId, { transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }] }),
+    // A moving picture is kept exactly as uploaded: a resized or re-encoded copy can lose its motion or its transparency.
+    image: () => ['gif', 'webp'].includes(info.format) ? info.secure_url : provider.url(media.publicId, { transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }] }),
     video: () => provider.url(media.publicId, { resource_type: 'video', format: 'mp4', transformation: [{ height: 720, crop: 'limit', quality: 'auto' }] }),
     audio: () => info.secure_url,
     document: () => info.secure_url,
