@@ -14,7 +14,7 @@ export const settingsSchema = z.object({
   registration: z.object({
     enabled: z.boolean().default(true),
     maxPerIpPerHour: z.number().int().min(1).max(10000).default(10),
-    allowDuplicateNames: z.boolean().default(true),
+    uniqueNames: z.boolean().default(true).describe('one owner for every name: no username or display name may look like another person\'s'),
     nameMin: z.number().int().min(1).max(10).default(2),
     nameMax: z.number().int().min(10).max(60).default(30),
     bannedWords: words.default(['fuck', 'fucker', 'bitch', 'whore', 'nigger', 'شرموط', 'شرموطه', 'متناك', 'متناكه', 'خول', 'كس امك', 'كسمك', 'عرص', 'قحبه']),

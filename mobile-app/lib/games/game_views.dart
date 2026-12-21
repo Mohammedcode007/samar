@@ -182,6 +182,7 @@ class GameView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (game.game) {
     'ludo' => LudoView(game, myId, play, room),
+    'snakes' => SnakesView(game, myId, play, room),
     'domino' => DominoView(game, myId, play, room),
     'connect4' => ConnectView(game, myId, play, room),
     'quiz' => QuizView(game, myId, play),
@@ -370,6 +371,154 @@ class _LudoViewState extends State<LudoView> {
                       ? s('rollDice')
                       : _mine && game.phase == 'move'
                       ? s('pickPiece')
+                      : s('turnOf', {
+                          'name': game.name(_players[_turn]['user'] as String),
+                        }),
+                  maxLines: 2,
+                  style: context.text.labelLarge,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+// ---------- Snakes and ladders ----------
+class SnakesView extends StatefulWidget {
+  const SnakesView(this.game, this.myId, this.play, this.room, {super.key});
+  final Game game;
+  final String myId;
+  final Play play;
+  final double room;
+  @override
+  State<SnakesView> createState() => _SnakesViewState();
+}
+
+class _SnakesViewState extends State<SnakesView> {
+  int _dice = 0;
+  Game get game => widget.game;
+  List<Json> get _players => mapList(game.view['players'], (p) => p);
+  int get _turn => game.view['turn'] as int;
+  bool get _mine =>
+      game.live &&
+      game.phase == 'roll' &&
+      _players[_turn]['user'] == widget.myId;
+
+  @override
+  void didUpdateWidget(SnakesView old) {
+    super.didUpdateWidget(old);
+    if (old.game.move == game.move || game.last?['kind'] != 'move') return;
+    _dice++;
+    HapticFeedback.selectionClick();
+    final via = game.last?['via'];
+    if (via != null) {
+      Future.delayed(
+        const Duration(milliseconds: 1500),
+        via == 'snake'
+            ? HapticFeedback.heavyImpact
+            : HapticFeedback.mediumImpact,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final last = game.last;
+    final moved = last?['kind'] == 'move' ? last : null;
+    final size = math.min(
+      MediaQuery.sizeOf(context).width - 20,
+      math.max(200.0, widget.room - 122),
+    );
+    final color = Color(
+      0xFF000000 | snakeSeatColors[_turn % snakeSeatColors.length],
+    );
+    final via = moved?['via'] as String?;
+    return Column(
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final (i, p) in _players.indexed)
+              SeatChip(
+                name: game.name(p['user'] as String),
+                user: game.people[p['user']],
+                color: Color(
+                  0xFF000000 | snakeSeatColors[i % snakeSeatColors.length],
+                ),
+                active: game.live && i == _turn,
+                out: p['out'] as bool,
+                note: context.number(p['at'] as int),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        MoveBoard(
+          move: game.move,
+          size: Size.square(size),
+          paint: (c, box, t, dt) => paintSnakes(
+            c,
+            box.width,
+            [for (final p in _players) p['at'] as int],
+            [for (final p in _players) p['out'] as bool],
+            t,
+            dt,
+            turn: game.live ? _turn : -1,
+            move: moved == null
+                ? null
+                : (
+                    seat: moved['seat'] as int,
+                    from: moved['from'] as int,
+                    to: moved['to'] as int,
+                    end: moved['end'] as int,
+                    dice: moved['dice'] as int,
+                  ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (game.live)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TurnClock(game, total: 15, size: 38),
+              const SizedBox(width: 10),
+              Semantics(
+                button: true,
+                label: s('rollDice'),
+                child: GestureDetector(
+                  onTap: _mine ? () => widget.play({'type': 'roll'}) : null,
+                  child: MoveBoard(
+                    move: _dice,
+                    size: const Size.square(66),
+                    paint: (c, box, t, dt) => paintDice(
+                      c,
+                      box.width / 2,
+                      box.height / 2 + 4,
+                      38,
+                      moved == null || _mine ? null : moved['dice'] as int,
+                      t,
+                      dt,
+                      color: color.toARGB32() & 0xFFFFFF,
+                      ready: _mine,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  _mine
+                      ? s('rollDice')
+                      : via != null && moved?['seat'] == _turn
+                      ? s(via == 'ladder' ? 'snakes.up' : 'snakes.down', {
+                          'name': game.name(
+                            _players[moved!['seat'] as int]['user'] as String,
+                          ),
+                        })
                       : s('turnOf', {
                           'name': game.name(_players[_turn]['user'] as String),
                         }),

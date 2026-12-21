@@ -75,6 +75,7 @@ class MeScreen extends ConsumerWidget {
               verified: me.verified,
               bio: me.bio,
               place: placeText(context, me.city, me.country),
+              country: me.country,
               stats: stats,
               look: ref.watch(meLookProvider),
               onStat: (k) => context.push('/users/${me.id}/$k'),
@@ -433,22 +434,33 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 class PrivacyScreen extends ConsumerWidget {
   const PrivacyScreen({super.key});
 
-  /// Only rules that already have an effect. Others appear with their feature.
-  static const _fields = [
-    'profile',
-    'messages',
-    'online',
-    'lastSeen',
-    'friendList',
-    'stories',
-    'gifts',
-    'spending',
-    'tweetComments',
-  ];
+  /// Only rules that already have an effect, grouped as a person thinks of them.
+  static const _groups = {
+    'privacy.who': [
+      'profile',
+      'messages',
+      'friendList',
+      'stories',
+      'tweetComments',
+    ],
+    'privacy.seen': ['online', 'lastSeen'],
+    'privacy.more': ['gifts', 'spending'],
+  };
   static const _labels = {
     'everyone': 'everyone',
     'friends': 'friendsOnly',
     'nobody': 'nobody',
+  };
+  static const _icons = {
+    'profile': Icons.badge_outlined,
+    'messages': Icons.chat_bubble_outline,
+    'friendList': Icons.people_outline,
+    'stories': Icons.auto_awesome_outlined,
+    'tweetComments': Icons.mode_comment_outlined,
+    'online': Icons.circle_outlined,
+    'lastSeen': Icons.schedule,
+    'gifts': Icons.card_giftcard,
+    'spending': Icons.leaderboard_outlined,
   };
 
   @override
@@ -458,43 +470,80 @@ class PrivacyScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final api = ref.read(apiProvider);
     final session = ref.read(sessionProvider.notifier);
+    Future<void> flag(String key, bool v) => attempt(
+      context,
+      () async => session.update(await api.patch('/users/me', {key: v})),
+    );
+    Widget title(String key) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 6),
+      child: Text(
+        s(key),
+        style: context.text.labelLarge?.copyWith(
+          color: context.colors.accentText,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    Widget toggle(String key, String help, IconData icon, bool value) =>
+        SwitchListTile(
+          secondary: Icon(icon),
+          title: Text(s(key)),
+          subtitle: Text(s(help)),
+          value: value,
+          onChanged: (v) => flag(key, v),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(s('privacy'))),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final f in _fields)
-            ListTile(
-              title: Text(s('p.$f')),
-              subtitle: Text(s(_labels[me.privacy[f]] ?? 'everyone')),
-              onTap: () async {
-                final pick = await choose<String>(
-                  context,
-                  [
-                    for (final e in _labels.entries)
-                      (value: e.key, label: s(e.value), icon: null),
-                  ],
-                  title: s('p.$f'),
-                  selected: me.privacy[f],
-                );
-                if (pick == null || !context.mounted) return;
-                await attempt(
-                  context,
-                  () async => session.update(
-                    await api.patch('/users/me/privacy', {f: pick}),
-                  ),
-                );
-              },
-            ),
-          SwitchListTile(
-            title: Text(s('readReceipts')),
-            value: me.readReceipts,
-            onChanged: (v) => attempt(
-              context,
-              () async => session.update(
-                await api.patch('/users/me', {'readReceipts': v}),
-              ),
-            ),
+          title('privacy.chats'),
+          toggle(
+            'readReceipts',
+            'readReceipts.help',
+            Icons.done_all,
+            me.readReceipts,
           ),
+          toggle(
+            'showTyping',
+            'showTyping.help',
+            Icons.keyboard_outlined,
+            me.showTyping,
+          ),
+          toggle(
+            'roomPresence',
+            'roomPresence.help',
+            Icons.meeting_room_outlined,
+            me.roomPresence,
+          ),
+          for (final g in _groups.entries) ...[
+            title(g.key),
+            for (final f in g.value)
+              ListTile(
+                leading: Icon(_icons[f]),
+                title: Text(s('p.$f')),
+                subtitle: Text(s(_labels[me.privacy[f]] ?? 'everyone')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final pick = await choose<String>(
+                    context,
+                    [
+                      for (final e in _labels.entries)
+                        (value: e.key, label: s(e.value), icon: null),
+                    ],
+                    title: s('p.$f'),
+                    selected: me.privacy[f],
+                  );
+                  if (pick == null || !context.mounted) return;
+                  await attempt(
+                    context,
+                    () async => session.update(
+                      await api.patch('/users/me/privacy', {f: pick}),
+                    ),
+                  );
+                },
+              ),
+          ],
         ],
       ),
     );

@@ -308,6 +308,12 @@ class PeopleListScreen extends ConsumerWidget {
   }
 }
 
+/// The flag of a country from its two letters: the two regional letters together are drawn as the flag.
+String flagOf(String? country) {
+  if (country == null || !RegExp(r'^[A-Z]{2}$').hasMatch(country)) return '';
+  return String.fromCharCodes(country.codeUnits.map((u) => 0x1F1E6 + u - 65));
+}
+
 /// Cover, portrait, name and numbers; shared by my page and everyone else's.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
@@ -321,6 +327,7 @@ class ProfileHeader extends StatelessWidget {
     this.lit = false,
     this.bio = '',
     this.place,
+    this.country,
     this.stats,
     this.onStat,
     this.look,
@@ -329,7 +336,7 @@ class ProfileHeader extends StatelessWidget {
   final Look? look;
 
   final String name, username, publicId, bio;
-  final String? avatarUrl, coverUrl, place;
+  final String? avatarUrl, coverUrl, place, country;
   final bool verified, lit;
   final Json? stats;
   final void Function(String)? onStat;
@@ -337,126 +344,303 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final flag = flagOf(country);
+    final level = look?.level;
+    const coverHeight = 196.0, portrait = 112.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 168,
+          height: coverHeight + portrait / 2,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Positioned.fill(
-                bottom: 34,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: coverUrl != null
-                        ? Image.network(
-                            coverUrl!,
-                            fit: BoxFit.cover,
-                            excludeFromSemantics: true,
-                            errorBuilder: (_, __, ___) => const _PlainCover(),
-                          )
-                        : _PlainCover(look?.item('cover')),
-                  ),
+              // The cover fills the width and melts into the page.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: coverHeight,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0, .62, 1],
+                  ).createShader(r),
+                  child: coverUrl != null
+                      ? Image.network(
+                          coverUrl!,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, __, ___) => const _PlainCover(),
+                        )
+                      : _PlainCover(look?.item('cover')),
                 ),
               ),
-              PositionedDirectional(
-                bottom: 0,
-                start: 28,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.canvas, width: 4),
-                    color: c.canvas,
-                  ),
-                  child: Avatar(
-                    name: name,
-                    url: avatarUrl,
-                    size: 92,
-                    lit: lit,
-                    frame: look?.item('frame'),
-                  ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    // A ring of light around the portrait; brighter while the person is online.
+                    Container(
+                      width: portrait + 14,
+                      height: portrait + 14,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: SweepGradient(
+                          colors: [
+                            c.accent,
+                            c.warm,
+                            c.accent.withAlpha(120),
+                            c.accent,
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.accent.withAlpha(lit ? 120 : 50),
+                            blurRadius: lit ? 26 : 14,
+                          ),
+                        ],
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.canvas, width: 4),
+                        color: c.canvas,
+                      ),
+                      child: Avatar(
+                        name: name,
+                        url: avatarUrl,
+                        size: portrait,
+                        lit: lit,
+                        frame: look?.item('frame'),
+                      ),
+                    ),
+                    if (flag.isNotEmpty)
+                      Positioned(
+                        bottom: 2,
+                        right: 2,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: c.canvas,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            flag,
+                            style: const TextStyle(fontSize: 22, height: 1.1),
+                          ),
+                        ),
+                      ),
+                    if (level != null)
+                      Positioned(bottom: -4, left: 6, child: _LevelChip(level)),
+                  ],
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
-          child: NameText(
-            look?.styledName ?? name,
-            look: look,
-            verified: verified,
-            style: context.text.headlineMedium,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: NameText(
+                  look?.styledName ?? name,
+                  look: look,
+                  verified: verified,
+                  style: context.text.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (flag.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(flag, style: const TextStyle(fontSize: 22)),
+              ],
+            ],
           ),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () async {
-              await Clipboard.setData(ClipboardData(text: publicId));
-              if (context.mounted) toast(context, context.s('profileCopied'));
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-              child: Text(
-                '@$username · $publicId',
-                textDirection: TextDirection.ltr,
-                style: context.text.bodySmall,
+        const SizedBox(height: 6),
+        Center(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _Pill(
+                '@$username',
+                Icons.alternate_email,
+                ltr: true,
+                onTap: () => _copy(context, username),
               ),
-            ),
+              _Pill(
+                'ID $publicId',
+                Icons.tag,
+                ltr: true,
+                onTap: () => _copy(context, publicId),
+              ),
+              if (place != null) _Pill(place!, Icons.place_outlined),
+            ],
           ),
         ),
         if (bio.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 4),
-            child: Text(bio, style: context.text.bodyMedium),
-          ),
-        if (place != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Text(place!, style: context.text.bodySmall),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: c.raised,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: c.line),
+              ),
+              child: Text(
+                bio,
+                textAlign: TextAlign.center,
+                style: context.text.bodyMedium?.copyWith(height: 1.5),
+              ),
+            ),
           ),
         if (stats != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              children: [
-                for (final k in ['friends', 'followers', 'following', 'visits'])
-                  if (stats![k] != null)
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: onStat == null || k == 'visits'
-                            ? null
-                            : () => onStat!(k),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Column(
-                            children: [
-                              Text(
-                                context.number(stats![k] as int),
-                                style: context.text.titleLarge,
-                              ),
-                              Text(
-                                context.s(k),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.bodySmall,
-                              ),
-                            ],
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  colors: [
+                    c.raised,
+                    Color.alphaBlend(c.accent.withAlpha(22), c.raised),
+                  ],
+                ),
+                border: Border.all(color: c.line),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    for (final (i, k) in [
+                      'friends',
+                      'followers',
+                      'following',
+                      'visits',
+                    ].where((k) => stats![k] != null).indexed) ...[
+                      if (i > 0)
+                        VerticalDivider(
+                          width: 1,
+                          indent: 10,
+                          endIndent: 10,
+                          color: c.line,
+                        ),
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: onStat == null || k == 'visits'
+                              ? null
+                              : () => onStat!(k),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Column(
+                              children: [
+                                Text(
+                                  context.number(stats![k] as int),
+                                  style: context.text.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  context.s(k),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.bodySmall,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-              ],
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
       ],
     );
   }
+
+  static Future<void> _copy(BuildContext context, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) toast(context, context.s('profileCopied'));
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, this.icon, {this.ltr = false, this.onTap});
+  final String label;
+  final IconData icon;
+  final bool ltr;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.raised,
+      shape: StadiumBorder(side: BorderSide(color: c.line)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: c.dim),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                textDirection: ltr ? TextDirection.ltr : null,
+                style: context.text.labelMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LevelChip extends StatelessWidget {
+  const _LevelChip(this.level);
+  final int level;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      gradient: const LinearGradient(
+        colors: [Color(0xFF8B5CF6), Color(0xFFF59E0B)],
+      ),
+      border: Border.all(color: context.colors.canvas, width: 2),
+    ),
+    child: Text(
+      'Lv $level',
+      textDirection: TextDirection.ltr,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 /// Default cover: one soft tint, so a page without a photo still looks finished.
@@ -615,6 +799,7 @@ class ProfileScreen extends ConsumerWidget {
               look: p.user.look,
               bio: p.bio,
               place: placeText(context, p.city, p.country),
+              country: p.country,
               stats: p.stats,
               onStat: (k) => context.push('/users/$id/$k'),
             ),

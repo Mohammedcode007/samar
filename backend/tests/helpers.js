@@ -55,7 +55,9 @@ export function newDevice() {
 export const PASSWORD = 'samar-test-pass';
 export const account = (extra = {}) => ({ username: `t${crypto.randomBytes(6).toString('hex')}`, password: PASSWORD, device: newDevice().info, ...extra });
 
-export async function newUser(displayName = 'محمد', extra = {}) {
+let people = 0;
+/** Every person has a name of their own, as the app requires; the default adds a number. */
+export async function newUser(displayName = `محمد ${people += 1}`, extra = {}) {
   const device = newDevice();
   const res = await call('post', '/auth/register', { body: account({ displayName, device: device.info, ...extra }) });
   if (res.status !== 201) throw new Error(JSON.stringify(res.body));

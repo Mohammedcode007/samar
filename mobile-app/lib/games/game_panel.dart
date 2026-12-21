@@ -813,6 +813,19 @@ class _GameCard extends StatelessWidget {
                 switch (key) {
                   case 'ludo':
                     paintDice(c, m, m + 2, 30, 1 + t.floor() % 6, t, t % 1);
+                  case 'snakes':
+                    // A small snake that never stops moving.
+                    for (var i = 8; i >= 0; i--) {
+                      final s = i / 8;
+                      c.dot(
+                        m - 22 + s * 44,
+                        m + math.sin(s * 6 + t * 4) * 8,
+                        7 - s * 4,
+                        i.isEven ? 0x2FA36B : 0x7FD8A6,
+                        1,
+                      );
+                    }
+                    c.dot(m - 24, m + math.sin(t * 4) * 8, 2, 0xFFFFFF, 1);
                   case 'domino':
                     paintTile(
                       c,

@@ -12,6 +12,7 @@ import { Device } from '../auth/auth.models.js';
 import { ownsKind } from '../economy/store.js';
 import { Block, Follow, Friendship, allows, blockedIds, relationTo } from '../social/relations.js';
 import { ProfileVisit, User } from './user.model.js';
+import { claimNames, releaseNames } from './nameClaims.js';
 import { Me, NotificationPrefs, Privacy, UserCard, cardsByIds, toMe } from './users.dto.js';
 
 const api = createApi('Users', '/api/v1/users');
@@ -26,7 +27,7 @@ api.route({
   body: z.strictObject({
     displayName: z.string().min(1).max(400), bio: z.string().trim().max(300),
     country: z.string().regex(/^[A-Z]{2}$/).nullable(), city: z.string().trim().max(60).nullable(),
-    gender: z.enum(['male', 'female']).nullable(), lang: z.enum(['ar', 'en']), readReceipts: z.boolean(),
+    gender: z.enum(['male', 'female']).nullable(), lang: z.enum(['ar', 'en']), readReceipts: z.boolean(), showTyping: z.boolean(), roomPresence: z.boolean(),
   }).partial(),
   response: Me,
   handler: async ({ user, body }) => {
@@ -34,11 +35,13 @@ api.route({
     const { registration } = await getSettings();
     if (body.displayName !== undefined) {
       const { name, key } = parseDisplayName(body.displayName, registration);
-      if (!registration.allowDuplicateNames && await User.exists({ nameKey: key, _id: { $ne: user._id }, status: { $ne: 'deleted' } })) throw new AppError('NAME_TAKEN');
+      // Nobody else's username or name, not even written another way. A name kept as it was is not judged again.
+      if (key !== user.nameKey) await claimNames(user._id, [[name, 'NAME_TAKEN']]);
       Object.assign(set, { displayName: name, nameKey: key });
     }
     if (body.bio && containsWord(body.bio, registration.bannedWords)) throw new AppError('NAME_NOT_ALLOWED');
     await User.updateOne({ _id: user._id }, { $set: set });
+    if (set.displayName) await releaseNames(user._id);
     return reload(user._id);
   },
 });
@@ -50,12 +53,15 @@ api.route({
   handler: async ({ user, body }) => {
     const { registration } = await getSettings();
     assertUsername(body.username, registration, user.publicId);
+    await claimNames(user._id, [[body.username, 'USERNAME_TAKEN']]);
     try {
       await User.updateOne({ _id: user._id }, { username: body.username, usernameChangedAt: new Date() });
     } catch (err) {
+      await releaseNames(user._id);
       if (isDuplicate(err)) throw new AppError('USERNAME_TAKEN');
       throw err;
     }
+    await releaseNames(user._id);
     return reload(user._id);
   },
 });
@@ -118,6 +124,7 @@ api.route({
       await ProfileVisit.deleteMany({ $or: [{ owner: user._id }, { visitor: user._id }] }, { session });
       await Device.deleteMany({ user: user._id }, { session });
     });
+    await releaseNames(user._id);
     await releaseMedia([user.avatarMedia, user.coverMedia].filter(Boolean));
     return OK;
   },

@@ -20,7 +20,7 @@ export const Me = z.object({
   avatarUrl: z.string().nullable(), coverUrl: z.string().nullable(), bio: z.string(),
   country: z.string().nullable(), city: z.string().nullable(), gender: z.enum(['male', 'female']).nullable(),
   lang: z.enum(['ar', 'en']), verified: z.boolean(), createdAt: z.string(),
-  privacy: Privacy, readReceipts: z.boolean(), notifications: NotificationPrefs,
+  privacy: Privacy, readReceipts: z.boolean(), showTyping: z.boolean(), roomPresence: z.boolean(), notifications: NotificationPrefs,
   hasPassword: z.boolean(), hasRecoveryCode: z.boolean(), messagingRestrictedUntil: z.string().nullable(), limits: z.array(Limit),
 });
 
@@ -28,7 +28,7 @@ export const toMe = (u) => ({
   id: u._id, publicId: u.publicId, username: u.username, displayName: u.displayName,
   avatarUrl: u.avatarUrl, coverUrl: u.coverUrl, bio: u.bio, country: u.country, city: u.city, gender: u.gender,
   lang: u.lang, verified: u.verified, createdAt: u.createdAt,
-  privacy: { ...PRIVACY_DEFAULTS, ...u.privacy }, readReceipts: u.readReceipts,
+  privacy: { ...PRIVACY_DEFAULTS, ...u.privacy }, readReceipts: u.readReceipts, showTyping: u.showTyping ?? true, roomPresence: u.roomPresence ?? true,
   notifications: {
     disabled: u.notifications?.disabled ?? [], quietStart: u.notifications?.quietStart ?? null,
     quietEnd: u.notifications?.quietEnd ?? null, timeZone: u.notifications?.timeZone ?? 'Africa/Cairo',

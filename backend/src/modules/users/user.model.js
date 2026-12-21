@@ -37,7 +37,9 @@ const userSchema = new Schema({
   verified: { type: Boolean, default: false },
 
   privacy: Object.fromEntries(Object.entries(PRIVACY_DEFAULTS).map(([k, v]) => [k, audience(v)])),
-  readReceipts: { type: Boolean, default: true },
+  readReceipts: { type: Boolean, default: true }, // off: nobody sees that I read, and I do not see that others read
+  showTyping: { type: Boolean, default: true },
+  roomPresence: { type: Boolean, default: true }, // the line "… came in" when I open a room
   notifications: {
     disabled: { type: [{ type: String, enum: NOTIFICATION_KINDS }], default: [] },
     quietStart: { type: Number, default: null }, // minutes from midnight, user's time zone

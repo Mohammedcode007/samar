@@ -85,6 +85,12 @@ String systemText(BuildContext context, Message m) {
       'why': s('why.${asJson(value)['why']}'),
       'time': _span(context, asJson(value)['minutes'] as int),
     }),
+    'here_in' => s('sys.here_in', who),
+    'here_out' => s('sys.here_out', who),
+    'boosted' => s('sys.boosted', {
+      ...who,
+      'n': context.number(asJson(value)['hours'] as int? ?? 0),
+    }),
     'game_open' => s('sys.game_open', {
       ...who,
       'game': s('game.${asJson(value)['game']}'),

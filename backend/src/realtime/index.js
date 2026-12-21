@@ -20,6 +20,7 @@ import { groups } from '../modules/spaces/groups.js';
 import { partnerIn } from '../modules/growth/together.js';
 import { opened } from '../modules/growth/growth.js';
 import { leave, touch } from './presence.js';
+import { arrive, depart, stillHere } from '../modules/spaces/here.js';
 
 const spaces = { room: rooms, group: groups };
 const place = z.object({ kind: z.enum(['room', 'group']), id });
@@ -69,6 +70,7 @@ export const CLIENT_EVENTS = {
       const conv = await chat.getConversation(user._id, p.conversationId);
       const peer = chat.peerOf(conv, user._id);
       await chat.assertCanMessage(user, peer); // a blocked person must not see typing
+      if (user.showTyping === false) return;
       emitToUser(peer, 'typing:update', { ...p, userId: String(user._id) });
     },
   },
@@ -87,8 +89,10 @@ export const CLIENT_EVENTS = {
     limit: [120, 60],
     schema: place,
     run: async ({ user, socket }, p) => {
-      const { member } = await spaces[p.kind].enter(user._id, p.id, { read: true });
+      // Members only, so a guest never receives what is said inside.
+      const { member } = await spaces[p.kind].enter(user._id, p.id);
       await socket.join(spaces[p.kind].channel(p.id));
+      if (p.kind === 'room') await arrive(p.id, user._id, socket.id);
       // Others see the entrance effect the person bought, at most once in ten minutes.
       if (p.kind === 'room' && member && await redis.set(`entrance:${p.id}:${user._id}`, '1', 'EX', 600, 'NX')) {
         const card = (await publicCards([user._id])).get(String(user._id));
@@ -98,12 +102,20 @@ export const CLIENT_EVENTS = {
       }
     },
   },
-  'space:leave': { limit: [120, 60], schema: place, run: ({ socket }, p) => socket.leave(spaces[p.kind].channel(p.id)) },
+  'space:leave': {
+    limit: [120, 60],
+    schema: place,
+    run: async ({ user, socket }, p) => {
+      await socket.leave(spaces[p.kind].channel(p.id));
+      if (p.kind === 'room') await depart(p.id, user._id, socket.id);
+    },
+  },
   'space:typing': {
     limit: [60, 60],
     schema: place,
     run: async ({ user, socket }, p) => {
       await spaces[p.kind].enter(user._id, p.id);
+      if (user.showTyping === false) return;
       socket.to(spaces[p.kind].channel(p.id)).emit('space:typing', { ...p, userId: String(user._id), name: user.displayName });
     },
   },
@@ -174,7 +186,11 @@ export async function attachRealtime(httpServer) {
       expiry.unref();
     };
     setExpiry(expiresAt);
-    const heartbeat = setInterval(() => touch(userId, socket.id).catch(() => {}), 25_000);
+    const openRooms = () => [...socket.rooms].filter((r) => /^room:[a-f0-9]{24}$/.test(r)).map((r) => r.slice(5));
+    const heartbeat = setInterval(() => {
+      touch(userId, socket.id).catch(() => {});
+      stillHere(openRooms(), userId, socket.id).catch(() => {});
+    }, 25_000);
     heartbeat.unref();
 
     // Handlers are registered before the first await, so an early event is not lost.
@@ -195,6 +211,10 @@ export async function attachRealtime(httpServer) {
       });
     }
 
+    // The rooms are read before the socket forgets them: whoever closes the app goes out of the room at once.
+    socket.on('disconnecting', () => {
+      for (const roomId of openRooms()) depart(roomId, userId, socket.id).catch((err) => logger.error({ err }, 'room exit failed'));
+    });
     socket.on('disconnect', async () => {
       clearTimeout(expiry);
       clearInterval(heartbeat);

@@ -89,10 +89,11 @@ export async function toConversations(viewer, rows) {
   const peers = rows.map((c) => peer(c).user);
   const [cards, receipts, messages] = await Promise.all([
     cardMap(viewer, peers),
-    User.find({ _id: { $in: peers }, readReceipts: true }).distinct('_id'),
+    User.find({ _id: { $in: [...peers, viewer] }, readReceipts: true }).distinct('_id'),
     Message.find({ _id: { $in: rows.map((c) => c.lastMessage).filter(Boolean) }, hiddenFor: { $ne: viewer } }).lean(),
   ]);
   const shared = new Set(receipts.map(String));
+  if (!shared.has(String(viewer))) shared.clear(); // I hide mine, so I see nobody's
   const last = new Map((await toMessages(viewer, messages)).map((m) => [String(m.id), m]));
   return rows.map((c) => {
     const me = mine(c);

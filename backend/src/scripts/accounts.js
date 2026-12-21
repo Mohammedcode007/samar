@@ -11,6 +11,7 @@ import { Admin, AdminSession, Device, Session } from '../modules/auth/auth.model
 import { Catalog } from '../modules/catalog/catalog.js';
 import { giveBadge } from '../modules/engagement/engagement.js';
 import { User } from '../modules/users/user.model.js';
+import { NameClaim } from '../modules/users/nameClaims.js';
 
 const TEAM = [
   { role: 'support', username: process.argv[2] ?? 'samar.merchant', email: 'merchant@samar.app', name: 'خدمة عملاء سمر', title: 'Merchant (customer service)' },
@@ -30,6 +31,7 @@ export async function teamAccount({ role, username, email, name }) {
   const login = { username, passwordHash, passwordSetAt: new Date(), status: 'active', verified: true };
   if (user) await User.updateOne({ _id: user._id }, login);
   else user = (await User.create({ ...login, publicId: String(crypto.randomInt(100_000_000, 1_000_000_000)), displayName: name, nameKey: nameKey(name) })).toObject();
+  for (const text of [username, user.displayName]) await NameClaim.updateOne({ _id: nameKey(text) }, { $setOnInsert: { user: user._id } }, { upsert: true }).catch(() => {});
   const admin = await Admin.findOneAndUpdate({ email }, { name, role, passwordHash, active: true, user: user._id }, { upsert: true, returnDocument: 'after' }).lean();
   await Promise.all([
     AdminSession.deleteMany({ admin: admin._id }),

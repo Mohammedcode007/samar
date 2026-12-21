@@ -20,7 +20,12 @@ class MessageLog {
     for (final m in incoming) {
       byId[m.id] = m;
     }
-    final list = byId.values.toList()..sort((a, b) => b.seq.compareTo(a.seq));
+    // Lines that exist only on this phone share the number of the message before them; time orders them.
+    final list = byId.values.toList()
+      ..sort((a, b) {
+        final bySeq = b.seq.compareTo(a.seq);
+        return bySeq != 0 ? bySeq : b.createdAt.compareTo(a.createdAt);
+      });
     return MessageLog._(List.unmodifiable(list), hasOlder ?? this.hasOlder);
   }
 

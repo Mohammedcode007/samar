@@ -66,7 +66,7 @@ describe('going out of a room and coming back', () => {
     expect(await texts(a, r)).toEqual([]);
     expect(await texts(a, r, { before: 99 })).toEqual([]);
     expect((await a.as('get', encodeURI(`/rooms/${r.id}/search?q=قديمة`))).data.items).toEqual([]);
-    await say(b, r, 'x');
+    await b.as('post', `/rooms/${r.id}/join`); // a newcomer reads the history; a guest reads nothing
     expect(await texts(b, r)).toContain('قديمة');
     await say(owner, r, 'جديدة');
     expect(await texts(a, r)).toEqual(['جديدة']);

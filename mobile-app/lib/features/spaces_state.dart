@@ -49,6 +49,7 @@ class SpaceState {
     this.typing = const {},
     this.entrance,
     this.gift,
+    this.boost,
   });
   final Space space;
   final MessageLog log;
@@ -60,18 +61,23 @@ class SpaceState {
   final Json? entrance;
   final Json? gift;
 
+  /// Who lifted the room just now: plays the big effect once.
+  final Json? boost;
+
   SpaceState copyWith({
     Space? space,
     MessageLog? log,
     Map<String, String>? typing,
     Json? Function()? entrance,
     Json? Function()? gift,
+    Json? Function()? boost,
   }) => SpaceState(
     space: space ?? this.space,
     log: log ?? this.log,
     typing: typing ?? this.typing,
     entrance: entrance == null ? this.entrance : entrance(),
     gift: gift == null ? this.gift : gift(),
+    boost: boost == null ? this.boost : boost(),
   );
 }
 
@@ -107,7 +113,8 @@ class SpaceController
       }
     });
     final s = await _fetch();
-    enter();
+    // Only members open the door: a guest never receives what is said inside.
+    if (s.space.joined) enter();
     return s;
   }
 
@@ -116,8 +123,9 @@ class SpaceController
     final waiting = _api.get('$path/messages', query: {'limit': 40});
     waiting.ignore();
     final space = Space(arg.kind, asJson(await _api.get(path)));
-    final open = space.joined || (space.isRoom && space.joinMode == 'open');
-    if (!open) return SpaceState(space: space, log: const MessageLog.empty());
+    if (!space.joined) {
+      return SpaceState(space: space, log: const MessageLog.empty());
+    }
     final page = asJson(await waiting);
     return SpaceState(
       space: space,
@@ -191,7 +199,15 @@ class SpaceController
   /// Join, leave, moderation and settings all end with fresh data from the server.
   Future<dynamic> act(String method, String tail, [Object? body]) async {
     final answer = await _api.call(method, '$path$tail', body: body);
+    final was = state.valueOrNull?.space.joined ?? false;
     await reload();
+    // Just joined: now the room is open on this screen.
+    if (!was && (state.valueOrNull?.space.joined ?? false)) {
+      ref.read(socketProvider).ask('space:enter', {
+        'kind': arg.kind,
+        'id': arg.id,
+      }).ignore();
+    }
     ref.invalidate(mySpacesProvider(arg.kind));
     return answer;
   }
@@ -288,6 +304,23 @@ class SpaceController
           const Duration(seconds: 5),
           () => _set((s) => s.copyWith(entrance: () => null)),
         );
+      case 'room:here' when mine:
+        _set(
+          (s) => s.copyWith(
+            space: Space(arg.kind, {...s.space.json, 'here': d['count']}),
+          ),
+        );
+      case 'room:presence' when mine:
+        final user = asJson(d['user']);
+        if (user['id'] == ref.read(myIdProvider)) return;
+        _set((s) => s.copyWith(log: s.log.merge([_presenceLine(s, d, user)])));
+      case 'room:boosted' when mine:
+        _set((s) => s.copyWith(boost: () => d));
+        _later(
+          'boost',
+          const Duration(milliseconds: 5400),
+          () => _set((s) => s.copyWith(boost: () => null)),
+        );
       case 'gift:effect' when d['roomId'] == arg.id:
         if (_gifts.length < 12) _gifts.add(d);
         if (state.valueOrNull?.gift == null) _nextGift();
@@ -303,6 +336,34 @@ class SpaceController
         _later('reload', const Duration(milliseconds: 400), reload);
     }
   }
+}
+
+int _presenceNumber = 0;
+
+/// "… came in" or "… went out": a line for the people inside now, never stored on the server. It stands after
+/// the newest message, so it never moves older ones.
+Message _presenceLine(SpaceState s, Json d, Json user) {
+  final now = DateTime.now();
+  final id = 'here:${_presenceNumber += 1}';
+  return Message.fromSpace({
+    'id': id,
+    'spaceId': d['id'],
+    'seq': s.log.lastSeq,
+    'clientId': id,
+    'sender': null,
+    'type': 'system',
+    'text': '',
+    'system': {
+      'key': d['in'] == true ? 'here_in' : 'here_out',
+      'targetId': user['id'],
+      'targetName': user['displayName'],
+    },
+    'pinned': false,
+    'edited': false,
+    'deleted': false,
+    'reactions': const <String, int>{},
+    'createdAt': now.toUtc().toIso8601String(),
+  });
 }
 
 final spaceProvider = AsyncNotifierProvider.autoDispose

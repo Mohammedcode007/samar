@@ -44,15 +44,17 @@ describe('display names', () => {
     expect((await register('mo\u202Ehamed\u200B')).data.user.displayName).toBe('mohamed');
   });
 
-  it('allows duplicates with distinct IDs, or refuses them with suggestions when configured', async () => {
-    const [a, b] = [await register('محمد'), await register('مـحـمـد')];
-    expect(a.data.user.publicId).not.toBe(b.data.user.publicId);
-    await updateSettings({ registration: { allowDuplicateNames: false } });
+  it('gives every name one owner, with suggestions, unless the team allows duplicates', async () => {
+    expect((await register('محمد')).status).toBe(201);
     const c = await register('★محمد★');
     expect(c.status).toBe(409);
     expect(c.error.details.suggestions).toHaveLength(3);
     const race = await Promise.all([register('سارة'), register('ساره'), register('سـارة')]);
     expect(race.filter((r) => r.status === 201)).toHaveLength(1);
+    await updateSettings({ registration: { uniqueNames: false } });
+    const [a, b] = [await register('مـحـمـد'), await register('𝓜𝓸𝓱𝓪𝓶𝓶𝓮𝓭')];
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
   });
 });
 

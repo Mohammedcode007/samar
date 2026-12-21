@@ -16,7 +16,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
   { key: 'registration', title: 'التسجيل والأسماء', fields: [
     { key: 'nameMin', label: 'أقل طول للاسم', kind: 'number', min: 1, max: 10 }, { key: 'nameMax', label: 'أقصى طول للاسم', kind: 'number', min: 10, max: 60 },
     { key: 'maxPerIpPerHour', label: 'حسابات جديدة من نفس الشبكة في الساعة', kind: 'number', min: 1, max: 10000 },
-    { key: 'enabled', label: 'استقبال تسجيلات جديدة', kind: 'switch' }, { key: 'allowDuplicateNames', label: 'السماح بتكرار الاسم (كل حساب له رقم خاص)', kind: 'switch' },
+    { key: 'enabled', label: 'استقبال تسجيلات جديدة', kind: 'switch' }, { key: 'uniqueNames', label: 'كل اسم لصاحبه: لا يتكرر اسم مستخدم ولا اسم ظاهر مع اسم شخص آخر', kind: 'switch' },
     { key: 'bannedWords', label: 'كلمات ممنوعة (كلمة في كل سطر)', kind: 'words' }, { key: 'reservedWords', label: 'أسماء محجوزة للفريق الرسمي', kind: 'words' }] },
   { key: 'messages', title: 'الرسائل', fields: [
     { key: 'maxLength', label: 'أقصى طول للرسالة', kind: 'number', min: 100, max: 20000 }, { key: 'perMinute', label: 'رسائل في الدقيقة لكل مستخدم', kind: 'number', min: 5, max: 600 },

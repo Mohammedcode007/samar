@@ -74,6 +74,7 @@ admin-dashboard/    app/(panel)/ (الصفحات)  components/  lib/ (api.ts ي�
 | المتجر | `store_categories`، `store_products`، `user_inventory`، `user_equipped_items`، `wishlists`، `gifts`، `boost_packages`، `sticker_packs`، `publishing_entitlements`، `daily_rewards` |
 | المجتمع | `stories`، `story_views`، `story_mutes`، `close_friends`، `tweets`، `tweet_comments`، `polls`، `poll_votes`، `badges`، `user_badges`، `achievements`، `user_achievements`، `user_stats` |
 | الألعاب | `game_sessions`، `game_results`، `room_battles`، `quiz_questions`، `secret_words` |
+| الأسماء | `name_claims`: مفتاح الاسم بعد التبسيط هو `_id`، فلا يملكه شخصان |
 | النمو | `user_days`، `reward_claims`، `season_points`، `chat_streaks`، `referral_links`، `referral_clicks`، `referrals`، `families`، `family_members`، `bonds`، `room_meets`، `voice_matches`، `match_queue`، `missions`، `level_rewards`، `seasons`، `season_rewards`، `help_topics` |
 | أرباح المنشئين | `earning_accounts`، `earning_entries` (إضافة فقط)، `payouts` |
 | الدعم وغيره | `support_tickets`، `support_messages`، `support_categories`، `saved_replies`، `announcements`، `scheduled_messages`، `search_history` |
@@ -117,6 +118,7 @@ admin-dashboard/    app/(panel)/ (الصفحات)  components/  lib/ (api.ts ي�
 | `conversation:erased` | `{ conversationId, userId }`: مسح الطرف الآخر رسائله |
 | `account:update` | تغيّرت المميزات الموقوفة |
 | `group:purged` | `{ id, before }`: حُذفت رسائل قديمة |
+| `room:here`، `room:presence`، `room:boosted` | عدد الموجودين الآن، ومن دخل أو خرج (لا يُحفظ)، وتأثير التعزيز |
 | `game:update` | الصورة العامة للعبة بعد كل حركة، ومعها `last` (رقم الحركة ونوعها) ليعرض التطبيق حركتها مرة واحدة |
 | `game:mine` | `{ id, rev, mine }`: ما يراه هذا اللاعب وحده، مثل قطع الدومينو |
 | `battle:update`، `battle:score`، `watch:update` | تحدي الغرف، والفيديو المشترك |

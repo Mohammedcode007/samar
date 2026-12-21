@@ -85,6 +85,8 @@ class Me {
   String? get gender => json['gender'] as String?;
   bool get verified => json['verified'] as bool? ?? false;
   bool get readReceipts => json['readReceipts'] as bool? ?? true;
+  bool get showTyping => json['showTyping'] as bool? ?? true;
+  bool get roomPresence => json['roomPresence'] as bool? ?? true;
   bool get hasPassword => json['hasPassword'] as bool? ?? true;
   bool get hasRecoveryCode => json['hasRecoveryCode'] as bool? ?? false;
   Map<String, String> get privacy =>
@@ -404,6 +406,9 @@ class Space {
   String? get coverUrl => json['coverUrl'] as String?;
   String get joinMode => json['joinMode'] as String;
   int get memberCount => json['memberCount'] as int;
+
+  /// People with the room open right now; a member who went out is not here.
+  int get here => json['here'] as int? ?? 0;
   int get maxMembers => json['maxMembers'] as int;
   bool get locked => json['locked'] as bool;
   bool get readOnly => json['readOnly'] as bool;

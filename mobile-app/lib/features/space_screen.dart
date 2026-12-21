@@ -11,6 +11,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../fx/engine.dart' show boostSeconds;
 import '../fx/fx.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
@@ -237,7 +238,8 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
     final muted =
         space.mutedUntil != null && space.mutedUntil!.isAfter(DateTime.now());
     final closed = !space.staff && (space.locked || space.readOnly);
-    final open = space.joined || (space.isRoom && space.joinMode == 'open');
+    // Messages are for members only: a guest sees the door, never what is said inside.
+    final open = space.joined;
     final entrance = st.entrance;
     return Scaffold(
       appBar: AppBar(
@@ -260,9 +262,11 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                     ),
                     Text(
                       typing.isEmpty
-                          ? s('members', {
-                              'n': context.number(space.memberCount),
-                            })
+                          ? space.isRoom
+                                ? '${s('hereNow', {'n': context.number(space.here)})} · ${s('members', {'n': context.number(space.memberCount)})}'
+                                : s('members', {
+                                    'n': context.number(space.memberCount),
+                                  })
                           : typing.length == 1
                           ? '${typing.first} ${s('typing')}'
                           : s('manyTyping', {
@@ -331,11 +335,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
               child: Stack(
                 children: [
                   if (!open)
-                    EmptyState(
-                      space.state == 'pending'
-                          ? s('waitingApproval')
-                          : s('joinToSee'),
-                    )
+                    JoinGate(space)
                   else if (messages.isEmpty)
                     EmptyState(
                       space.welcome.isEmpty ? s('sayHello') : space.welcome,
@@ -375,6 +375,19 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                     ),
                   if (st.gift != null)
                     GiftEffect(st.gift!, key: ObjectKey(st.gift)),
+                  if (st.boost != null) ...[
+                    Positioned.fill(
+                      child: FxOnce(
+                        'boost',
+                        key: ObjectKey(st.boost),
+                        seconds: boostSeconds,
+                      ),
+                    ),
+                    Align(
+                      alignment: const Alignment(0, .35),
+                      child: BoostBanner(st.boost!, key: ObjectKey(st.boost)),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1498,3 +1511,219 @@ Future<void> showOnline(BuildContext context, WidgetRef ref, Space space) =>
         ),
       ),
     );
+
+/// What a guest sees instead of the chat: the room itself, who is in it now, and the way in.
+class JoinGate extends StatelessWidget {
+  const JoinGate(this.space, {super.key});
+  final Space space;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final c = context.colors;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                SpaceImage(space, size: 84),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: c.accent,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.canvas, width: 3),
+                  ),
+                  child: const Icon(Icons.lock, size: 16, color: Colors.white),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              space.name,
+              textAlign: TextAlign.center,
+              style: context.text.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (space.isRoom)
+                  _Chip(
+                    Icons.circle,
+                    s('hereNow', {'n': context.number(space.here)}),
+                    const Color(0xFF2FA36B),
+                  ),
+                _Chip(
+                  Icons.people_alt_outlined,
+                  s('members', {'n': context.number(space.memberCount)}),
+                  c.dim,
+                ),
+              ],
+            ),
+            if (space.description.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                space.description,
+                textAlign: TextAlign.center,
+                style: context.text.bodyMedium,
+              ),
+            ],
+            const SizedBox(height: 18),
+            Text(
+              space.state == 'pending' ? s('waitingApproval') : s('joinToSee'),
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(color: c.dim),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(this.icon, this.label, this.color);
+  final IconData icon;
+  final String label;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: color.withAlpha(28),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: icon == Icons.circle ? 9 : 15, color: color),
+        const SizedBox(width: 6),
+        Text(label, style: context.text.labelMedium),
+      ],
+    ),
+  );
+}
+
+/// The words over the boost effect: who lifted the room and for how long.
+class BoostBanner extends StatefulWidget {
+  const BoostBanner(this.boost, {super.key});
+  final Json boost;
+  @override
+  State<BoostBanner> createState() => _BoostBannerState();
+}
+
+class _BoostBannerState extends State<BoostBanner>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 5000),
+  )..forward();
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final user = UserCard.fromJson(asJson(widget.boost['user']));
+    final hours = widget.boost['hours'] as int? ?? 0;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _run,
+        builder: (context, _) {
+          final t = _run.value * 5;
+          // In after the burst, a short bounce, then away.
+          final show = t < 1.3
+              ? 0.0
+              : t < 1.8
+              ? Curves.elasticOut.transform((t - 1.3) / .5)
+              : t > 4.4
+              ? 1 - (t - 4.4) / .6
+              : 1.0;
+          final shine = (t * .6) % 1;
+          return Opacity(
+            opacity: show.clamp(0.0, 1.0),
+            child: Transform.scale(
+              scale: .6 + .4 * show,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 26),
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: SweepGradient(
+                    transform: GradientRotation(t * 3),
+                    colors: const [
+                      Color(0xFFFFD36A),
+                      Color(0xFFC084FC),
+                      Color(0xFFFFF1C1),
+                      Color(0xFF8B5CF6),
+                      Color(0xFFFFD36A),
+                    ],
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x99F59E0B), blurRadius: 28),
+                  ],
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      begin: Alignment(-1.6 + shine * 3.2, -1),
+                      end: Alignment(-.6 + shine * 3.2, 1),
+                      colors: const [
+                        Color(0xFF2A1458),
+                        Color(0xFF5B21B6),
+                        Color(0xFF2A1458),
+                      ],
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Avatar.of(user, size: 38),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '🚀 ${s('boostedBy', {'name': user.displayName})}',
+                              style: context.text.titleSmall?.copyWith(
+                                color: const Color(0xFFFFE9A8),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              s('boostedFor', {'n': context.number(hours)}),
+                              style: context.text.labelMedium?.copyWith(
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

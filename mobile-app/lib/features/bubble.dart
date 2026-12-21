@@ -144,6 +144,30 @@ class SystemLine extends StatelessWidget {
     if (system?['key'] == 'joined' || system?['key'] == 'disappearing') {
       return Note(systemText(context, message));
     }
+    if (system?['key'] == 'boosted') return BoostLine(message);
+    if (system?['key'] == 'here_in' || system?['key'] == 'here_out') {
+      final inside = system?['key'] == 'here_in';
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                inside ? Icons.login_rounded : Icons.logout_rounded,
+                size: 13,
+                color: inside ? const Color(0xFF2FA36B) : c.dim,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                systemText(context, message),
+                style: context.text.labelSmall?.copyWith(color: c.dim),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final (icon, color) = look(system);
     final ink = readable(color, c.canvas);
     return Center(
@@ -939,6 +963,106 @@ class PhotoViewer extends StatelessWidget {
       maxScale: 5,
       child: SizedBox.expand(
         child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
+      ),
+    ),
+  );
+}
+
+/// The line a boost leaves in the chat: it keeps a slow shine of its own, so it stands out among the others.
+class BoostLine extends StatefulWidget {
+  const BoostLine(this.message, {super.key});
+  final Message message;
+  @override
+  State<BoostLine> createState() => _BoostLineState();
+}
+
+class _BoostLineState extends State<BoostLine>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.of(context).disableAnimations && !_run.isAnimating) {
+      _run.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AnimatedBuilder(
+      animation: _run,
+      builder: (context, child) {
+        final t = _run.value;
+        return Container(
+          margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 22),
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: SweepGradient(
+              transform: GradientRotation(t * 6.283),
+              colors: const [
+                Color(0xFFFFD36A),
+                Color(0xFFC084FC),
+                Color(0xFFFFF1C1),
+                Color(0xFF8B5CF6),
+                Color(0xFFFFD36A),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color.lerp(
+                  const Color(0x55F59E0B),
+                  const Color(0x558B5CF6),
+                  (t * 2 - 1).abs(),
+                )!,
+                blurRadius: 16,
+              ),
+            ],
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(
+                begin: Alignment(-2 + t * 4, -1),
+                end: Alignment(-1 + t * 4, 1),
+                colors: const [
+                  Color(0xFF24104D),
+                  Color(0xFF4C1D95),
+                  Color(0xFF24104D),
+                ],
+              ),
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🚀', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              systemText(context, widget.message),
+              textAlign: TextAlign.center,
+              style: context.text.labelLarge?.copyWith(
+                color: const Color(0xFFFFE9A8),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

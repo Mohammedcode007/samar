@@ -110,9 +110,14 @@ class SpaceTile extends StatelessWidget {
         ],
       ),
       subtitle: Text(
-        space.description.isEmpty || space.joined && !space.isRoom
-            ? s('members', {'n': context.number(space.memberCount)})
-            : '${s('members', {'n': context.number(space.memberCount)})}، ${space.description}',
+        [
+          // A room shows who is inside right now, not only who ever joined.
+          if (space.isRoom)
+            '🟢 ${s('hereNow', {'n': context.number(space.here)})}',
+          s('members', {'n': context.number(space.memberCount)}),
+          if (space.description.isNotEmpty && !(space.joined && !space.isRoom))
+            space.description,
+        ].join('، '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

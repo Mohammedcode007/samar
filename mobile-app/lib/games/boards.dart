@@ -1181,3 +1181,271 @@ void paintStreak(
   );
   c.shape(FxShape.flame, x, y + r * .52, r * .32, lick, 1, 0xFFF9E0, 1);
 }
+
+// ---------- Snakes and ladders ----------
+const snakeLadders = {
+  1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100, //
+};
+const snakeSnakes = {
+  16: 6,
+  47: 26,
+  49: 11,
+  56: 53,
+  62: 19,
+  64: 60,
+  87: 24,
+  93: 73,
+  95: 75,
+  98: 78, //
+};
+
+/// Six seats: the four colors of the other games and two more.
+const snakeSeatColors = [
+  0xE5484D, 0x2FA36B, 0xF2B93B, 0x3F7FE8, 0x9B5DE5, 0x14B8A6, //
+];
+const _snakeSkins = [
+  0x2FA36B, 0xE5484D, 0x9B5DE5, 0xE8912E, 0x3F7FE8, 0x14B8A6, 0xD946EF, //
+];
+const snakeStep = .16, snakeSlide = .8;
+
+/// The middle of square [n] in squares from the top left (0–10). Square 1 is bottom left and the rows wind
+/// back and forth; 0 is the start, at the corner of the first square.
+(double, double) snakeSpot(int n) {
+  if (n <= 0) return (.22, 9.8);
+  final row = (n - 1) ~/ 10, i = (n - 1) % 10;
+  final col = row.isEven ? i : 9 - i;
+  return (col + .5, 9.5 - row);
+}
+
+/// A snake's body from its head to its tail, as a gentle wave; the same line carries a piece down.
+(double, double) _snakeAt(int head, int tail, double s, double wave) {
+  final (x1, y1) = snakeSpot(head);
+  final (x2, y2) = snakeSpot(tail);
+  final dx = x2 - x1, dy = y2 - y1;
+  final len = math.sqrt(dx * dx + dy * dy);
+  final nx = -dy / len, ny = dx / len;
+  final bend = math.sin(s * math.pi * 3 + wave) * .38 * math.sin(s * math.pi);
+  return (x1 + dx * s + nx * bend, y1 + dy * s + ny * bend);
+}
+
+/// How long the last move takes to watch.
+double snakeMoveSeconds(int from, int to, int end, int dice) {
+  final walk = from + dice > 100 ? (100 - from) + (100 - to) : to - from;
+  return diceSeconds + walk * snakeStep + (end != to ? snakeSlide : 0) + .3;
+}
+
+/// [at]: where each seat stands now. [move]: the last throw, or null.
+void paintSnakes(
+  FxCanvas c,
+  double size,
+  List<int> at,
+  List<bool> out,
+  double t,
+  double dt, {
+  int turn = -1,
+  ({int seat, int from, int to, int end, int dice})? move,
+}) {
+  final u = size / 10.6;
+  final pad = u * .3;
+  double px(double v) => pad + v * u;
+  // The board: a frame, then squares in two soft tones that change by row, numbered.
+  c.box(size / 2, size / 2, size, size, u * .5, 0, 0x6B4423, 1);
+  c.box(
+    size / 2,
+    size / 2,
+    size - u * .14,
+    size - u * .14,
+    u * .45,
+    0,
+    0xFDF6E3,
+    1,
+  );
+  const tones = [0xFDE7C7, 0xD9F2E3, 0xDDE8FB, 0xF8DDE6, 0xEDE3FB];
+  for (var n = 1; n <= 100; n++) {
+    final (x, y) = snakeSpot(n);
+    final row = (n - 1) ~/ 10;
+    final tone = tones[row % tones.length];
+    c.box(
+      px(x),
+      px(y),
+      u * .95,
+      u * .95,
+      u * .14,
+      0,
+      n.isEven ? tone : mixRgb(tone, 0xFFFFFF, .55),
+      1,
+    );
+    c.text('$n', px(x - .3), px(y - .3), u * .24, 0x8A7356, .9);
+  }
+  final (hx, hy) = snakeSpot(100);
+  c.shape(FxShape.crown, px(hx), px(hy) + u * .08, u * .5, 0, 1, 0xC8901A, .85);
+
+  // Ladders: two rails and their rungs, with a little light running up them.
+  for (final e in snakeLadders.entries) {
+    final (x1, y1) = snakeSpot(e.key);
+    final (x2, y2) = snakeSpot(e.value);
+    final dx = x2 - x1, dy = y2 - y1;
+    final len = math.sqrt(dx * dx + dy * dy);
+    final nx = -dy / len * .2, ny = dx / len * .2;
+    for (final side in [-1.0, 1.0]) {
+      c.line(
+        px(x1 + nx * side),
+        px(y1 + ny * side) + u * .04,
+        px(x2 + nx * side),
+        px(y2 + ny * side) + u * .04,
+        u * .12,
+        0x5A3A16,
+        .45,
+      );
+      c.line(
+        px(x1 + nx * side),
+        px(y1 + ny * side),
+        px(x2 + nx * side),
+        px(y2 + ny * side),
+        u * .1,
+        0xB7792F,
+        1,
+      );
+    }
+    final rungs = (len * 2.4).round();
+    for (var k = 1; k < rungs; k++) {
+      final f = k / rungs;
+      c.line(
+        px(x1 + dx * f - nx),
+        px(y1 + dy * f - ny),
+        px(x1 + dx * f + nx),
+        px(y1 + dy * f + ny),
+        u * .08,
+        0xD9A45A,
+        1,
+      );
+    }
+    final run = (t * .35 + e.key * .13) % 1;
+    c.glow(
+      px(x1 + dx * run),
+      px(y1 + dy * run),
+      u * .35,
+      u * .35,
+      0xFFF1C1,
+      .45,
+    );
+  }
+
+  // Snakes: a body that thins to the tail and slowly moves, a head with eyes and a flicking tongue.
+  var k = 0;
+  for (final e in snakeSnakes.entries) {
+    final skin = _snakeSkins[k++ % _snakeSkins.length];
+    final wave = t * 1.6 + e.key;
+    const n = 18;
+    for (var i = n; i >= 0; i--) {
+      final s = i / n;
+      final (x, y) = _snakeAt(e.key, e.value, s, wave);
+      final r = u * (.2 - .14 * s);
+      c.dot(px(x), px(y) + r * .25, r, mixRgb(skin, 0x0B1A10, .45), .9);
+      c.dot(px(x), px(y), r, i.isEven ? skin : mixRgb(skin, 0xFFFFFF, .25), 1);
+    }
+    final (x, y) = _snakeAt(e.key, e.value, 0, wave);
+    final (bx, by) = _snakeAt(e.key, e.value, .05, wave);
+    final ax = x - bx, ay = y - by, al = math.sqrt(ax * ax + ay * ay) + 1e-6;
+    final fx = ax / al, fy = ay / al;
+    c.dot(px(x), px(y), u * .27, mixRgb(skin, 0x000000, .1), 1);
+    for (final side in [-1.0, 1.0]) {
+      final ex = x + fx * .08 - fy * .12 * side,
+          ey = y + fy * .08 + fx * .12 * side;
+      c.dot(px(ex), px(ey), u * .075, 0xFFFFFF, 1);
+      c.dot(px(ex + fx * .02), px(ey + fy * .02), u * .04, 0x111111, 1);
+    }
+    if (math.sin(t * 3 + e.key) > .55) {
+      c.line(
+        px(x + fx * .25),
+        px(y + fy * .25),
+        px(x + fx * .45),
+        px(y + fy * .45),
+        u * .05,
+        0xE5484D,
+        1,
+      );
+    }
+  }
+
+  // The pieces. The moving one replays its throw: the walk, the way back past 100, then the ladder or the snake.
+  final crowd = <int, int>{};
+  for (var seat = 0; seat < at.length; seat++) {
+    if (!out[seat]) crowd[at[seat]] = (crowd[at[seat]] ?? 0) + 1;
+  }
+  final seen = <int, int>{};
+  for (var seat = 0; seat < at.length; seat++) {
+    if (out[seat]) continue;
+    var (x, y) = snakeSpot(at[seat]);
+    var lift = 0.0;
+    final m = move != null && move.seat == seat ? move : null;
+    if (m != null) {
+      final path = <int>[
+        for (var s = m.from + 1; s <= math.min(100, m.from + m.dice); s++) s,
+        if (m.from + m.dice > 100)
+          for (var s = 99; s >= m.to; s--) s,
+      ];
+      final w = dt - diceSeconds;
+      final walking = path.length * snakeStep;
+      if (w < 0) {
+        (x, y) = snakeSpot(m.from);
+      } else if (w < walking && path.isNotEmpty) {
+        final p = w / snakeStep, i = p.floor(), f = p - i;
+        final (ax, ay) = snakeSpot(i == 0 ? m.from : path[i - 1]);
+        final (bx, by) = snakeSpot(path[i]);
+        x = ax + (bx - ax) * f;
+        y = ay + (by - ay) * f;
+        lift = math.sin(f * math.pi) * .45;
+      } else if (m.end != m.to && w < walking + snakeSlide) {
+        final p = _ease((w - walking) / snakeSlide);
+        if (m.end > m.to) {
+          final (ax, ay) = snakeSpot(m.to);
+          final (bx, by) = snakeSpot(m.end);
+          x = ax + (bx - ax) * p;
+          y = ay + (by - ay) * p;
+          lift = .3;
+        } else {
+          (x, y) = _snakeAt(m.to, m.end, p, t * 1.6 + m.to);
+        }
+      }
+    }
+    final n = crowd[at[seat]] ?? 1;
+    final i = seen[at[seat]] = (seen[at[seat]] ?? -1) + 1;
+    final settled =
+        m == null || dt > snakeMoveSeconds(m.from, m.to, m.end, m.dice);
+    final dx = settled && n > 1 ? (i - (n - 1) / 2) * .22 : 0.0;
+    final mine = seat == turn && settled;
+    _pawn(
+      c,
+      px(x + dx),
+      px(y) + u * .12,
+      u * (n > 1 && settled ? .78 : .95),
+      snakeSeatColors[seat % snakeSeatColors.length],
+      (lift + (mine ? math.sin(t * 6).abs() * .16 : 0)) * u,
+      glow: mine ? .6 + .3 * math.sin(t * 6) : 0,
+    );
+  }
+  // Light where the piece arrived: gold after a ladder or on 100, red after a snake.
+  if (move != null && move.end != move.to || (move?.end == 100)) {
+    final m = move!;
+    final w =
+        dt -
+        diceSeconds -
+        (m.from + m.dice > 100
+                ? (100 - m.from) + (100 - m.to)
+                : m.to - m.from) *
+            snakeStep -
+        snakeSlide;
+    final (x, y) = snakeSpot(m.end);
+    final up = m.end > m.to || m.end == 100;
+    _burst(
+      c,
+      px(x),
+      px(y),
+      u * 2.2,
+      w / 1.1,
+      up ? [0xFFD36A, 0xFFFFFF, 0x2FA36B] : [0xE5484D, 0x111111, 0xFFB4B4],
+      20,
+    );
+  }
+}

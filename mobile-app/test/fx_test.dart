@@ -84,6 +84,30 @@ void main() {
     }
   });
 
+  test('the boost lifts off, bursts and fades, on any screen', () {
+    for (final (w, h) in const [(360.0, 720.0), (800.0, 400.0)]) {
+      for (var t = 0.0; t < boostSeconds; t += .09) {
+        final c = _Counter();
+        paintFx(c, 'boost', w, h, t);
+        expect(c.drawn > 0 && c.drawn < 900, true, reason: '$t: ${c.drawn}');
+      }
+    }
+  });
+
+  test('the squares of snakes and ladders wind up the board', () {
+    expect(snakeSpot(1), (.5, 9.5));
+    expect(snakeSpot(10), (9.5, 9.5));
+    expect(snakeSpot(11), (9.5, 8.5));
+    expect(snakeSpot(100), (.5, .5));
+    for (final e in {...snakeLadders, ...snakeSnakes}.entries) {
+      expect(e.key != e.value && e.value >= 1 && e.value <= 100, true);
+    }
+    expect(
+      snakeMoveSeconds(97, 98, 78, 5) > snakeMoveSeconds(97, 98, 98, 1),
+      true,
+    );
+  });
+
   test('every frame draws, also one this version does not know', () {
     for (final style in [
       'ring',
@@ -195,6 +219,34 @@ void main() {
         (c) => paintClock(c, 20, 20, 15, 1 - dt / 4, dt),
         (c) => paintStreak(c, 20, 20, 15, 40, dt),
         for (var v = 1; v <= 6; v++) (c) => paintDice(c, 20, 20, 30, v, dt, dt),
+        for (final m in const [
+          (
+            seat: 0,
+            from: 0,
+            to: 1,
+            end: 38,
+            dice: 1,
+          ), // a ladder from the start
+          (seat: 1, from: 12, to: 16, end: 6, dice: 4), // a snake
+          (
+            seat: 0,
+            from: 97,
+            to: 98,
+            end: 78,
+            dice: 5,
+          ), // back from 100, then a snake
+          (seat: 1, from: 94, to: 100, end: 100, dice: 6), // the end
+        ])
+          (c) => paintSnakes(
+            c,
+            320,
+            [m.seat == 0 ? m.end : 40, m.seat == 1 ? m.end : 40, 0],
+            const [false, false, true],
+            dt,
+            dt,
+            turn: 1,
+            move: m,
+          ),
       ];
       for (final b in boards) {
         final c = _Counter();

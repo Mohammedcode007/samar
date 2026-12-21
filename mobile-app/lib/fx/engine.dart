@@ -432,6 +432,8 @@ void paintFx(
       }
     case 'fireworks':
       _fireworks(c, w, h, t, power, u);
+    case 'boost':
+      paintBoost(c, w, h, t, power, u);
     case 'lightning':
       _lightning(c, w, h, t, power, u);
     case 'aurora':
@@ -572,6 +574,211 @@ void _confetti(
         power * _clamp((1 - p) * 5),
       );
     }
+  }
+}
+
+/// A room is lifted: a rocket climbs the screen on a column of fire, bursts into a crown of light, and gold
+/// arrows keep rising behind it. Five seconds; not for sale, only for a boost.
+const boostSeconds = 5.2;
+void paintBoost(
+  FxCanvas c,
+  double w,
+  double h,
+  double t,
+  double power,
+  double u,
+) {
+  const gold = [0xFFD36A, 0xFFF1C1, 0xF59E0B, 0xFFFFFF];
+  const violet = [0x8B5CF6, 0xC084FC, 0x6366F1, 0xF0ABFC];
+  final cx = w / 2;
+  // The sky darkens a little and warms from below, so the light reads on any chat.
+  c.glow(cx, h, w * 1.2, h * .7, 0x7C3AED, .28 * power);
+  c.glow(cx, h * 1.05, w * .8, h * .35, 0xF59E0B, .3 * power);
+
+  // Gold arrows rising the whole time, faster as the rocket passes.
+  for (var i = 0; i < 18; i++) {
+    final speed = .22 + .18 * _rnd(i, 7);
+    final y = h * (1.15 - _fract(t * speed + _rnd(i, 2)) * 1.4);
+    final x = w * (.06 + .88 * _rnd(i, 4));
+    final s = (9 + 10 * _rnd(i, 5)) * u;
+    final a = power * (.35 + .4 * _rnd(i, 6)) * _clamp(t / .6);
+    final rgb = i.isEven ? gold[i % 3] : violet[i % 3];
+    c.poly(
+      [
+        x - s,
+        y + s * .5,
+        x,
+        y - s * .55,
+        x + s,
+        y + s * .5,
+        x + s * .62,
+        y + s * .78,
+        x,
+        y + s * .14,
+        x - s * .62,
+        y + s * .78,
+      ],
+      rgb,
+      a,
+    );
+  }
+
+  // The rocket: 0 → 1.35 s from below the screen to the upper third.
+  const climb = 1.35;
+  final top = h * .3;
+  final q = _clamp(t / climb);
+  final lift = 1 - math.pow(1 - q, 2.2).toDouble();
+  final ry = h + 60 * u - (h + 60 * u - top) * lift;
+  final shake = (1 - q) * math.sin(t * 60) * 1.6 * u;
+  final rx = cx + shake;
+  final r = 26 * u;
+  if (t < climb + .12) {
+    // A long trail of fire and smoke.
+    for (var k = 0; k < 26; k++) {
+      final back = k / 26;
+      final yy = ry + r * 1.6 + back * (h - ry + 80 * u);
+      final spread = r * (.35 + back * 1.6);
+      final dx = (_rnd(k, (t * 30).floor()) - .5) * spread;
+      c.glow(
+        rx + dx,
+        yy,
+        spread * .9,
+        spread * .9,
+        back < .3 ? 0xFFF3C4 : (back < .6 ? 0xF97316 : 0x7C3AED),
+        (1 - back) * .55 * power,
+      );
+    }
+    c.shape(
+      FxShape.flame,
+      rx,
+      ry + r * 1.75,
+      r * (1.05 + .2 * math.sin(t * 40)),
+      math.pi,
+      1,
+      0xF97316,
+      power,
+    );
+    c.shape(
+      FxShape.flame,
+      rx,
+      ry + r * 1.55,
+      r * .62,
+      math.pi,
+      1,
+      0xFFF1C1,
+      power,
+    );
+    c.glow(rx, ry, r * 2.6, r * 2.6, 0xFFD36A, .35 * power);
+    // fins, body, window, nose
+    c.poly(
+      [
+        rx - r * .55,
+        ry + r * .5,
+        rx - r * 1.05,
+        ry + r * 1.35,
+        rx - r * .5,
+        ry + r * 1.15,
+      ],
+      0x7C3AED,
+      power,
+    );
+    c.poly(
+      [
+        rx + r * .55,
+        ry + r * .5,
+        rx + r * 1.05,
+        ry + r * 1.35,
+        rx + r * .5,
+        ry + r * 1.15,
+      ],
+      0x7C3AED,
+      power,
+    );
+    c.box(rx, ry + r * .25, r * 1.15, r * 2.2, r * .5, 0, 0xF8F5FF, power);
+    c.box(
+      rx + r * .22,
+      ry + r * .25,
+      r * .42,
+      r * 2.1,
+      r * .3,
+      0,
+      0xD9D2F0,
+      power * .7,
+    );
+    c.poly(
+      [rx - r * .58, ry - r * .7, rx, ry - r * 1.75, rx + r * .58, ry - r * .7],
+      0xE5484D,
+      power,
+    );
+    c.dot(rx, ry - r * .05, r * .3, 0x6366F1, power);
+    c.dot(rx - r * .08, ry - r * .14, r * .11, 0xFFFFFF, power * .9);
+  }
+
+  // The burst: a flash, three rings and a crown of rays.
+  final b = t - climb;
+  if (b > 0) {
+    final f = _clamp(b / 2.6);
+    final fade = power * (1 - f * f);
+    if (b < .35)
+      c.glow(
+        cx,
+        top,
+        w * (.4 + b * 2),
+        w * (.4 + b * 2),
+        0xFFFFFF,
+        (1 - b / .35) * .8 * power,
+      );
+    for (var k = 0; k < 3; k++) {
+      final p = _clamp((b - k * .18) / 1.3);
+      if (p <= 0 || p >= 1) continue;
+      c.ring(
+        cx,
+        top,
+        w * .62 * (1 - math.pow(1 - p, 3).toDouble()),
+        (7 - k * 2) * u * (1 - p),
+        k.isEven ? gold : violet,
+        b * 2 + k,
+        (1 - p) * power,
+      );
+    }
+    const rays = 16;
+    for (var i = 0; i < rays; i++) {
+      final a = i / rays * _tau + b * .5;
+      final len = w * (.18 + .22 * _rnd(i, 9)) * _clamp(b / .4);
+      c.line(
+        cx + math.cos(a) * len * .25,
+        top + math.sin(a) * len * .25,
+        cx + math.cos(a) * len,
+        top + math.sin(a) * len,
+        3 * u,
+        i.isEven ? 0xFFE9A8 : 0xD8B4FE,
+        fade * .7,
+      );
+    }
+    for (var i = 0; i < 46; i++) {
+      final a = i / 46 * _tau + _rnd(i, 3);
+      final d =
+          w *
+          (.12 + .45 * _rnd(i, 4)) *
+          (1 - math.pow(1 - _clamp(b / 1.6), 3).toDouble());
+      final drop = 70 * u * f * f;
+      c.shape(
+        i % 3 == 0 ? FxShape.star : FxShape.spark,
+        cx + math.cos(a) * d,
+        top + math.sin(a) * d + drop,
+        (5 + 7 * _rnd(i, 6)) * u * (1 - f * .6),
+        b * 3 + i,
+        1,
+        i.isEven ? gold[i % 4] : violet[i % 4],
+        fade,
+      );
+    }
+    // A crown hangs in the light for a moment.
+    final cs = 46 * u * (1 + .06 * math.sin(b * 6)) * _clamp(b / .35);
+    c.glow(cx, top, cs * 2.2, cs * 2.2, 0xFFD36A, fade * .5);
+    c.shape(FxShape.crown, cx, top + 2 * u, cs, 0, 1, 0x8A5A12, fade);
+    c.shape(FxShape.crown, cx, top, cs * .96, 0, 1, 0xFFD36A, fade);
+    c.shape(FxShape.gem, cx, top - cs * .1, cs * .28, 0, 1, 0xE879F9, fade);
   }
 }
 

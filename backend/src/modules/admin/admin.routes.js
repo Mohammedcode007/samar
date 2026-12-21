@@ -14,6 +14,7 @@ import { Friendship } from '../social/relations.js';
 import { Conversation, Message } from '../chats/chat.models.js';
 import { REASONS, Report } from '../reports/reports.js';
 import { getSettings, settingsPatch, settingsSchema, updateSettings } from '../settings/settings.js';
+import { claimNames, releaseNames } from '../users/nameClaims.js';
 import { AuditLog, adminLogin, audit, createAdmin } from './admin.service.js';
 
 const api = createApi('Administration', '/api/v1/admin');
@@ -253,6 +254,7 @@ api.route({
     const set = {};
     if (ctx.body.displayName) {
       const { name, key } = parseDisplayName(ctx.body.displayName, (await getSettings()).registration);
+      await claimNames(ctx.params.id, [[name, 'NAME_TAKEN']]);
       Object.assign(set, { displayName: name, nameKey: key });
     }
     if (ctx.body.clearBio) set.bio = '';
@@ -262,10 +264,13 @@ api.route({
     if (ctx.body.username) {
       assertUsername(ctx.body.username, (await getSettings()).registration);
       if (await User.exists({ username: ctx.body.username, _id: { $ne: ctx.params.id } })) throw new AppError('USERNAME_TAKEN');
+      await claimNames(ctx.params.id, [[ctx.body.username, 'USERNAME_TAKEN']]);
       set.username = ctx.body.username;
     }
     if (!Object.keys(set).length) throw new AppError('VALIDATION_ERROR');
-    return changeUser(ctx, 'user.profile', set);
+    const done = await changeUser(ctx, 'user.profile', set);
+    await releaseNames(ctx.params.id);
+    return done;
   },
 });
 

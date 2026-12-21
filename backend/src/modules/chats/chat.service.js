@@ -285,7 +285,8 @@ export async function markReceipt(user, conversationId, kind, upTo) {
   if (seq > current[field]) {
     const max = { [`members.$[me].${field}`]: seq, ...(kind === 'read' && { 'members.$[me].deliveredSeq': seq }) };
     await Conversation.updateOne({ _id: conv._id }, { $max: max }, me(user._id));
-    if (kind === 'delivered' || user.readReceipts) {
+    // Read ticks go both ways: whoever hides them sees nobody else's either.
+    if (kind === 'delivered' || (user.readReceipts && await User.exists({ _id: peerOf(conv, user._id), readReceipts: { $ne: false } }))) {
       emitToUser(peerOf(conv, user._id), 'message:receipt', { conversationId: String(conv._id), userId: String(user._id), kind, seq });
     }
   }

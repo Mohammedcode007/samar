@@ -32989,6 +32989,10 @@
                               "favorite": {
                                 "type": "boolean"
                               },
+                              "here": {
+                                "type": "number",
+                                "description": "people with the room open right now"
+                              },
                               "games": {
                                 "type": "object",
                                 "properties": {
@@ -33062,6 +33066,7 @@
                               "decoration",
                               "audioLive",
                               "favorite",
+                              "here",
                               "games",
                               "playing",
                               "battle",
@@ -33213,6 +33218,10 @@
                               "favorite": {
                                 "type": "boolean"
                               },
+                              "here": {
+                                "type": "number",
+                                "description": "people with the room open right now"
+                              },
                               "games": {
                                 "type": "object",
                                 "properties": {
@@ -33286,6 +33295,7 @@
                               "decoration",
                               "audioLive",
                               "favorite",
+                              "here",
                               "games",
                               "playing",
                               "battle",
@@ -33606,6 +33616,10 @@
                               "favorite": {
                                 "type": "boolean"
                               },
+                              "here": {
+                                "type": "number",
+                                "description": "people with the room open right now"
+                              },
                               "games": {
                                 "type": "object",
                                 "properties": {
@@ -33679,6 +33693,7 @@
                               "decoration",
                               "audioLive",
                               "favorite",
+                              "here",
                               "games",
                               "playing",
                               "battle",
@@ -33962,6 +33977,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -34035,6 +34054,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -34260,6 +34280,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -34333,6 +34357,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -34652,6 +34677,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -34725,6 +34754,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -35065,6 +35095,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -35138,6 +35172,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -35373,6 +35408,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -35446,6 +35485,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -38424,6 +38464,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -38497,6 +38541,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -46409,6 +46454,10 @@
                         "favorite": {
                           "type": "boolean"
                         },
+                        "here": {
+                          "type": "number",
+                          "description": "people with the room open right now"
+                        },
                         "games": {
                           "type": "object",
                           "properties": {
@@ -46482,6 +46531,7 @@
                         "decoration",
                         "audioLive",
                         "favorite",
+                        "here",
                         "games",
                         "playing",
                         "battle",
@@ -74169,6 +74219,10 @@
                               "favorite": {
                                 "type": "boolean"
                               },
+                              "here": {
+                                "type": "number",
+                                "description": "people with the room open right now"
+                              },
                               "games": {
                                 "type": "object",
                                 "properties": {
@@ -74242,6 +74296,7 @@
                               "decoration",
                               "audioLive",
                               "favorite",
+                              "here",
                               "games",
                               "playing",
                               "battle",
@@ -78317,6 +78372,7 @@
               "enum": [
                 "quiz",
                 "ludo",
+                "snakes",
                 "domino",
                 "word",
                 "connect4",
@@ -79028,6 +79084,7 @@
                       "enum": [
                         "quiz",
                         "ludo",
+                        "snakes",
                         "domino",
                         "word",
                         "connect4",
@@ -79462,6 +79519,7 @@
                     "enum": [
                       "quiz",
                       "ludo",
+                      "snakes",
                       "domino",
                       "word",
                       "connect4",
@@ -81085,7 +81143,7 @@
           "Games"
         ],
         "summary": "Make a move",
-        "description": "quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}. The server decides everything, dice included.\n\nRate limit: 240 requests per 60 seconds.",
+        "description": "quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}. The server decides everything, dice included.\n\nRate limit: 240 requests per 60 seconds.",
         "parameters": [
           {
             "name": "id",
@@ -89374,6 +89432,12 @@
                             "readReceipts": {
                               "type": "boolean"
                             },
+                            "showTyping": {
+                              "type": "boolean"
+                            },
+                            "roomPresence": {
+                              "type": "boolean"
+                            },
                             "notifications": {
                               "type": "object",
                               "properties": {
@@ -89481,6 +89545,8 @@
                             "createdAt",
                             "privacy",
                             "readReceipts",
+                            "showTyping",
+                            "roomPresence",
                             "notifications",
                             "hasPassword",
                             "hasRecoveryCode",
@@ -89780,6 +89846,12 @@
                             "readReceipts": {
                               "type": "boolean"
                             },
+                            "showTyping": {
+                              "type": "boolean"
+                            },
+                            "roomPresence": {
+                              "type": "boolean"
+                            },
                             "notifications": {
                               "type": "object",
                               "properties": {
@@ -89887,6 +89959,8 @@
                             "createdAt",
                             "privacy",
                             "readReceipts",
+                            "showTyping",
+                            "roomPresence",
                             "notifications",
                             "hasPassword",
                             "hasRecoveryCode",
@@ -90152,6 +90226,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -90259,6 +90339,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -90608,6 +90690,12 @@
                             "readReceipts": {
                               "type": "boolean"
                             },
+                            "showTyping": {
+                              "type": "boolean"
+                            },
+                            "roomPresence": {
+                              "type": "boolean"
+                            },
                             "notifications": {
                               "type": "object",
                               "properties": {
@@ -90715,6 +90803,8 @@
                             "createdAt",
                             "privacy",
                             "readReceipts",
+                            "showTyping",
+                            "roomPresence",
                             "notifications",
                             "hasPassword",
                             "hasRecoveryCode",
@@ -91108,6 +91198,12 @@
                             "readReceipts": {
                               "type": "boolean"
                             },
+                            "showTyping": {
+                              "type": "boolean"
+                            },
+                            "roomPresence": {
+                              "type": "boolean"
+                            },
                             "notifications": {
                               "type": "object",
                               "properties": {
@@ -91215,6 +91311,8 @@
                             "createdAt",
                             "privacy",
                             "readReceipts",
+                            "showTyping",
+                            "roomPresence",
                             "notifications",
                             "hasPassword",
                             "hasRecoveryCode",
@@ -92188,6 +92286,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -92295,6 +92399,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -92381,6 +92487,12 @@
                     ]
                   },
                   "readReceipts": {
+                    "type": "boolean"
+                  },
+                  "showTyping": {
+                    "type": "boolean"
+                  },
+                  "roomPresence": {
                     "type": "boolean"
                   }
                 },
@@ -92567,6 +92679,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -92674,6 +92792,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -93042,6 +93162,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -93149,6 +93275,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -93412,6 +93540,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -93519,6 +93653,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -93772,6 +93908,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -93879,6 +94021,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -94213,6 +94357,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -94320,6 +94470,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -94611,6 +94763,12 @@
                         "readReceipts": {
                           "type": "boolean"
                         },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
                         "notifications": {
                           "type": "object",
                           "properties": {
@@ -94718,6 +94876,8 @@
                         "createdAt",
                         "privacy",
                         "readReceipts",
+                        "showTyping",
+                        "roomPresence",
                         "notifications",
                         "hasPassword",
                         "hasRecoveryCode",
@@ -98472,8 +98632,9 @@
                               "minimum": 1,
                               "maximum": 10000
                             },
-                            "allowDuplicateNames": {
+                            "uniqueNames": {
                               "default": true,
+                              "description": "one owner for every name: no username or display name may look like another person's",
                               "type": "boolean"
                             },
                             "nameMin": {
@@ -98545,7 +98706,7 @@
                           "required": [
                             "enabled",
                             "maxPerIpPerHour",
-                            "allowDuplicateNames",
+                            "uniqueNames",
                             "nameMin",
                             "nameMax",
                             "bannedWords",
@@ -99418,7 +99579,7 @@
                         "minimum": 1,
                         "maximum": 10000
                       },
-                      "allowDuplicateNames": {
+                      "uniqueNames": {
                         "type": "boolean"
                       },
                       "nameMin": {
@@ -100067,8 +100228,9 @@
                               "minimum": 1,
                               "maximum": 10000
                             },
-                            "allowDuplicateNames": {
+                            "uniqueNames": {
                               "default": true,
+                              "description": "one owner for every name: no username or display name may look like another person's",
                               "type": "boolean"
                             },
                             "nameMin": {
@@ -100140,7 +100302,7 @@
                           "required": [
                             "enabled",
                             "maxPerIpPerHour",
-                            "allowDuplicateNames",
+                            "uniqueNames",
                             "nameMin",
                             "nameMax",
                             "bannedWords",

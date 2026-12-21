@@ -5,6 +5,7 @@ import { AppError } from '../../config/errors.js';
 import { sameId } from '../../lib/infra.js';
 import { containsWord, escapeRegex, hasLink, parseDisplayName } from '../../lib/names.js';
 import { getSettings } from '../settings/settings.js';
+import { nameFree } from '../users/nameClaims.js';
 import { User } from '../users/user.model.js';
 import { UserCard, cardMap } from '../users/users.dto.js';
 import { Media, provider } from '../media/media.service.js';
@@ -204,6 +205,8 @@ api.route({
     if (product.kind === 'name_style') {
       if (!body.text || !englishOnly(body.text)) throw new AppError('NAME_ENGLISH_ONLY');
       const { name } = parseDisplayName(body.text, (await getSettings()).registration);
+      // A styled name is still a name: it may be my own name in English letters, never someone else's.
+      if (!await nameFree(name, user._id)) throw new AppError('NAME_TAKEN');
       if (!body.confirm) throw new AppError('CONFIRM_REQUIRED', { preview: stylize(name, render.style) });
       render.text = stylize(name, render.style);
     }

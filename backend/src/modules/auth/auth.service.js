@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import argon2 from 'argon2';
+import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { AppError } from '../../config/errors.js';
@@ -14,6 +15,7 @@ import { notify } from '../notifications/notifications.service.js';
 import { Device, Session } from './auth.models.js';
 import { assertNetwork } from './bans.js';
 import { assertUsable } from './guards.js';
+import { claimNames, releaseNames } from '../users/nameClaims.js';
 
 const ACCESS_TTL = 15 * 60;
 const REFRESH_DAYS = 60;
@@ -60,19 +62,21 @@ export async function register({ username, password, displayName = username, lan
   if (await Device.exists({ publicKey: device.publicKey })) throw new AppError('DEVICE_EXISTS');
   await rateLimit(`register:${ip}`, registration.maxPerIpPerHour, 3600);
 
-  if (!registration.allowDuplicateNames) {
-    // The short lock closes the gap between checking a name and saving it.
-    const locked = await redis.set(`namelock:${key}`, '1', 'EX', 10, 'NX');
-    if (!locked || await User.exists({ nameKey: key, status: { $ne: 'deleted' } })) {
-      throw new AppError('NAME_TAKEN', { suggestions: await suggestNames(name, registration.nameMax) });
-    }
+  // The names are taken before the account exists, under a claim of their own, so two people never get one.
+  const holder = new mongoose.Types.ObjectId();
+  try {
+    await claimNames(holder, [[username, 'USERNAME_TAKEN'], [name, 'NAME_TAKEN']]);
+  } catch (err) {
+    await releaseNames(holder);
+    if (err.code === 'NAME_TAKEN') throw new AppError('NAME_TAKEN', { suggestions: await suggestNames(name, registration.nameMax) });
+    throw err;
   }
 
   for (let attempt = 0; ; attempt += 1) {
     const publicId = randomPublicId();
     try {
       return await inTransaction(async (db) => {
-        const [user] = await User.create([{ publicId, username, passwordHash, passwordSetAt: new Date(), displayName: name, nameKey: key, lang }], { session: db });
+        const [user] = await User.create([{ _id: holder, publicId, username, passwordHash, passwordSetAt: new Date(), displayName: name, nameKey: key, lang }], { session: db });
         const [dev] = await Device.create([{ ...device, user: user._id }], { session: db });
         const session = await openSession(user._id, dev._id, ip, db);
         if (signupCoins) {
@@ -82,6 +86,7 @@ export async function register({ username, password, displayName = username, lan
         return { user: user.toObject(), tokens: tokensFor(session) };
       });
     } catch (err) {
+      if (!isDuplicate(err) || attempt > 4 || err.keyPattern?.username || err.keyPattern?.publicKey) await releaseNames(holder);
       if (!isDuplicate(err) || attempt > 4) throw err;
       if (err.keyPattern?.username) throw new AppError('USERNAME_TAKEN');
       if (err.keyPattern?.publicKey) throw new AppError('DEVICE_EXISTS');

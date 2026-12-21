@@ -684,7 +684,8 @@ export function defineSpace(cfg) {
   api.route({
     method: 'get', path: '/:id/messages', summary: 'Messages; `before` scrolls up, `after` catches up (oldest first)', params: byId, query: z.object({ before: z.coerce.number().int().positive().optional(), after: z.coerce.number().int().min(0).optional(), limit: z.coerce.number().int().min(1).max(100).default(40) }), response: z.object({ items: z.array(MessageDto), hasMore: z.boolean() }),
     handler: async ({ user, params, query }) => {
-      const { space, member } = await enter(user._id, params.id, { read: true });
+      // Messages are for members only: a guest sees the place and its door, never what is said inside.
+      const { space, member } = await enter(user._id, params.id);
       const forward = query.after !== undefined;
       const rows = await Msg.find({ space: space._id, $and: [{}, ...since(member), ...await unseen(user._id)], ...(forward ? { seq: { $gt: query.after } } : query.before ? { seq: { $lt: query.before } } : {}) }).sort({ seq: forward ? 1 : -1 }).limit(query.limit + 1).lean();
       return { items: await toMessages(user._id, space, rows.slice(0, query.limit)), hasMore: rows.length > query.limit };
@@ -696,7 +697,7 @@ export function defineSpace(cfg) {
     return { items: await toMessages(user._id, space, items), nextCursor };
   };
   api.route({ method: 'get', path: '/:id/search', summary: 'Search messages here', limit: [60, 60], params: byId, query: pageQuery(30).extend({ q: z.string().trim().min(2).max(80) }), response: page(MessageDto), handler: async ({ user, params, query }) => { const at = await enter(user._id, params.id); return listMessages(user, at, { searchKey: { $regex: escapeRegex(foldText(query.q)) } }, query); } });
-  api.route({ method: 'get', path: '/:id/pinned', summary: 'Pinned messages', params: byId, query: pageQuery(), response: page(MessageDto), handler: async ({ user, params, query }) => { const at = await enter(user._id, params.id, { read: true }); return listMessages(user, at, { pinnedAt: { $type: 'date' } }, query); } });
+  api.route({ method: 'get', path: '/:id/pinned', summary: 'Pinned messages', params: byId, query: pageQuery(), response: page(MessageDto), handler: async ({ user, params, query }) => { const at = await enter(user._id, params.id); return listMessages(user, at, { pinnedAt: { $type: 'date' } }, query); } });
   api.route({ method: 'get', path: '/:id/media', summary: 'Shared media and documents', params: byId, query: pageQuery().extend({ kind: z.enum(['visual', 'audio', 'document']).default('visual') }), response: page(MessageDto), handler: async ({ user, params, query }) => { const at = await enter(user._id, params.id); return listMessages(user, at, { type: { $in: { visual: ['image', 'video'], audio: ['voice', 'audio'], document: ['document'] }[query.kind] } }, query); } });
   api.route({ method: 'post', path: '/:id/messages', summary: 'Send a message', params: byId, body: SendInput, response: MessageDto, handler: async ({ user, params, body }) => { const { space, message } = await send(user, params.id, body); return (await toMessages(user._id, space, [message]))[0]; } });
   const findMessage = async (space, messageId) => { const m = await Msg.findOne({ _id: messageId, space: space._id, deletedAt: null }).lean(); if (!m) throw new AppError('NOT_FOUND'); return m; };

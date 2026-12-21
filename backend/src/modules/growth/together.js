@@ -5,13 +5,14 @@ import { createApi, id, OK, ok } from '../../lib/http.js';
 import { AppError } from '../../config/errors.js';
 import { isDuplicate, pairKey, sameId } from '../../lib/infra.js';
 import { containsWord } from '../../lib/names.js';
-import { emitTo, emitToUser, peopleIn } from '../../lib/bus.js';
+import { emitTo, emitToUser } from '../../lib/bus.js';
 import { getSettings } from '../settings/settings.js';
 import { notify } from '../notifications/notifications.service.js';
 import { relationTo } from '../social/relations.js';
 import { rooms } from '../spaces/rooms.js';
 import { User } from '../users/user.model.js';
 import { UserCard, cardMap } from '../users/users.dto.js';
+import { hereIds } from '../spaces/here.js';
 
 const { Schema } = mongoose;
 const oid = Schema.Types.ObjectId;
@@ -31,7 +32,7 @@ async function toBonds(viewer, owner, rows) {
 export async function partnerIn(userId, roomId) {
   const b = await Bond.findOne({ users: userId, kind: 'duo', state: 'active' }).lean();
   const other = b?.users.find((u) => !sameId(u, userId));
-  if (!other || !(await peopleIn(rooms.channel(roomId))).includes(String(other))) return null;
+  if (!other || !(await hereIds(roomId)).includes(String(other))) return null;
   return { id: String(other), name: (await User.findById(other).select('displayName').lean())?.displayName ?? '' };
 }
 /** One pair has one bond, and one person has one "duo" and five bonds in all. */

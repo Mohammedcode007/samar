@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { id, OK, ok, page, pageQuery, cursorFilter, paginate } from '../../lib/http.js';
 import { AppError } from '../../config/errors.js';
 import { escapeRegex, nameKey } from '../../lib/names.js';
-import { emitAll, emitTo, onLogout, peopleIn } from '../../lib/bus.js';
-import { UserCard, cardMap } from '../users/users.dto.js';
+import { emitAll, emitTo, onLogout } from '../../lib/bus.js';
+import { UserCard, cardMap, publicCards } from '../users/users.dto.js';
 import { getSettings } from '../settings/settings.js';
 import { Catalog, Item, SLOTS, view } from '../catalog/catalog.js';
 import { ownedItem } from '../economy/store.js';
@@ -12,13 +12,14 @@ import { giftPlaces } from '../economy/gifts.js';
 import { ensureWallet, idempotencyKey, once, pushWallet, spend } from '../economy/wallet.js';
 import { notify } from '../notifications/notifications.service.js';
 import { defineSpace } from './space.js';
+import { depart, hereCounts, hereIds } from './here.js';
 
 const { Schema } = mongoose;
 const favoriteSchema = new Schema({ user: Schema.Types.ObjectId, room: Schema.Types.ObjectId }, { timestamps: true, collection: 'room_favorites' });
 favoriteSchema.index({ user: 1, room: 1 }, { unique: true });
 const Favorite = mongoose.model('RoomFavorite', favoriteSchema);
 
-const boostSchema = new Schema({ room: { type: Schema.Types.ObjectId, ref: 'Room', required: true }, user: { type: Schema.Types.ObjectId, required: true }, package: Schema.Types.ObjectId, nameAr: String, nameEn: String, hours: Number, price: Number, startsAt: Date, endsAt: Date, stopped: { type: Boolean, default: false }, key: { type: String, unique: true } }, { timestamps: true, collection: 'room_boosts' });
+const boostSchema = new Schema({ room: { type: Schema.Types.ObjectId, ref: 'Room', required: true }, user: { type: Schema.Types.ObjectId, required: true }, package: Schema.Types.ObjectId, nameAr: String, nameEn: String, hours: Number, price: Number, startsAt: Date, endsAt: Date, stopped: { type: Boolean, default: false }, told: { type: Boolean, default: false }, key: { type: String, unique: true } }, { timestamps: true, collection: 'room_boosts' });
 boostSchema.index({ room: 1, _id: -1 });
 export const RoomBoost = mongoose.model('RoomBoost', boostSchema);
 
@@ -47,14 +48,15 @@ export const rooms = defineSpace({
   },
   indexes: [{ status: 1, listed: 1, memberCount: -1 }, { boostedUntil: 1 }, { status: 1, listed: 1, lastMessageAt: -1 }],
   input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean() },
-  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean() },
+  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean() },
   async extraView(viewer, rows) {
     const fav = new Set((await Favorite.find({ user: viewer, room: { $in: rows.map((r) => r._id) } }).distinct('room')).map(String));
-    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch) });
+    const here = await hereCounts(rows.map((r) => r._id));
+    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch) });
   },
   guestRead: (room) => room.joinMode === 'open',
   afterMessage: async (room, user, message) => { for (const step of rooms.onMessage) await step(room, user, message); },
-  onLeave: (room, userId) => rooms.hooks.leave?.(room, userId),
+  onLeave: async (room, userId) => { await depart(room._id, userId); await rooms.hooks.leave?.(room, userId); },
   onRemove: (room) => rooms.hooks.remove?.(room),
   routes: {
     before({ api, Space, SpaceDto, toSpaces }) {
@@ -98,7 +100,7 @@ export const rooms = defineSpace({
         method: 'get', path: '/:id/online', summary: 'Who has the room open now', params: byId, response: z.object({ count: z.number(), users: z.array(UserCard.extend({ role: z.string().nullable() })) }),
         handler: async ({ user, params }) => {
           await enter(user._id, params.id, { read: true });
-          const ids = await peopleIn(channel(params.id));
+          const ids = await hereIds(params.id);
           // People who hide that they are online are counted, not named.
           const [cards, members] = await Promise.all([cardMap(user._id, ids.slice(0, 100)), Member.find({ space: params.id, user: { $in: ids.slice(0, 100) }, state: 'active' }).select('user role').lean()]);
           const role = new Map(members.map((m) => [String(m.user), m.role]));
@@ -137,6 +139,13 @@ export const rooms = defineSpace({
           await log(space, user._id, 'boost', null, { hours: boost.hours });
           await pushWallet(user._id);
           emitTo(channel(space._id), 'room:update', { id: String(space._id) });
+          // Everyone inside sees who lifted the room, with its own effect, and the line stays in the chat.
+          if (!boost.told) {
+            await RoomBoost.updateOne({ _id: boost._id }, { told: true });
+            await rooms.announce(space, user._id, 'boosted', null, { hours: boost.hours, until: boost.endsAt });
+            const card = (await publicCards([user._id])).get(String(user._id));
+            emitTo(channel(space._id), 'room:boosted', { id: String(space._id), user: card, hours: boost.hours });
+          }
           return toBoost(boost);
         },
       });
