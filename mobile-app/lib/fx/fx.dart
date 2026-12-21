@@ -379,7 +379,15 @@ class _Once extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    paintFx(_Brush(canvas), effect, size.width, size.height, t, power: power);
+    paintFx(
+      _Brush(canvas),
+      effect,
+      size.width,
+      size.height,
+      t,
+      power: power,
+      seconds: seconds,
+    );
     canvas.restore();
   }
 
@@ -472,10 +480,21 @@ class _GiftStageState extends State<GiftStage>
                 children: [
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _StagePainter(widget.effect, t, power),
+                      painter: _StagePainter(
+                        widget.effect,
+                        t,
+                        power,
+                        widget.seconds,
+                      ),
                     ),
                   ),
-                  for (final pose in actorPoses(widget.effect, w, h, t))
+                  for (final pose in actorPoses(
+                    widget.effect,
+                    w,
+                    h,
+                    t,
+                    seconds: widget.seconds,
+                  ))
                     Positioned(
                       // An emoji's font size is about two thirds of the picture it draws.
                       left: pose.x - pose.size * .75,
@@ -504,9 +523,9 @@ class _GiftStageState extends State<GiftStage>
 }
 
 class _StagePainter extends CustomPainter {
-  _StagePainter(this.effect, this.t, this.power);
+  _StagePainter(this.effect, this.t, this.power, this.seconds);
   final String effect;
-  final double t, power;
+  final double t, power, seconds;
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -517,6 +536,7 @@ class _StagePainter extends CustomPainter {
       size.height,
       t,
       power: power,
+      seconds: seconds,
     );
   }
 

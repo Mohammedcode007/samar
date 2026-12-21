@@ -156,6 +156,27 @@ void main() {
     },
   );
 
+  test(
+    'a gift set to stay longer crosses more slowly and still leaves at its end',
+    () {
+      expect(giftSeconds('lion_roar', 0), actors['lion_roar']!.seconds);
+      expect(giftSeconds('lion_roar', 12), 12);
+      expect(giftSeconds('hearts', null), 4.2);
+      expect(giftSeconds('hearts', 99), 20);
+      double where(double t, double? seconds) =>
+          actorPoses('horse_run', 360, 720, t, seconds: seconds).single.x;
+      expect(
+        where(2, 12) > where(2, null),
+        true,
+      ); // slower: still further right
+      expect(
+        actorPoses('horse_run', 360, 720, 11.9, seconds: 12).isEmpty ||
+            actorPoses('horse_run', 360, 720, 11.9, seconds: 12).single.x < 0,
+        true,
+      );
+    },
+  );
+
   test('gifts in the list move more as they cost more, and never far', () {
     expect(giftTier(10), 0);
     expect(giftTier(100), 1);

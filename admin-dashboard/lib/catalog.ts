@@ -15,6 +15,7 @@ export const FIELD: Record<string, string> = {
   sound: 'صوت الهدية',
   faces: 'الحيوان باصص لـ',
   soundUrl: 'صوت خاص',
+  seconds: 'مدة الظهور (ثواني)',
 };
 export const VALUE: Record<string, string> = {
   common: 'عادي', uncommon: 'غير شائع', rare: 'نادر', epic: 'ملحمي', legendary: 'أسطوري', mythic: 'خرافي', permanent: 'دائم', timed: 'مؤقت', consumable: 'يُستهلك', chat: 'المحادثة', room: 'الغرفة', profile: 'الملف الشخصي', global: 'كل مكان', group: 'المجموعة', low: 'منخفضة', normal: 'عادية', high: 'عالية', urgent: 'عاجلة',

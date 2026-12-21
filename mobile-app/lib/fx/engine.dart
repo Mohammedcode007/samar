@@ -270,9 +270,15 @@ void paintFx(
   double h,
   double t, {
   double power = 1,
+  double? seconds,
 }) {
   final u = math.min(w, h) / 400; // sizes stay in proportion on any screen
-  if (_paintActor(c, name, w, h, t, power, u)) return;
+  _length = seconds;
+  try {
+    if (_paintActor(c, name, w, h, t, power, u)) return;
+  } finally {
+    _length = null;
+  }
   switch (name) {
     case 'hearts':
       _rising(c, w, h, t, power, 26, (i, x, y, a) {

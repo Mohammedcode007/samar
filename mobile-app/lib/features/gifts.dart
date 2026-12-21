@@ -119,7 +119,7 @@ void tryGift(BuildContext context, Json gift) {
   final effect = gift['effect'] as String? ?? 'sparkle';
   if (context.still) return;
   if (!(actors.containsKey(effect) && hasArt(gift))) {
-    playFx(context, effect, seconds: actorSeconds(effect) ?? 3.5);
+    playFx(context, effect, seconds: giftSeconds(effect, gift['seconds']));
     return;
   }
   final overlay = Overlay.of(context, rootOverlay: true);
@@ -129,7 +129,7 @@ void tryGift(BuildContext context, Json gift) {
       child: GiftStage(
         effect,
         art: giftArt(gift),
-        seconds: actorSeconds(effect)!,
+        seconds: giftSeconds(effect, gift['seconds']),
         facesRight: gift['faces'] == 'right',
         onDone: () => entry.remove(),
       ),
@@ -505,7 +505,7 @@ class GiftEffect extends ConsumerStatefulWidget {
 
   /// How long the gift stays on the screen.
   static double seconds(Json gift) =>
-      actorSeconds(gift['effect'] as String? ?? '') ?? 4.2;
+      giftSeconds(gift['effect'] as String?, gift['seconds']);
 
   @override
   ConsumerState<GiftEffect> createState() => _GiftEffectState();
@@ -603,8 +603,8 @@ class _GiftEffectState extends ConsumerState<GiftEffect> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const _Dim(),
-          FxOnce(effect, seconds: 4.2),
+          _Dim(seconds: GiftEffect.seconds(gift)),
+          FxOnce(effect, seconds: GiftEffect.seconds(gift)),
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

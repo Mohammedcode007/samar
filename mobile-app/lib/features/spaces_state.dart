@@ -252,8 +252,10 @@ class SpaceController
         'gift',
         Duration(
           milliseconds:
-              ((actorSeconds(asJson(next['gift'])['effect'] as String? ?? '') ??
-                          4.2) *
+              (giftSeconds(
+                        asJson(next['gift'])['effect'] as String?,
+                        asJson(next['gift'])['seconds'],
+                      ) *
                       1000)
                   .round(),
         ),

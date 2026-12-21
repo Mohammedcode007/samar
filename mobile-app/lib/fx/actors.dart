@@ -58,6 +58,9 @@ void Function(ActorPose)? _sink;
 /// whose own legs and wings move, so it only glides with a gentle sway.
 double _calm = 1;
 
+/// How long this showing lasts, when a gift is set to stay longer than its animal's own time.
+double? _length;
+
 /// The places of the moving pictures of [name] at [t]: one, or one per animal of a herd.
 List<ActorPose> actorPoses(
   String name,
@@ -65,15 +68,18 @@ List<ActorPose> actorPoses(
   double h,
   double t, {
   bool natural = true,
+  double? seconds,
 }) {
   final out = <ActorPose>[];
   _sink = out.add;
   _calm = natural ? .18 : 1;
+  _length = seconds;
   try {
     _paintActor(const _Nothing(), name, w, h, t, 1, math.min(w, h) / 400);
   } finally {
     _sink = null;
     _calm = 1;
+    _length = null;
   }
   return out;
 }
@@ -87,14 +93,17 @@ void paintStage(
   double h,
   double t, {
   double power = 1,
+  double? seconds,
 }) {
   _sink = (_) {};
   _calm = .18;
+  _length = seconds;
   try {
     _paintActor(c, name, w, h, t, power, math.min(w, h) / 400);
   } finally {
     _sink = null;
     _calm = 1;
+    _length = null;
   }
 }
 
@@ -522,6 +531,14 @@ const actors = <String, Actor>{
 
 double? actorSeconds(String name) => actors[name]?.seconds;
 
+/// How long a gift stays on the screen: the time the team set for it in the dashboard,
+/// else its animal's own time, else 4.2 seconds.
+double giftSeconds(String? effect, Object? chosen) {
+  final set = chosen is num ? chosen.toDouble() : 0.0;
+  if (set > 0) return set.clamp(2, 20).toDouble();
+  return actors[effect]?.seconds ?? 4.2;
+}
+
 /// The sound a gift makes: the one the team chose for it, else its animal's own.
 String giftSound(String? effect, String? chosen) => switch (chosen) {
   'none' => '',
@@ -769,7 +786,7 @@ bool _paintActor(
   final a = actors[name];
   if (a == null) return false;
   final size = 112 * u * a.size;
-  final p = _clamp(t / a.seconds);
+  final p = _clamp(t / (_length ?? a.seconds));
   final tt = t;
   c.glow(
     w / 2,
