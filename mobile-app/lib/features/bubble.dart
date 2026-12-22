@@ -437,13 +437,15 @@ class MessageBubble extends ConsumerWidget {
       fontWeight: m.style?['bold'] == true ? FontWeight.w600 : null,
       fontStyle: m.style?['italic'] == true ? FontStyle.italic : null,
     );
-    final showSender = chat == null && !mine && !tight && sender != null;
+    // In a room everyone, me too, writes under a name and a picture on the same side, as in a hall.
+    final side = mine && chat != null;
+    final showSender = chat == null && !tight && sender != null;
     final counts = chat != null
         ? {for (final r in m.reactions) r.emoji: 1}
         : m.counts;
 
     final bubble = Column(
-      crossAxisAlignment: mine
+      crossAxisAlignment: side
           ? CrossAxisAlignment.end
           : CrossAxisAlignment.start,
       children: [
@@ -489,8 +491,8 @@ class MessageBubble extends ConsumerWidget {
                     borderRadius: BorderRadiusDirectional.only(
                       topStart: round,
                       topEnd: round,
-                      bottomStart: mine ? round : point,
-                      bottomEnd: mine ? point : round,
+                      bottomStart: side ? round : point,
+                      bottomEnd: side ? point : round,
                     ),
                   ),
             child: Padding(
@@ -593,7 +595,7 @@ class MessageBubble extends ConsumerWidget {
         color: selected ? c.accent.withAlpha(40) : Colors.transparent,
         child: Padding(
           padding: EdgeInsets.fromLTRB(12, tight ? 2 : 10, 12, 0),
-          child: chat != null || mine
+          child: chat != null
               ? Align(
                   alignment: mine
                       ? AlignmentDirectional.centerEnd

@@ -24,7 +24,7 @@ export const ACTIONS: Record<string, string> = {
   'room.update': 'تعديل غرفة', 'room.remove': 'حذف غرفة', 'group.update': 'تعديل مجموعة', 'group.remove': 'حذف مجموعة', 'support.update': 'تعديل تذكرة', catalog: 'تعديلات الكتالوج',
   'report.dismissed': 'رفض بلاغ', 'settings.update': 'تعديل الإعدادات',
 };
-export const LEDGER: Record<string, string> = { coin_purchase: 'شراء كوينز', charge: 'شحن من الإدارة', store_purchase: 'شراء من المتجر', gift_send: 'إرسال هدية', gift_reward: 'نصيب من هدية', boost: 'تعزيز غرفة', subscription: 'اشتراك', promo: 'منحة', adjustment: 'خصم إداري', refund: 'استرداد', reward: 'مكافأة مهمة أو مستوى', referral: 'دعوة صديق', family: 'عائلة', earning: 'أرباح غرفة' };
+export const LEDGER: Record<string, string> = { coin_purchase: 'شراء كوينز', charge: 'شحن من الإدارة', store_purchase: 'شراء من المتجر', gift_send: 'إرسال هدية', gift_reward: 'نصيب من هدية', boost: 'تعزيز غرفة', subscription: 'اشتراك', promo: 'منحة', adjustment: 'خصم إداري', refund: 'استرداد', reward: 'مكافأة مهمة أو مستوى', referral: 'دعوة صديق', family: 'عائلة', earning: 'أرباح غرفة', rename: 'تغيير الاسم الظاهر' };
 export const GAMES: Record<string, string> = { quiz: 'المسابقة', ludo: 'لودو', snakes: 'السلم والثعبان', domino: 'دومينو', word: 'كلمة السر', connect4: 'أربعة في صف', race: 'سباق الحساب', talent: 'مسرح المواهب', pool: 'البلياردو', hop: 'الحجلة' };
 export const PRIORITY: Record<string, string> = { low: 'منخفضة', normal: 'عادية', high: 'عالية', urgent: 'عاجلة' };
 export const money = (minor: number, currency: string) => new Intl.NumberFormat('ar-EG', { style: 'currency', currency: currency || 'EGP' }).format(minor / 100);

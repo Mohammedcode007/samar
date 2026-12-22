@@ -261,7 +261,6 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final Me _me = ref.read(meProvider)!;
   late final _name = TextEditingController(text: _me.displayName);
-  late final _username = TextEditingController(text: _me.username);
   late final _bio = TextEditingController(text: _me.bio);
   late final _city = TextEditingController(text: _me.city ?? '');
   late String? _country = _me.country;
@@ -269,7 +268,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _username, _bio, _city]) {
+    for (final c in [_name, _bio, _city]) {
       c.dispose();
     }
     super.dispose();
@@ -309,16 +308,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _save() async {
     final api = ref.read(apiProvider);
     final session = ref.read(sessionProvider.notifier);
-    final username = _username.text.trim().toLowerCase();
-    if (username != ref.read(meProvider)!.username) {
+    // The shown name changes a few times a month, for coins: say so and ask first.
+    if (_name.text.trim() != ref.read(meProvider)!.displayName) {
+      final rule = asJson(await api.get('/users/me/rename'));
+      if (!mounted) return;
+      final s = context.s;
+      if ((rule['left'] as int) <= 0) {
+        return toast(context, s('rename.none'));
+      }
+      final price = rule['price'] as int;
+      final yes = await confirm(
+        context,
+        s('rename.title'),
+        s(price > 0 ? 'rename.paid' : 'rename.free', {
+          'price': context.number(price),
+          'left': context.number(rule['left'] as int),
+          'max': context.number(rule['max'] as int),
+        }),
+      );
+      if (!yes || !mounted) return;
       session.update(
-        await api.put('/users/me/username', {'username': username}),
+        await api.put('/users/me/display-name', {'displayName': _name.text}),
       );
     }
     final city = _city.text.trim();
     session.update(
       await api.patch('/users/me', {
-        'displayName': _name.text,
         'bio': _bio.text.trim(),
         'city': city.isEmpty ? null : city,
         'country': _country,
@@ -375,17 +390,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           gap,
           TextField(
             controller: _name,
-            decoration: InputDecoration(labelText: s('displayName')),
+            decoration: InputDecoration(
+              labelText: s('displayName'),
+              helperText: s('rename.hint'),
+            ),
           ),
           gap,
-          TextField(
-            controller: _username,
-            textDirection: TextDirection.ltr,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: s('username'),
-              helperText: s('usernameHint'),
+          // The name used to sign in was chosen once and stays.
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(
+              '@${me.username}',
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.start,
             ),
+            subtitle: Text(s('usernameLocked')),
           ),
           gap,
           TextField(

@@ -83,6 +83,7 @@ export async function seedCatalog() {
   await seedLuxury(n, g);
   await seedJewels(n);
   await seedAnimals(n);
+  await seedRoomLooks(n);
   return faces;
 }
 
@@ -168,4 +169,29 @@ async function seedAnimals(n) {
     ['فلامنجو', 'Flamingo', '🦩', 700, 'flamingo', 'rare'], ['بجعة', 'Swan', '🦢', 900, 'swan', 'rare'], ['غزال', 'Deer', '🦌', 1100, 'deer', 'epic'],
     ['حمير وحشية', 'Zebras', '🦓', 1300, 'zebra', 'epic'], ['زرافة', 'Giraffe', '🦒', 3000, 'giraffe', 'legendary'], ['حوت', 'Whale', '🐋', 6000, 'whale', 'mythic'],
   ].map(([a, e, icon, price, effect, rarity]) => n(a, e, { icon, price, effect, rarity, category: 'animals', places: ['chat', 'room', 'profile'] })));
+}
+
+/** The fifth collection: looks for a room, shown in the list of rooms (a frame, the colors of its name, a badge). */
+async function seedRoomLooks(n) {
+  const frame = (style, colors) => ({ type: 'frame', style, colors });
+  const name = (colors, shine = false) => ({ type: 'gradient', colors, shine });
+  const badge = (value, glow) => ({ type: 'emoji', value, glow });
+  await add('products', [
+    ['إطار ذهبي', 'Gold frame', 'room_frame', frame('gold', ['#F7D774', '#B8862E', '#FFF1B8']), 800, 'rare'],
+    ['إطار نيون', 'Neon frame', 'room_frame', frame('neon', ['#3DF2FF', '#B04FD8', '#3DF2FF']), 1200, 'epic'],
+    ['إطار النار', 'Fire frame', 'room_frame', frame('fire', ['#FF3D2E', '#FF9F2E', '#FFE15A']), 2000, 'epic'],
+    ['إطار الماس', 'Diamond frame', 'room_frame', frame('diamond', ['#E8F7FF', '#8FD3FF', '#FFFFFF', '#B9A7FF']), 3500, 'legendary'],
+    ['إطار قوس قزح', 'Rainbow frame', 'room_frame', frame('rainbow', ['#FF5A5A', '#FFB13D', '#FFE15A', '#5BD67A', '#4FA7E0', '#B58BF5']), 5000, 'mythic'],
+    ['اسم ذهبي لامع', 'Shining gold name', 'room_name', name(['#FFE8A3', '#D4A23A', '#FFF6D5'], true), 600, 'rare'],
+    ['اسم الغروب', 'Sunset name', 'room_name', name(['#FF8A3D', '#FF4F8B']), 500, 'uncommon'],
+    ['اسم الشفق', 'Aurora name', 'room_name', name(['#5BE3A6', '#6C7CFF', '#C56CFF'], true), 900, 'epic'],
+    ['اسم ملكي', 'Royal name', 'room_name', name(['#B58BF5', '#F2C12E'], true), 1500, 'legendary'],
+    ['شارة التاج', 'Crown badge', 'room_badge', badge('👑', '#F2C12E'), 500, 'rare'],
+    ['شارة النار', 'Fire badge', 'room_badge', badge('🔥', '#FF6A2E'), 300, 'uncommon'],
+    ['شارة الماسة', 'Diamond badge', 'room_badge', badge('💎', '#8FD3FF'), 1000, 'epic'],
+    ['شارة النجمة', 'Star badge', 'room_badge', badge('⭐', '#FFE15A'), 300, 'uncommon'],
+    ['شارة الأسد', 'Lion badge', 'room_badge', badge('🦁', '#E0A55C'), 800, 'rare'],
+    ['شارة القلب', 'Heart badge', 'room_badge', badge('💖', '#FF5A9E'), 300, 'uncommon'],
+    ['شارة الموسيقى', 'Music badge', 'room_badge', badge('🎵', '#B04FD8'), 300, 'uncommon'],
+  ].map(([a, e, kind, render, price, rarity]) => n(`غرفة: ${a}`, `Room: ${e}`, { category: 'rooms', kind, render, price, rarity })));
 }

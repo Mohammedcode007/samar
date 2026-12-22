@@ -20,6 +20,7 @@ class UserCard {
     this.online,
     this.lastSeenAt,
     this.look = const Look(),
+    this.bot = false,
   });
 
   factory UserCard.fromJson(Json j) => UserCard(
@@ -33,9 +34,13 @@ class UserCard {
     online: j['online'] as bool?,
     lastSeenAt: _date(j['lastSeenAt']),
     look: j['look'] == null ? const Look() : Look.fromJson(asJson(j['look'])),
+    bot: j['bot'] as bool? ?? false,
   );
 
   final Look look;
+
+  /// An account the server runs (the bot, or one that fills a room), shown with 🤖.
+  final bool bot;
   final String id, publicId, username, displayName;
   final String? avatarUrl;
   final bool verified, deleted;
@@ -53,6 +58,7 @@ class UserCard {
     verified: verified,
     deleted: deleted,
     look: look,
+    bot: bot,
     online: isOnline,
     lastSeenAt: isOnline ? lastSeenAt : DateTime.now(),
   );
@@ -444,6 +450,13 @@ class Space {
   bool get featured => json['featured'] as bool? ?? false;
   bool get favorite => json['favorite'] as bool? ?? false;
   Json? get theme => json['theme'] == null ? null : asJson(json['theme']);
+  String? get country => json['country'] as String?;
+
+  /// Room looks from the store, shown in the list of rooms.
+  Json? get frame => json['frame'] == null ? null : asJson(json['frame']);
+  Json? get nameLook =>
+      json['nameLook'] == null ? null : asJson(json['nameLook']);
+  Json? get badge => json['badge'] == null ? null : asJson(json['badge']);
 }
 
 /// 'nameAr' or 'nameEn' of anything from the catalog.

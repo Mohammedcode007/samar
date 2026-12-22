@@ -83,10 +83,8 @@ describe('profile and privacy', () => {
   });
   it('usernames are unique and protected; unknown fields are refused', async () => {
     const [a, b] = [await newUser('aa'), await newUser('bb')];
-    expect((await a.as('put', '/users/me/username', { username: 'Nour.2' })).data.username).toBe('nour.2');
-    expect((await b.as('put', '/users/me/username', { username: 'nour.2' })).error.code).toBe('USERNAME_TAKEN');
-    expect((await b.as('put', '/users/me/username', { username: 'admin' })).error.code).toBe('NAME_RESERVED');
-    expect((await b.as('put', '/users/me/username', { username: 'u123456789' })).error.code).toBe('NAME_RESERVED');
+    // The username is chosen once, when signing up.
+    expect((await a.as('put', '/users/me/username', { username: 'Nour.2' })).error.code).toBe('USERNAME_LOCKED');
     expect((await b.as('patch', '/users/me', { verified: true })).status).toBe(400);
     expect((await b.as('patch', '/users/me/privacy', { status: 'everyone' })).status).toBe(400);
   });

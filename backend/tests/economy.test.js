@@ -138,7 +138,7 @@ describe('store', () => {
     const p = await product('Gold frame');
     await u.as('put', `/store/wishlist/${p._id}`);
     expect((await u.as('get', '/store/products', undefined, { query: { wishlist: 'true' } })).data.items).toHaveLength(1);
-    expect((await u.as('get', '/store/products', undefined, { query: { q: 'إطار' } })).data.items).toHaveLength(11);
+    expect((await u.as('get', '/store/products', undefined, { query: { q: 'إطار' } })).data.items).toHaveLength(16);
   });
 });
 

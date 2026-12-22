@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -156,19 +157,26 @@ class SpaceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.s;
+    final badge = space.badge?['value'] as String?;
+    final flag = space.isRoom ? flagOf(space.country) : '';
     final tile = ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       leading: SpaceImage(space),
       title: Row(
         children: [
-          Flexible(
-            child: Text(
-              space.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.titleMedium,
+          if (badge != null) ...[
+            RoomBadge(
+              badge,
+              glow: colorsOf([space.badge?['glow']]).firstOrNull,
             ),
-          ),
+            const SizedBox(width: 4),
+          ],
+          Flexible(child: RoomName(space)),
+          if (flag.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 5),
+              child: Text(flag, style: const TextStyle(fontSize: 15)),
+            ),
           if (space.live) ...[
             const SizedBox(width: 6),
             Icon(
@@ -223,7 +231,10 @@ class SpaceTile extends StatelessWidget {
               : null),
       onTap: () => context.push(space.path),
     );
-    if (!boosted) return tile;
+    final framed = space.frame == null
+        ? tile
+        : RoomFrame(space.frame!, child: tile);
+    if (!boosted) return framed;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: DecoratedBox(
@@ -244,12 +255,194 @@ class SpaceTile extends StatelessWidget {
                 style: context.text.labelSmall?.copyWith(color: c.warm),
               ),
             ),
-            tile,
+            framed,
           ],
         ),
       ),
     );
   }
+}
+
+/// A room's name in the list, in the colors bought for it, shining if they shine.
+class RoomName extends StatelessWidget {
+  const RoomName(this.space, {super.key, this.style});
+  final Space space;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) {
+    final look = space.nameLook;
+    final colors = colorsOf(look?['colors']);
+    Widget text = Text(
+      space.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: (style ?? context.text.titleMedium)?.copyWith(
+        color: colors.length < 2 ? null : Colors.white,
+        fontWeight: colors.length < 2 ? null : FontWeight.w800,
+      ),
+    );
+    if (colors.length < 2) return text;
+    text = ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (box) => LinearGradient(colors: colors).createShader(box),
+      child: text,
+    );
+    return look?['shine'] == true ? Shine(child: text) : text;
+  }
+}
+
+/// The badge bought for a room, next to its name, with a soft light that breathes.
+class RoomBadge extends StatefulWidget {
+  const RoomBadge(this.value, {super.key, this.glow});
+  final String value;
+  final Color? glow;
+  @override
+  State<RoomBadge> createState() => _RoomBadgeState();
+}
+
+class _RoomBadgeState extends State<RoomBadge>
+    with SingleTickerProviderStateMixin {
+  late final _t = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.still) {
+      _t.stop();
+    } else if (!_t.isAnimating) {
+      _t.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = widget.glow ?? context.colors.warm;
+    return AnimatedBuilder(
+      animation: _t,
+      builder: (context, child) => Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: glow.withAlpha((60 + 90 * _t.value).round()),
+              blurRadius: 6 + 6 * _t.value,
+            ),
+          ],
+        ),
+        child: Transform.scale(scale: 1 + .08 * _t.value, child: child),
+      ),
+      child: Text(widget.value, style: const TextStyle(fontSize: 17)),
+    );
+  }
+}
+
+/// A frame bought for a room: a ring of light that turns around the row in the list.
+class RoomFrame extends StatefulWidget {
+  const RoomFrame(this.render, {super.key, required this.child});
+  final Json render;
+  final Widget child;
+  @override
+  State<RoomFrame> createState() => _RoomFrameState();
+}
+
+class _RoomFrameState extends State<RoomFrame>
+    with SingleTickerProviderStateMixin {
+  late final _t = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: switch (widget.render['style']) {
+        'fire' => 1800,
+        'neon' => 2600,
+        _ => 4200,
+      },
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.still) {
+      _t.stop();
+    } else if (!_t.isAnimating) {
+      _t.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var colors = colorsOf(widget.render['colors']);
+    if (colors.length < 2) colors = [context.colors.warm, Colors.white];
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+      child: AnimatedBuilder(
+        animation: _t,
+        builder: (context, child) => CustomPaint(
+          foregroundPainter: _FramePainter(colors, _t.value),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: Color.alphaBlend(colors.first.withAlpha(22), c.canvas),
+              boxShadow: [
+                BoxShadow(
+                  color: colors[1].withAlpha(
+                    (50 + 40 * (0.5 + 0.5 * math.sin(_t.value * math.pi * 2)))
+                        .round(),
+                  ),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class _FramePainter extends CustomPainter {
+  _FramePainter(this.colors, this.turn);
+  final List<Color> colors;
+  final double turn;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(
+      rect.deflate(1),
+      const Radius.circular(18),
+    );
+    final ring = [...colors, colors.first];
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..shader = SweepGradient(
+          colors: ring,
+          transform: GradientRotation(turn * math.pi * 2),
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FramePainter old) => old.turn != turn;
 }
 
 /// An invitation link names its place: samar://join/room/CODE or samar://join/group/CODE.

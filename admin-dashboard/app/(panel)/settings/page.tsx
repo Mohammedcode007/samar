@@ -16,6 +16,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
   { key: 'registration', title: 'التسجيل والأسماء', fields: [
     { key: 'nameMin', label: 'أقل طول للاسم', kind: 'number', min: 1, max: 10 }, { key: 'nameMax', label: 'أقصى طول للاسم', kind: 'number', min: 10, max: 60 },
     { key: 'maxPerIpPerHour', label: 'حسابات جديدة من نفس الشبكة في الساعة', kind: 'number', min: 1, max: 10000 },
+    { key: 'renamesPerMonth', label: 'مرات تغيير الاسم الظاهر في الشهر (اسم المستخدم لا يتغير أبدًا)', kind: 'number', min: 0, max: 30 }, { key: 'renamePrice', label: 'سعر تغيير الاسم الظاهر بالكوينز (0 = مجاني)', kind: 'number', min: 0, max: 1000000 },
     { key: 'enabled', label: 'استقبال تسجيلات جديدة', kind: 'switch' }, { key: 'uniqueNames', label: 'كل اسم لصاحبه: لا يتكرر اسم مستخدم ولا اسم ظاهر مع اسم شخص آخر', kind: 'switch' },
     { key: 'bannedWords', label: 'كلمات ممنوعة (كلمة في كل سطر)', kind: 'words' }, { key: 'reservedWords', label: 'أسماء محجوزة للفريق الرسمي', kind: 'words' }] },
   { key: 'messages', title: 'الرسائل', fields: [
@@ -62,6 +63,8 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     on('enabled', 'تشغيل الأرباح'), on('cashOut', 'السماح بطلب تحويل مالي (راجع الجانب القانوني أولًا)')] },
   { key: 'match', title: 'التعارف الصوتي', fields: [
     n('minutes', 'مدة المكالمة بالدقائق', 15, 1), n('perDay', 'مكالمات للشخص في اليوم', 500, 1), on('enabled', 'تشغيل التعارف الصوتي (١٨+، ويحتاج LiveKit)')] },
+  { key: 'bots', title: 'حساب bot وحسابات الغرف', fields: [
+    { key: 'enabled', label: 'تشغيل حساب bot (يدخّل حسابات في غرفة صاحبها)', kind: 'switch' }, { key: 'maxPerRoom', label: 'أقصى عدد حسابات في الغرفة', kind: 'number', min: 1, max: 15 }, { key: 'badge', label: 'إظهار علامة 🤖 جنب حسابات الغرف', kind: 'switch' }] },
   { key: 'music', title: 'الأغاني في الغرف («شغل اسم الأغنية»)', fields: [
     { key: 'enabled', label: 'تشغيل الأغاني في الغرف', kind: 'switch' }, { key: 'perUserHour', label: 'أغاني لكل شخص في الساعة', kind: 'number', min: 1, max: 100 }, { key: 'maxQueue', label: 'أقصى عدد في قايمة الغرفة', kind: 'number', min: 1, max: 50 }, { key: 'maxMinutes', label: 'أطول أغنية بالدقايق', kind: 'number', min: 1, max: 60 }] },
   { key: 'together', title: 'معًا في الغرف', fields: [on('watch', 'مشاهدة يوتيوب الجماعية'), on('meets', 'مواعيد الغرف'), on('bonds', 'الارتباط المميز بين صديقين')] },

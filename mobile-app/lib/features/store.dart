@@ -14,6 +14,7 @@ import '../core/theme.dart';
 import '../fx/fx.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
+import 'spaces_screens.dart';
 import 'bubble.dart';
 import 'gifts.dart';
 import 'luxury.dart';
@@ -107,6 +108,26 @@ class ProductPreview extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text('أهلًا', style: TextStyle(color: Colors.white)),
               ),
+            ),
+            'room_frame' => RoomFrame(
+              render,
+              child: SizedBox(
+                width: size * 1.3,
+                height: size * .5,
+                child: Center(
+                  child: Text(
+                    context.s.arabic ? 'غرفتي' : 'My room',
+                    style: context.text.labelLarge,
+                  ),
+                ),
+              ),
+            ),
+            'room_name' => RoomName(
+              Space('room', {
+                'name': context.s.arabic ? 'غرفتي' : 'My room',
+                'nameLook': render,
+              }),
+              style: context.text.titleLarge,
             ),
             _ when emoji != null => Text(
               emoji,
@@ -765,7 +786,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       await attempt(
         context,
         () => ref.read(apiProvider).put('/rooms/$id/theme', {
-          'slot': kind == 'room_theme' ? 'theme' : 'decoration',
+          'slot': kind.substring('room_'.length),
           'itemId': item['id'],
         }),
         done: context.s('saved'),

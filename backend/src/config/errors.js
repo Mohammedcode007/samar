@@ -38,6 +38,8 @@ export const ERRORS = {
   PIN_LIMIT: [422, 'Too many pinned messages.', 'وصلت للحد الأقصى للرسائل المثبتة.'],
   MEDIA_INVALID: [422, 'This file cannot be used here.', 'لا يمكن استخدام هذا الملف هنا.'],
   FILE_TOO_LARGE: [413, 'The file is too large.', 'حجم الملف كبير جدًا.'],
+  USERNAME_LOCKED: [409, 'The username cannot be changed.', 'اسم المستخدم لا يمكن تغييره.'],
+  RENAME_LIMIT: [429, 'You changed your name too many times this month.', 'غيّرت اسمك العدد المسموح بيه الشهر ده.'],
   VIDEO_TOO_LONG: [422, 'The video is too long.', 'الفيديو أطول من المسموح.'],
   RATE_LIMITED: [429, 'Too many attempts. Wait a little and try again.', 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.'],
   INSUFFICIENT_COINS: [402, 'You do not have enough coins.', 'رصيدك من الكوينز لا يكفي.'],

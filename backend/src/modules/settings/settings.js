@@ -18,6 +18,8 @@ export const settingsSchema = z.object({
     nameMin: z.number().int().min(1).max(10).default(2),
     nameMax: z.number().int().min(10).max(60).default(30),
     bannedWords: words.default(['fuck', 'fucker', 'bitch', 'whore', 'nigger', 'شرموط', 'شرموطه', 'متناك', 'متناكه', 'خول', 'كس امك', 'كسمك', 'عرص', 'قحبه']),
+    renamesPerMonth: z.number().int().min(0).max(30).default(3), // changes of the display name in any 30 days; the username never changes
+    renamePrice: z.number().int().min(0).max(1_000_000).default(100), // coins for each change; 0 is free
     reservedWords: words.default(['admin', 'administrator', 'moderator', 'official', 'support', 'staff', 'samar team', 'samar official', 'ادمن', 'الادمن', 'الاداره', 'ادارة سمر', 'فريق سمر', 'الدعم', 'الدعم الفني', 'مشرف عام', 'رسمي']),
   }).prefault({}),
   messages: z.object({
@@ -136,6 +138,11 @@ export const settingsSchema = z.object({
     enabled: z.boolean().default(false),
     minutes: z.number().int().min(1).max(15).default(3),
     perDay: z.number().int().min(1).max(500).default(20),
+  }).prefault({}),
+  bots: z.object({
+    enabled: z.boolean().default(true), // the "bot" account fills a room with accounts for its creator
+    maxPerRoom: z.number().int().min(1).max(15).default(15),
+    badge: z.boolean().default(true), // 🤖 next to their names, so people know who is real
   }).prefault({}),
   music: z.object({
     enabled: z.boolean().default(true), // "شغل اسم الأغنية" in rooms

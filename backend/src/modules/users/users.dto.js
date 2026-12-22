@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getSettings } from '../settings/settings.js';
 import { AUDIENCES, NOTIFICATION_KINDS, PRIVACY_DEFAULTS, TONES, User } from './user.model.js';
 import { activeLimits } from '../auth/limits.js';
 import { onlineSet } from '../../realtime/presence.js';
@@ -43,9 +44,11 @@ export const UserCard = z.object({
   id: z.string(), publicId: z.string(), username: z.string(), displayName: z.string(),
   avatarUrl: z.string().nullable(), verified: z.boolean(), deleted: z.boolean(),
   online: z.boolean().nullable(), lastSeenAt: z.string().nullable(), look: Appearance,
+  bot: z.boolean().describe('an account the server runs; shown with 🤖 unless the team turned that off'),
 });
 
-const CARD_FIELDS = 'publicId username displayName avatarUrl verified status privacy lastSeenAt country bio';
+const CARD_FIELDS = 'publicId username displayName avatarUrl verified status privacy lastSeenAt country bio botRole botRoom';
+const botMark = async (u) => u.botRole === 'helper' || (u.botRole === 'member' && (await getSettings()).bots.badge);
 
 /** Cards for many users at once, in the order of `ids`. Unknown ids are dropped. */
 export async function cardsByIds(viewerId, ids) {
@@ -57,15 +60,16 @@ export async function cardsByIds(viewerId, ids) {
     appearances(ids),
   ]);
   const byId = new Map(users.map((u) => [String(u._id), u]));
+  const marks = new Map(await Promise.all(users.map(async (u) => [String(u._id), await botMark(u)])));
   return ids.map(String).filter((i) => byId.has(i)).map((i) => {
     const u = byId.get(i);
     const rel = relations.get(i);
     return {
       id: i, publicId: u.publicId, username: u.username, displayName: u.displayName,
       avatarUrl: u.avatarUrl, verified: u.verified, deleted: u.status === 'deleted',
-      online: allows(u, 'online', rel) ? online.has(i) : null,
+      online: u.botRole === 'member' ? Boolean(u.botRoom) : allows(u, 'online', rel) ? online.has(i) : null,
       lastSeenAt: allows(u, 'lastSeen', rel) ? u.lastSeenAt : null,
-      look: looks.get(i),
+      look: looks.get(i), bot: marks.get(i),
     };
   });
 }
@@ -79,8 +83,8 @@ export async function cardMap(viewerId, ids) {
 export async function publicCards(ids) {
   const unique = [...new Set(ids.filter(Boolean).map(String))];
   const [users, looks] = await Promise.all([User.find({ _id: { $in: unique } }).select(CARD_FIELDS).lean(), appearances(unique)]);
-  return new Map(users.map((u) => [String(u._id), {
+  return new Map(await Promise.all(users.map(async (u) => [String(u._id), {
     id: String(u._id), publicId: u.publicId, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, verified: u.verified,
-    deleted: u.status === 'deleted', online: null, lastSeenAt: null, look: looks.get(String(u._id)),
-  }]));
+    deleted: u.status === 'deleted', online: null, lastSeenAt: null, look: looks.get(String(u._id)), bot: await botMark(u),
+  }])));
 }

@@ -34,6 +34,7 @@ export async function assertCanMessage(user, peerId) {
   if (user.messagingRestrictedUntil > new Date()) throw new AppError('MESSAGING_RESTRICTED', { until: user.messagingRestrictedUntil });
   const peer = await User.findById(peerId).lean();
   if (!peer || ['deleted', 'banned'].includes(peer.status)) throw new AppError('USER_NOT_FOUND');
+  if (peer.botRole === 'member') throw new AppError('PRIVACY_RESTRICTED'); // nobody reads what is sent to a room's accounts
   const rel = await relationTo(user._id, peerId);
   if (rel.blockedByMe || rel.blockedMe || !allows(peer, 'messages', rel)) throw new AppError('PRIVACY_RESTRICTED');
   return peer;

@@ -41,6 +41,7 @@ import platform from './modules/admin/platform.routes.js';
 import announcements from './modules/admin/announcements.js';
 import broadcasts from './modules/admin/broadcasts.js';
 import music from './modules/growth/music.js';
+import './modules/growth/roomBots.js'; // the "bot" account answers in private chats
 import games from './modules/play/games.js';
 import battles from './modules/play/battles.js';
 import adminPlay from './modules/play/admin.js';

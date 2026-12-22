@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedCatalog } from '../src/scripts/seedCatalog.js';
 import snakes, { LADDERS, SNAKES } from '../src/modules/play/rules/snakes.js';
-import { account, call, newAdmin, newDevice, newUser, openChat, openSocket, reset, start, stop, text } from './helpers.js';
+import { account, call, newAdmin, newDevice, newUser, openChat, openSocket, reset, start, stop, text , updateSettings } from './helpers.js';
 
 const log = console.log; console.log = () => {};
 beforeAll(start);
@@ -81,9 +81,10 @@ describe('one owner for every name', () => {
     expect((await join('sara.k', 'Sara K')).status).toBe(201);
     expect((await join('sarak', 'سمر')).error.code).toBe('USERNAME_TAKEN'); // someone's username, without the dot
     expect((await join('sara.k2', '𝓢𝓪𝓻𝓪 𝓚')).error.code).toBe('NAME_TAKEN'); // someone's name, styled
+    await updateSettings({ registration: { renamePrice: 0, renamesPerMonth: 10 } });
     const other = await newUser('هدى', { username: 'hoda1' });
     expect((await other.as('patch', '/users/me', { displayName: 'SARA.K' })).error.code).toBe('NAME_TAKEN');
-    expect((await other.as('put', '/users/me/username', { username: 'sara_k' })).error.code).toBe('USERNAME_TAKEN');
+    expect((await other.as('put', '/users/me/username', { username: 'sara_k' })).error.code).toBe('USERNAME_LOCKED');
     // A name given up is free for the next person.
     const first = await newUser('ريم', { username: 'reem.one' });
     await first.as('patch', '/users/me', { displayName: 'ريم الجديدة' });

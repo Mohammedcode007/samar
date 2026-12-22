@@ -911,6 +911,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -923,7 +927,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -1142,6 +1147,10 @@
                               "family"
                             ],
                             "additionalProperties": false
+                          },
+                          "bot": {
+                            "type": "boolean",
+                            "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                           }
                         },
                         "required": [
@@ -1154,7 +1163,8 @@
                           "deleted",
                           "online",
                           "lastSeenAt",
-                          "look"
+                          "look",
+                          "bot"
                         ],
                         "additionalProperties": false
                       }
@@ -1356,6 +1366,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -1368,7 +1382,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -1621,6 +1636,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -1633,7 +1652,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -1863,6 +1883,10 @@
                               "family"
                             ],
                             "additionalProperties": false
+                          },
+                          "bot": {
+                            "type": "boolean",
+                            "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                           }
                         },
                         "required": [
@@ -1875,7 +1899,8 @@
                           "deleted",
                           "online",
                           "lastSeenAt",
-                          "look"
+                          "look",
+                          "bot"
                         ],
                         "additionalProperties": false
                       }
@@ -2118,6 +2143,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -2130,7 +2159,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -2384,6 +2414,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -2396,7 +2430,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -2894,6 +2929,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -2906,7 +2945,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -3321,6 +3361,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -3333,7 +3377,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -3758,6 +3803,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -3770,7 +3819,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -4051,7 +4101,8 @@
                 "reward",
                 "referral",
                 "family",
-                "earning"
+                "earning",
+                "rename"
               ]
             }
           }
@@ -4409,7 +4460,8 @@
                 "reward",
                 "referral",
                 "family",
-                "earning"
+                "earning",
+                "rename"
               ]
             }
           },
@@ -6304,6 +6356,9 @@
                       "audio_effect",
                       "room_theme",
                       "room_decoration",
+                      "room_frame",
+                      "room_name",
+                      "room_badge",
                       "entry_message",
                       "gif_avatar",
                       "badge",
@@ -6656,6 +6711,9 @@
                       "audio_effect",
                       "room_theme",
                       "room_decoration",
+                      "room_frame",
+                      "room_name",
+                      "room_badge",
                       "entry_message",
                       "gif_avatar",
                       "badge",
@@ -17922,6 +17980,9 @@
                 "audio_effect",
                 "room_theme",
                 "room_decoration",
+                "room_frame",
+                "room_name",
+                "room_badge",
                 "entry_message",
                 "gif_avatar",
                 "badge",
@@ -18516,6 +18577,9 @@
                 "audio_effect",
                 "room_theme",
                 "room_decoration",
+                "room_frame",
+                "room_name",
+                "room_badge",
                 "entry_message",
                 "gif_avatar",
                 "badge",
@@ -19508,6 +19572,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -19520,7 +19588,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -19914,6 +19983,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -19926,7 +19999,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -20072,6 +20146,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -20084,7 +20162,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -20380,6 +20459,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -20392,7 +20475,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -20538,6 +20622,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -20550,7 +20638,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -20921,6 +21010,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -20933,7 +21026,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -21767,6 +21861,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -21779,7 +21877,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -22213,6 +22312,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -22225,7 +22328,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -22909,6 +23013,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -22921,7 +23029,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -23197,6 +23306,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -23209,7 +23322,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -23678,6 +23792,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -23690,7 +23808,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -23966,6 +24085,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -23978,7 +24101,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -24664,6 +24788,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -24676,7 +24804,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -25105,6 +25234,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -25117,7 +25250,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -25393,6 +25527,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -25405,7 +25543,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -25878,6 +26017,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -25890,7 +26033,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -26166,6 +26310,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -26178,7 +26326,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -26758,6 +26907,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -26770,7 +26923,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -27046,6 +27200,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -27058,7 +27216,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -27670,6 +27829,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -27682,7 +27845,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -28372,6 +28536,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -28384,7 +28552,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -28917,6 +29086,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -28929,7 +29102,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -29501,6 +29675,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -29513,7 +29691,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -30331,6 +30510,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -30343,7 +30526,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -30904,6 +31088,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -30916,7 +31104,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -31474,6 +31663,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -31486,7 +31679,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -33337,6 +33531,9 @@
                               },
                               "theme": {},
                               "decoration": {},
+                              "frame": {},
+                              "nameLook": {},
+                              "badge": {},
                               "audioLive": {
                                 "type": "boolean"
                               },
@@ -33421,6 +33618,9 @@
                               "boostedUntil",
                               "theme",
                               "decoration",
+                              "frame",
+                              "nameLook",
+                              "badge",
                               "audioLive",
                               "favorite",
                               "here",
@@ -33570,6 +33770,9 @@
                               },
                               "theme": {},
                               "decoration": {},
+                              "frame": {},
+                              "nameLook": {},
+                              "badge": {},
                               "audioLive": {
                                 "type": "boolean"
                               },
@@ -33654,6 +33857,9 @@
                               "boostedUntil",
                               "theme",
                               "decoration",
+                              "frame",
+                              "nameLook",
+                              "badge",
                               "audioLive",
                               "favorite",
                               "here",
@@ -34050,6 +34256,9 @@
                               },
                               "theme": {},
                               "decoration": {},
+                              "frame": {},
+                              "nameLook": {},
+                              "badge": {},
                               "audioLive": {
                                 "type": "boolean"
                               },
@@ -34134,6 +34343,9 @@
                               "boostedUntil",
                               "theme",
                               "decoration",
+                              "frame",
+                              "nameLook",
+                              "badge",
                               "audioLive",
                               "favorite",
                               "here",
@@ -34423,6 +34635,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -34507,6 +34722,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -34730,6 +34948,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -34814,6 +35035,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -35139,6 +35363,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -35223,6 +35450,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -35561,6 +35791,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -35645,6 +35878,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -35878,6 +36114,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -35962,6 +36201,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -36709,6 +36951,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -36721,7 +36967,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -38287,6 +38534,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -38299,7 +38550,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -38445,6 +38697,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -38457,7 +38713,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -39034,6 +39291,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -39118,6 +39378,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -39405,6 +39668,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -39480,6 +39747,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -39739,6 +40007,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -39751,7 +40023,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -40308,6 +40581,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -40383,6 +40660,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -40642,6 +40920,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -40654,7 +40936,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -41081,6 +41364,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -41156,6 +41443,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -41415,6 +41703,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -41427,7 +41719,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -41866,6 +42159,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -41941,6 +42238,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -42200,6 +42498,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -42212,7 +42514,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -42655,6 +42958,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -42730,6 +43037,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -42989,6 +43297,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -43001,7 +43313,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -43433,6 +43746,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -43508,6 +43825,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -43767,6 +44085,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -43779,7 +44101,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -44310,6 +44633,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -44385,6 +44712,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -44644,6 +44972,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -44656,7 +44988,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -45074,6 +45407,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -45149,6 +45486,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -45408,6 +45746,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -45420,7 +45762,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -46314,6 +46657,10 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                              },
                               "role": {
                                 "nullable": true,
                                 "type": "string"
@@ -46330,6 +46677,7 @@
                               "online",
                               "lastSeenAt",
                               "look",
+                              "bot",
                               "role"
                             ],
                             "additionalProperties": false
@@ -46860,7 +47208,7 @@
         "tags": [
           "Rooms"
         ],
-        "summary": "Use an owned room theme or decoration (null removes it)",
+        "summary": "Use an owned room look: theme, decoration, frame, name colors or badge (null removes it)",
         "parameters": [
           {
             "name": "id",
@@ -46883,7 +47231,10 @@
                     "type": "string",
                     "enum": [
                       "theme",
-                      "decoration"
+                      "decoration",
+                      "frame",
+                      "name",
+                      "badge"
                     ]
                   },
                   "itemId": {
@@ -47044,6 +47395,9 @@
                         },
                         "theme": {},
                         "decoration": {},
+                        "frame": {},
+                        "nameLook": {},
+                        "badge": {},
                         "audioLive": {
                           "type": "boolean"
                         },
@@ -47128,6 +47482,9 @@
                         "boostedUntil",
                         "theme",
                         "decoration",
+                        "frame",
+                        "nameLook",
+                        "badge",
                         "audioLive",
                         "favorite",
                         "here",
@@ -49358,6 +49715,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -49370,7 +49731,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -50935,6 +51297,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -50947,7 +51313,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -51093,6 +51460,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -51105,7 +51476,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -51965,6 +52337,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -52040,6 +52416,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -52299,6 +52676,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -52311,7 +52692,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -52868,6 +53250,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -52943,6 +53329,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -53202,6 +53589,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -53214,7 +53605,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -53641,6 +54033,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -53716,6 +54112,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -53975,6 +54372,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -53987,7 +54388,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -54426,6 +54828,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -54501,6 +54907,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -54760,6 +55167,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -54772,7 +55183,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -55215,6 +55627,10 @@
                                     ],
                                     "additionalProperties": false
                                   },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  },
                                   "role": {
                                     "nullable": true,
                                     "type": "string"
@@ -55290,6 +55706,7 @@
                                   "online",
                                   "lastSeenAt",
                                   "look",
+                                  "bot",
                                   "role",
                                   "rank",
                                   "localBadges"
@@ -55549,6 +55966,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -55561,7 +55982,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -55993,6 +56415,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -56068,6 +56494,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -56327,6 +56754,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -56339,7 +56770,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -56870,6 +57302,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -56945,6 +57381,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -57204,6 +57641,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -57216,7 +57657,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -57634,6 +58076,10 @@
                               ],
                               "additionalProperties": false
                             },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            },
                             "role": {
                               "nullable": true,
                               "type": "string"
@@ -57709,6 +58155,7 @@
                             "online",
                             "lastSeenAt",
                             "look",
+                            "bot",
                             "role",
                             "rank",
                             "localBadges"
@@ -57968,6 +58415,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -57980,7 +58431,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -58892,6 +59344,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -58904,7 +59360,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -59197,6 +59654,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -59209,7 +59670,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -59678,6 +60140,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -59690,7 +60156,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -59861,6 +60328,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -59873,7 +60344,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -60260,6 +60732,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -60272,7 +60748,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -60443,6 +60920,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -60455,7 +60936,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -60816,6 +61298,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -60828,7 +61314,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -60999,6 +61486,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -61011,7 +61502,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -62854,6 +63346,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -62866,7 +63362,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -63868,6 +64365,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -63880,7 +64381,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -64874,6 +65376,10 @@
                               "family"
                             ],
                             "additionalProperties": false
+                          },
+                          "bot": {
+                            "type": "boolean",
+                            "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                           }
                         },
                         "required": [
@@ -64886,7 +65392,8 @@
                           "deleted",
                           "online",
                           "lastSeenAt",
-                          "look"
+                          "look",
+                          "bot"
                         ],
                         "additionalProperties": false
                       }
@@ -65493,6 +66000,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -65505,7 +66016,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -65831,6 +66343,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -65843,7 +66359,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -66192,6 +66709,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -66204,7 +66725,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -66819,6 +67341,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -66831,7 +67357,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -67157,6 +67684,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -67169,7 +67700,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -67518,6 +68050,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -67530,7 +68066,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -67989,6 +68526,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -68001,7 +68542,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -68327,6 +68869,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -68339,7 +68885,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -68688,6 +69235,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -68700,7 +69251,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -69173,6 +69725,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -69185,7 +69741,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -69511,6 +70068,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -69523,7 +70084,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -69872,6 +70434,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -69884,7 +70450,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -71167,6 +71734,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -71179,7 +71750,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -71459,6 +72031,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -71471,7 +72047,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -74775,6 +75352,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -74787,7 +75368,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -74925,6 +75507,9 @@
                               },
                               "theme": {},
                               "decoration": {},
+                              "frame": {},
+                              "nameLook": {},
+                              "badge": {},
                               "audioLive": {
                                 "type": "boolean"
                               },
@@ -75009,6 +75594,9 @@
                               "boostedUntil",
                               "theme",
                               "decoration",
+                              "frame",
+                              "nameLook",
+                              "badge",
                               "audioLive",
                               "favorite",
                               "here",
@@ -75312,6 +75900,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -75324,7 +75916,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -75650,6 +76243,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -75662,7 +76259,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -76011,6 +76609,10 @@
                                           "family"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "bot": {
+                                        "type": "boolean",
+                                        "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                       }
                                     },
                                     "required": [
@@ -76023,7 +76625,8 @@
                                       "deleted",
                                       "online",
                                       "lastSeenAt",
-                                      "look"
+                                      "look",
+                                      "bot"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -79547,6 +80150,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -79559,7 +80166,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -79803,6 +80411,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -79815,7 +80427,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -81682,6 +82295,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -81694,7 +82311,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           },
@@ -82028,6 +82646,10 @@
                                             "family"
                                           ],
                                           "additionalProperties": false
+                                        },
+                                        "bot": {
+                                          "type": "boolean",
+                                          "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                         }
                                       },
                                       "required": [
@@ -82040,7 +82662,8 @@
                                         "deleted",
                                         "online",
                                         "lastSeenAt",
-                                        "look"
+                                        "look",
+                                        "bot"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -82479,6 +83102,10 @@
                                             "family"
                                           ],
                                           "additionalProperties": false
+                                        },
+                                        "bot": {
+                                          "type": "boolean",
+                                          "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                         }
                                       },
                                       "required": [
@@ -82491,7 +83118,8 @@
                                         "deleted",
                                         "online",
                                         "lastSeenAt",
-                                        "look"
+                                        "look",
+                                        "bot"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -82878,6 +83506,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -82890,7 +83522,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -83240,6 +83873,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -83252,7 +83889,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -83593,6 +84231,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -83605,7 +84247,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -84052,6 +84695,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -84064,7 +84711,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -84587,6 +85235,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -84599,7 +85251,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               }
@@ -85918,6 +86571,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -85930,7 +86587,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -87084,6 +87742,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -87096,7 +87758,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -87269,6 +87932,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -87281,7 +87948,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -88936,6 +89604,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -88948,7 +89620,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             }
@@ -89214,6 +89887,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -89226,7 +89903,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             }
@@ -90541,6 +91219,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -90553,7 +91235,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         }
@@ -90793,6 +91476,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -90805,7 +91492,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -91088,6 +91776,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -91100,7 +91792,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -91362,6 +92055,10 @@
                                     "family"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "bot": {
+                                  "type": "boolean",
+                                  "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                 }
                               },
                               "required": [
@@ -91374,7 +92071,8 @@
                                 "deleted",
                                 "online",
                                 "lastSeenAt",
-                                "look"
+                                "look",
+                                "bot"
                               ],
                               "additionalProperties": false
                             },
@@ -91647,6 +92345,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -91659,7 +92361,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -91918,6 +92621,10 @@
                                 "family"
                               ],
                               "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                             }
                           },
                           "required": [
@@ -91930,7 +92637,8 @@
                             "deleted",
                             "online",
                             "lastSeenAt",
-                            "look"
+                            "look",
+                            "bot"
                           ],
                           "additionalProperties": false
                         },
@@ -96223,12 +96931,533 @@
         }
       }
     },
+    "/api/v1/users/me/rename": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "How many times I may still change my display name this month, and its price",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "max": {
+                          "type": "number"
+                        },
+                        "used": {
+                          "type": "number"
+                        },
+                        "left": {
+                          "type": "number"
+                        },
+                        "price": {
+                          "type": "number"
+                        },
+                        "nextAt": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "max",
+                        "used",
+                        "left",
+                        "price",
+                        "nextAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/display-name": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change the name shown to others (limited each month, may cost coins)",
+        "description": "Rate limit: 10 requests per 3600 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "displayName"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "publicId": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "coverUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "bio": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "gender": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "male",
+                            "female"
+                          ]
+                        },
+                        "lang": {
+                          "type": "string",
+                          "enum": [
+                            "ar",
+                            "en"
+                          ]
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "privacy": {
+                          "type": "object",
+                          "properties": {
+                            "profile": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "messages": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "stories": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "online": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "lastSeen": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "friendList": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "visitors": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "tweetComments": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "gifts": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "gender": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "spending": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "calls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
+                            "invites": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "profile",
+                            "messages",
+                            "stories",
+                            "online",
+                            "lastSeen",
+                            "friendList",
+                            "visitors",
+                            "tweetComments",
+                            "gifts",
+                            "gender",
+                            "spending",
+                            "calls",
+                            "invites"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "readReceipts": {
+                          "type": "boolean"
+                        },
+                        "showTyping": {
+                          "type": "boolean"
+                        },
+                        "roomPresence": {
+                          "type": "boolean"
+                        },
+                        "notifications": {
+                          "type": "object",
+                          "properties": {
+                            "disabled": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "message",
+                                  "friend_request",
+                                  "friend_accept",
+                                  "follow",
+                                  "security",
+                                  "mention",
+                                  "room",
+                                  "group",
+                                  "audio",
+                                  "story",
+                                  "tweet",
+                                  "gift",
+                                  "coins",
+                                  "store",
+                                  "boost",
+                                  "badge",
+                                  "support",
+                                  "announcement",
+                                  "growth",
+                                  "family",
+                                  "meet",
+                                  "call"
+                                ]
+                              }
+                            },
+                            "quietStart": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1439
+                            },
+                            "quietEnd": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1439
+                            },
+                            "timeZone": {
+                              "type": "string"
+                            },
+                            "messageTone": {
+                              "type": "string",
+                              "enum": [
+                                "default",
+                                "none",
+                                "pop",
+                                "bubble",
+                                "ding",
+                                "chirp",
+                                "drop",
+                                "chime",
+                                "bell",
+                                "harp",
+                                "rise",
+                                "soft"
+                              ]
+                            },
+                            "noticeTone": {
+                              "type": "string",
+                              "enum": [
+                                "default",
+                                "none",
+                                "pop",
+                                "bubble",
+                                "ding",
+                                "chirp",
+                                "drop",
+                                "chime",
+                                "bell",
+                                "harp",
+                                "rise",
+                                "soft"
+                              ]
+                            },
+                            "inAppSound": {
+                              "type": "boolean"
+                            },
+                            "vibrate": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "disabled",
+                            "quietStart",
+                            "quietEnd",
+                            "timeZone",
+                            "messageTone",
+                            "noticeTone",
+                            "inAppSound",
+                            "vibrate"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hasPassword": {
+                          "type": "boolean"
+                        },
+                        "hasRecoveryCode": {
+                          "type": "boolean"
+                        },
+                        "messagingRestrictedUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "limits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string"
+                              },
+                              "until": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "until",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "publicId",
+                        "username",
+                        "displayName",
+                        "avatarUrl",
+                        "coverUrl",
+                        "bio",
+                        "country",
+                        "city",
+                        "gender",
+                        "lang",
+                        "verified",
+                        "createdAt",
+                        "privacy",
+                        "readReceipts",
+                        "showTyping",
+                        "roomPresence",
+                        "notifications",
+                        "hasPassword",
+                        "hasRecoveryCode",
+                        "messagingRestrictedUntil",
+                        "limits"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me/username": {
       "put": {
         "tags": [
           "Users"
         ],
-        "summary": "Choose a unique username",
+        "summary": "The username is chosen once, when signing up, and never changes",
         "description": "Rate limit: 10 requests per 3600 seconds.",
         "requestBody": {
           "required": true,
@@ -96238,8 +97467,7 @@
                 "type": "object",
                 "properties": {
                   "username": {
-                    "type": "string",
-                    "pattern": "^[a-z](?:[a-z0-9]|[._](?=[a-z0-9])){2,19}$"
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -98726,6 +99954,10 @@
                               "family"
                             ],
                             "additionalProperties": false
+                          },
+                          "bot": {
+                            "type": "boolean",
+                            "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                           }
                         },
                         "required": [
@@ -98738,7 +99970,8 @@
                           "deleted",
                           "online",
                           "lastSeenAt",
-                          "look"
+                          "look",
+                          "bot"
                         ],
                         "additionalProperties": false
                       }
@@ -99135,6 +100368,10 @@
                                       "family"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                                   }
                                 },
                                 "required": [
@@ -99147,7 +100384,8 @@
                                   "deleted",
                                   "online",
                                   "lastSeenAt",
-                                  "look"
+                                  "look",
+                                  "bot"
                                 ],
                                 "additionalProperties": false
                               },
@@ -99416,6 +100654,10 @@
                                   "family"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "bot": {
+                                "type": "boolean",
+                                "description": "an account the server runs; shown with 🤖 unless the team turned that off"
                               }
                             },
                             "required": [
@@ -99428,7 +100670,8 @@
                               "deleted",
                               "online",
                               "lastSeenAt",
-                              "look"
+                              "look",
+                              "bot"
                             ],
                             "additionalProperties": false
                           }
@@ -99667,6 +100910,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "bot": {
+                          "type": "boolean",
+                          "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                        },
                         "limited": {
                           "type": "boolean",
                           "description": "true when privacy hides the details"
@@ -99773,6 +101020,7 @@
                         "online",
                         "lastSeenAt",
                         "look",
+                        "bot",
                         "limited",
                         "relation",
                         "coverUrl",
@@ -102691,6 +103939,18 @@
                                 "maxLength": 60
                               }
                             },
+                            "renamesPerMonth": {
+                              "default": 3,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 30
+                            },
+                            "renamePrice": {
+                              "default": 100,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
                             "reservedWords": {
                               "default": [
                                 "admin",
@@ -102727,6 +103987,8 @@
                             "nameMin",
                             "nameMax",
                             "bannedWords",
+                            "renamesPerMonth",
+                            "renamePrice",
                             "reservedWords"
                           ],
                           "additionalProperties": false
@@ -103469,6 +104731,31 @@
                           ],
                           "additionalProperties": false
                         },
+                        "bots": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "maxPerRoom": {
+                              "default": 15,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 15
+                            },
+                            "badge": {
+                              "default": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "maxPerRoom",
+                            "badge"
+                          ],
+                          "additionalProperties": false
+                        },
                         "music": {
                           "type": "object",
                           "properties": {
@@ -103565,6 +104852,7 @@
                         "families",
                         "earnings",
                         "match",
+                        "bots",
                         "music",
                         "together",
                         "moderation"
@@ -103669,6 +104957,16 @@
                           "minLength": 1,
                           "maxLength": 60
                         }
+                      },
+                      "renamesPerMonth": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
+                      },
+                      "renamePrice": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
                       },
                       "reservedWords": {
                         "maxItems": 5000,
@@ -104210,6 +105508,23 @@
                     },
                     "additionalProperties": false
                   },
+                  "bots": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "maxPerRoom": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 15
+                      },
+                      "badge": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "music": {
                     "type": "object",
                     "properties": {
@@ -104374,6 +105689,18 @@
                                 "maxLength": 60
                               }
                             },
+                            "renamesPerMonth": {
+                              "default": 3,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 30
+                            },
+                            "renamePrice": {
+                              "default": 100,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
                             "reservedWords": {
                               "default": [
                                 "admin",
@@ -104410,6 +105737,8 @@
                             "nameMin",
                             "nameMax",
                             "bannedWords",
+                            "renamesPerMonth",
+                            "renamePrice",
                             "reservedWords"
                           ],
                           "additionalProperties": false
@@ -105152,6 +106481,31 @@
                           ],
                           "additionalProperties": false
                         },
+                        "bots": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "maxPerRoom": {
+                              "default": 15,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 15
+                            },
+                            "badge": {
+                              "default": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "maxPerRoom",
+                            "badge"
+                          ],
+                          "additionalProperties": false
+                        },
                         "music": {
                           "type": "object",
                           "properties": {
@@ -105248,6 +106602,7 @@
                         "families",
                         "earnings",
                         "match",
+                        "bots",
                         "music",
                         "together",
                         "moderation"
@@ -106063,6 +107418,8 @@
                   "PIN_LIMIT",
                   "MEDIA_INVALID",
                   "FILE_TOO_LARGE",
+                  "USERNAME_LOCKED",
+                  "RENAME_LIMIT",
                   "VIDEO_TOO_LONG",
                   "RATE_LIMITED",
                   "INSUFFICIENT_COINS",

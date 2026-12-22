@@ -25,7 +25,7 @@ const walletSchema = new Schema({
 }, { timestamps: true, collection: 'wallets' });
 export const Wallet = mongoose.model('Wallet', walletSchema);
 
-export const LEDGER_TYPES = ['coin_purchase', 'charge', 'store_purchase', 'gift_send', 'gift_reward', 'boost', 'subscription', 'promo', 'adjustment', 'refund', 'reward', 'referral', 'family', 'earning'];
+export const LEDGER_TYPES = ['coin_purchase', 'charge', 'store_purchase', 'gift_send', 'gift_reward', 'boost', 'subscription', 'promo', 'adjustment', 'refund', 'reward', 'referral', 'family', 'earning', 'rename'];
 const ledgerSchema = new Schema({
   idempotencyKey: { type: String, required: true, unique: true },
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },

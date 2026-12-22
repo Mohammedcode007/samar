@@ -15,6 +15,9 @@ import { defineSpace } from './space.js';
 import { depart, hereCounts, hereIds } from './here.js';
 
 const { Schema } = mongoose;
+/** Where each room look is kept on the room. */
+const LOOK_FIELD = { theme: 'theme', decoration: 'decoration', frame: 'frame', name: 'nameLook', badge: 'badge' };
+
 const favoriteSchema = new Schema({ user: Schema.Types.ObjectId, room: Schema.Types.ObjectId }, { timestamps: true, collection: 'room_favorites' });
 favoriteSchema.index({ user: 1, room: 1 }, { unique: true });
 const Favorite = mongoose.model('RoomFavorite', favoriteSchema);
@@ -45,15 +48,17 @@ export const rooms = defineSpace({
     games: { type: Schema.Types.Mixed, default: {} }, playing: { type: Number, default: 0 }, battleUntil: { type: Date, default: null }, watch: { type: Schema.Types.Mixed, default: null },
     music: { type: String, enum: ['everyone', 'staff', 'off'], default: 'everyone' }, songs: { type: [Schema.Types.Mixed], default: [] },
     listed: { type: Boolean, default: true }, featured: { type: Boolean, default: false }, boostedUntil: { type: Date, default: null },
-    theme: { type: Schema.Types.Mixed, default: null }, decoration: { type: Schema.Types.Mixed, default: null }, seatCount: { type: Number, default: null }, audioLive: { type: Boolean, default: false },
+    theme: { type: Schema.Types.Mixed, default: null }, decoration: { type: Schema.Types.Mixed, default: null },
+    frame: { type: Schema.Types.Mixed, default: null }, nameLook: { type: Schema.Types.Mixed, default: null }, badge: { type: Schema.Types.Mixed, default: null }, // bought in the store, shown in the list of rooms
+ seatCount: { type: Number, default: null }, audioLive: { type: Boolean, default: false },
   },
   indexes: [{ status: 1, listed: 1, memberCount: -1 }, { boostedUntil: 1 }, { status: 1, listed: 1, lastMessageAt: -1 }],
   input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean(), music: z.enum(['everyone', 'staff', 'off']) },
-  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean(), music: z.string() },
+  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), frame: z.any(), nameLook: z.any(), badge: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean(), music: z.string() },
   async extraView(viewer, rows) {
     const fav = new Set((await Favorite.find({ user: viewer, room: { $in: rows.map((r) => r._id) } }).distinct('room')).map(String));
     const here = await hereCounts(rows.map((r) => r._id));
-    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch), music: r.music ?? 'everyone' });
+    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, frame: r.frame ?? null, nameLook: r.nameLook ?? null, badge: r.badge ?? null, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch), music: r.music ?? 'everyone' });
   },
   guestRead: (room) => room.joinMode === 'open',
   afterMessage: async (room, user, message) => { for (const step of rooms.onMessage) await step(room, user, message); },
@@ -160,7 +165,7 @@ export const rooms = defineSpace({
         handler: async ({ user, params, query }) => { const { space } = await enter(user._id, params.id, { action: 'boost' }); const p = paginate(await RoomBoost.find({ room: space._id, ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean(), query.limit, '_id'); return { ...p, items: p.items.map(toBoost) }; },
       });
       api.route({
-        method: 'put', path: '/:id/theme', summary: 'Use an owned room theme or decoration (null removes it)', params: byId, body: z.object({ slot: z.enum(['theme', 'decoration']), itemId: id.nullable() }), response: SpaceDto,
+        method: 'put', path: '/:id/theme', summary: 'Use an owned room look: theme, decoration, frame, name colors or badge (null removes it)', params: byId, body: z.object({ slot: z.enum(['theme', 'decoration', 'frame', 'name', 'badge']), itemId: id.nullable() }), response: SpaceDto,
         handler: async ({ user, params, body }) => {
           const { space } = await enter(user._id, params.id, { action: 'editInfo' });
           let value = null;
@@ -169,7 +174,7 @@ export const rooms = defineSpace({
             if (SLOTS[product.kind] !== `room:${body.slot}`) throw new AppError('NOT_AVAILABLE');
             value = { ...product.render, expiresAt: item.expiresAt };
           }
-          await Space.updateOne({ _id: space._id }, { [body.slot]: value });
+          await Space.updateOne({ _id: space._id }, { [LOOK_FIELD[body.slot]]: value });
           emitTo(channel(space._id), 'room:update', { id: String(space._id) });
           return one(user._id, space._id);
         },
@@ -209,6 +214,6 @@ export async function expireBoosts(now = new Date()) {
     emitTo(rooms.channel(r._id), 'boost:update', { id: String(r._id), boostedUntil: null });
     await notify({ user: r.owner, kind: 'boost', data: { event: 'boost_expired', route: `/rooms/${r._id}`, name: r.name } });
   }
-  for (const slot of ['theme', 'decoration']) await rooms.Space.updateMany({ [`${slot}.expiresAt`]: { $ne: null, $lte: now } }, { [slot]: null });
+  for (const slot of Object.values(LOOK_FIELD)) await rooms.Space.updateMany({ [`${slot}.expiresAt`]: { $ne: null, $lte: now } }, { [slot]: null });
   return n;
 }

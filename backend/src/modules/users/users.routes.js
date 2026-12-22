@@ -10,6 +10,7 @@ import { Media, claimMedia, releaseMedia } from '../media/media.service.js';
 import { assertUsername, revokeAllSessions } from '../auth/auth.service.js';
 import { Device } from '../auth/auth.models.js';
 import { ownsKind } from '../economy/store.js';
+import { once, pushWallet, spend } from '../economy/wallet.js';
 import { Block, Follow, Friendship, allows, blockedIds, relationTo } from '../social/relations.js';
 import { ProfileVisit, User } from './user.model.js';
 import { claimNames, releaseNames } from './nameClaims.js';
@@ -22,6 +23,47 @@ const reload = async (userId) => toMe(await User.findById(userId).lean());
 
 api.route({ method: 'get', path: '/me', summary: 'My account', response: Me, handler: ({ user }) => toMe(user) });
 
+const MONTH = 30 * 86_400_000;
+const recent = (u, now = Date.now()) => (u.nameChanges ?? []).filter((d) => now - new Date(d).getTime() < MONTH);
+async function renameState(u) {
+  const { registration } = await getSettings();
+  const used = recent(u);
+  const oldest = used.map((d) => new Date(d).getTime()).sort((a, b) => a - b)[0];
+  return { max: registration.renamesPerMonth, used: used.length, left: Math.max(0, registration.renamesPerMonth - used.length), price: registration.renamePrice, nextAt: used.length >= registration.renamesPerMonth && oldest ? new Date(oldest + MONTH).toISOString() : null };
+}
+
+/**
+ * The display name (the name shown in rooms and chats) changes a few times a month, for coins.
+ * The username, the name one signs in with, never changes.
+ */
+async function rename(user, wanted) {
+  const { registration } = await getSettings();
+  const { name, key } = parseDisplayName(wanted, registration);
+  if (name === user.displayName) return;
+  const state = await renameState(user);
+  if (state.left <= 0) throw new AppError('RENAME_LIMIT', { nextAt: state.nextAt });
+  // Nobody else's username or name, not even written another way.
+  if (key !== user.nameKey) await claimNames(user._id, [[name, 'NAME_TAKEN']]);
+  try {
+    const n = user.renameCount ?? 0;
+    await once(`rename:${user._id}:${n + 1}`, () => null, async (session) => {
+      if (state.price > 0) await spend(session, { user: user._id, amount: state.price, type: 'rename', key: `rename:${user._id}:${n + 1}`, to: 'platform:renames', note: name });
+      const done = await User.updateOne({ _id: user._id, renameCount: n }, { $set: { displayName: name, nameKey: key }, $push: { nameChanges: { $each: [new Date()], $slice: -30 } }, $inc: { renameCount: 1 } }, { session });
+      if (!done.modifiedCount) throw new AppError('CONFLICT');
+    });
+  } finally {
+    await releaseNames(user._id);
+  }
+  if (state.price > 0) await pushWallet(user._id);
+}
+
+api.route({ method: 'get', path: '/me/rename', summary: 'How many times I may still change my display name this month, and its price', response: z.object({ max: z.number(), used: z.number(), left: z.number(), price: z.number(), nextAt: z.string().nullable() }), handler: ({ user }) => renameState(user) });
+api.route({
+  method: 'put', path: '/me/display-name', summary: 'Change the name shown to others (limited each month, may cost coins)', limit: [10, 3600],
+  body: z.object({ displayName: z.string().min(1).max(400) }), response: Me,
+  handler: async ({ user, body }) => { await rename(user, body.displayName); return reload(user._id); },
+});
+
 api.route({
   method: 'patch', path: '/me', summary: 'Edit my profile', limit: [30, 3600],
   body: z.strictObject({
@@ -31,39 +73,19 @@ api.route({
   }).partial(),
   response: Me,
   handler: async ({ user, body }) => {
-    const set = { ...body };
+    const { displayName, ...set } = body;
     const { registration } = await getSettings();
-    if (body.displayName !== undefined) {
-      const { name, key } = parseDisplayName(body.displayName, registration);
-      // Nobody else's username or name, not even written another way. A name kept as it was is not judged again.
-      if (key !== user.nameKey) await claimNames(user._id, [[name, 'NAME_TAKEN']]);
-      Object.assign(set, { displayName: name, nameKey: key });
-    }
     if (body.bio && containsWord(body.bio, registration.bannedWords)) throw new AppError('NAME_NOT_ALLOWED');
-    await User.updateOne({ _id: user._id }, { $set: set });
-    if (set.displayName) await releaseNames(user._id);
+    if (displayName !== undefined) await rename(user, displayName);
+    if (Object.keys(set).length) await User.updateOne({ _id: user._id }, { $set: set });
     return reload(user._id);
   },
 });
 
 api.route({
-  method: 'put', path: '/me/username', summary: 'Choose a unique username', limit: [10, 3600],
-  body: z.object({ username: z.string().trim().toLowerCase().regex(USERNAME) }),
-  response: Me,
-  handler: async ({ user, body }) => {
-    const { registration } = await getSettings();
-    assertUsername(body.username, registration, user.publicId);
-    await claimNames(user._id, [[body.username, 'USERNAME_TAKEN']]);
-    try {
-      await User.updateOne({ _id: user._id }, { username: body.username, usernameChangedAt: new Date() });
-    } catch (err) {
-      await releaseNames(user._id);
-      if (isDuplicate(err)) throw new AppError('USERNAME_TAKEN');
-      throw err;
-    }
-    await releaseNames(user._id);
-    return reload(user._id);
-  },
+  method: 'put', path: '/me/username', summary: 'The username is chosen once, when signing up, and never changes', limit: [10, 3600],
+  body: z.object({ username: z.string() }), response: Me,
+  handler: () => { throw new AppError('USERNAME_LOCKED'); },
 });
 
 for (const kind of ['avatar', 'cover']) {

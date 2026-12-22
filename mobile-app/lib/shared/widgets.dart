@@ -266,14 +266,16 @@ class NameText extends StatelessWidget {
     this.style,
     this.center = false,
     this.look,
+    this.bot = false,
   });
   NameText.of(UserCard u, {super.key, this.style, this.center = false})
     : name = u.look.styledName ?? u.displayName,
       verified = u.verified,
-      look = u.look;
+      look = u.look,
+      bot = u.bot;
 
   final String name;
-  final bool verified, center;
+  final bool verified, center, bot;
   final TextStyle? style;
   final Look? look;
 
@@ -305,6 +307,7 @@ class NameText extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(child: text),
+        if (bot) const Text(' 🤖', style: TextStyle(fontSize: 12)),
         if (verified) ...[
           const SizedBox(width: 4),
           Icon(Icons.verified, size: 14, color: context.colors.accentText),

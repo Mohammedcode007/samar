@@ -51,6 +51,7 @@ api.route({
     if (before) return (await toSent(user._id, [before]))[0];
     const target = await User.findOne({ _id: toUserId, status: 'active' }).lean();
     if (!target) throw new AppError('USER_NOT_FOUND');
+    if (target?.botRole === 'member') throw new AppError('PRIVACY_RESTRICTED'); // coins are never spent on the room's accounts
     if (!allows(target, 'gifts', await relationTo(user._id, toUserId))) throw new AppError('PRIVACY_RESTRICTED');
     if (place.kind !== 'profile' && !place.id) throw new AppError('VALIDATION_ERROR');
     await giftPlaces[place.kind].check(user, target, place.id);

@@ -27,7 +27,7 @@ export const SLOTS = {
   status_icon: 'status_icon', profile_music: 'profile_music', entrance: 'entrance', visit_effect: 'visit_effect',
   bubble: 'bubble', message_font: 'message_font', chat_theme: 'chat_theme', wallpaper: 'wallpaper', send_animation: 'send_animation', receive_animation: 'receive_animation',
   read_indicator: 'read_indicator', typing_indicator: 'typing_indicator', audio_effect: 'audio_effect',
-  room_theme: 'room:theme', room_decoration: 'room:decoration',
+  room_theme: 'room:theme', room_decoration: 'room:decoration', room_frame: 'room:frame', room_name: 'room:name', room_badge: 'room:badge',
   entry_message: null, gif_avatar: null, badge: null, sticker_pack: null, reaction_pack: null, publisher: null,
 };
 /** Animations the app draws itself. A profile effect, an entrance or a gift names one of them. */

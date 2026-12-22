@@ -8,6 +8,7 @@ import { startPush } from './modules/notifications/notifications.service.js';
 import { startGames } from './modules/play/games.js';
 import { startMaintenance } from './jobs/maintenance.js';
 import { claimExistingNames } from './modules/users/nameClaims.js';
+import { ensureBot } from './modules/growth/roomBots.js';
 
 const server = http.createServer(createApp());
 await connectDb();
@@ -16,6 +17,7 @@ const closePush = startPush();
 const closeJobs = await startMaintenance();
 const closeGames = startGames();
 // Names from before the one-owner rule are claimed once, oldest account first.
+ensureBot().catch((err) => logger.error({ err }, 'making the bot account failed'));
 claimExistingNames().then((n) => n && logger.info({ n }, 'names claimed'), (err) => logger.error({ err }, 'claiming names failed'));
 
 server.listen(env.PORT, () => logger.info(`Samar API on :${env.PORT} — docs at /docs`));

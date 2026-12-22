@@ -1284,6 +1284,27 @@ const strings = <String, (String, String)>{
   'room.music.everyone': ('الكل', 'Everyone'),
   'room.music.staff': ('المشرفين بس', 'Staff only'),
   'room.music.off': ('مقفولة', 'Off'),
+  'rename.title': ('تغيير اسمك الظاهر', 'Change your shown name'),
+  'rename.hint': (
+    'الاسم اللي بيظهر في الغرف والشات. بيتغير ٣ مرات بس في الشهر',
+    'The name shown in rooms and chats. It changes 3 times a month at most',
+  ),
+  'rename.paid': (
+    'هيتخصم {price} كوينز. فاضلك {left} من {max} تغييرات الشهر ده. تكمّل؟',
+    '{price} coins will be taken. {left} of {max} changes left this month. Go on?',
+  ),
+  'rename.free': (
+    'فاضلك {left} من {max} تغييرات الشهر ده. تكمّل؟',
+    '{left} of {max} changes left this month. Go on?',
+  ),
+  'rename.none': (
+    'خلّصت تغييرات اسمك الشهر ده. جرّب الشهر الجاي',
+    'No name changes left this month',
+  ),
+  'usernameLocked': (
+    'اسم الدخول بتاعك ثابت ومينفعش يتغير',
+    'Your sign-in name is fixed and cannot change',
+  ),
   'game.pool': ('البلياردو', 'Billiards'),
   'game.hop': ('الحجلة', 'Hopscotch'),
   'pool.solid': ('سادة', 'Solids'),

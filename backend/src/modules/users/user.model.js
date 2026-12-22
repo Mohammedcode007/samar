@@ -70,6 +70,12 @@ const userSchema = new Schema({
   recoveryHash: { type: String, default: null, select: false },
   recoverySetAt: { type: Date, default: null },
   usernameChangedAt: { type: Date, default: null },
+  nameChanges: { type: [Date], default: [] }, // when the display name was changed, for the monthly limit
+  renameCount: { type: Number, default: 0 },
+  // Accounts the server runs: 'helper' is the bot people write to; 'member' fills a room for its creator.
+  botRole: { type: String, enum: [null, 'helper', 'member'], default: null },
+  botOwner: { type: Schema.Types.ObjectId, default: null },
+  botRoom: { type: Schema.Types.ObjectId, default: null, index: true },
   lastSeenAt: { type: Date, default: Date.now, index: true },
   entryMessage: { text: { type: String, default: '' }, color: { type: String, default: '#F2D79B' } }, // shown in rooms while VIP or the pass lasts
   pinnedTweet: { type: Schema.Types.ObjectId, default: null },

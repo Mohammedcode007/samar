@@ -23,11 +23,24 @@ export async function hereCounts(roomIds) {
   if (!roomIds.length) return new Map();
   const now = Date.now();
   const pipe = redis.pipeline();
-  for (const id of roomIds) pipe.zrangebyscore(key(id), now, '+inf');
+  for (const id of roomIds) pipe.zrangebyscore(key(id), now, '+inf').scard(botsKey(id));
   const rows = await pipe.exec();
-  return new Map(roomIds.map((id, i) => [String(id), new Set((rows[i][1] ?? []).map(who)).size]));
+  return new Map(roomIds.map((id, i) => [String(id), new Set((rows[i * 2][1] ?? []).map(who)).size + (rows[i * 2 + 1][1] ?? 0)]));
 }
-export const hereIds = async (roomId) => [...new Set((await live(roomId)).map(who))];
+export const hereIds = async (roomId) => [...new Set([...(await live(roomId)).map(who), ...await redis.smembers(botsKey(roomId))])];
+
+/** The accounts the bot put in a room stay inside until their creator takes them out. */
+const botsKey = (roomId) => `bots:${roomId}`;
+export async function botsArrive(roomId, ids) {
+  if (!ids.length) return;
+  await redis.sadd(botsKey(roomId), ...ids.map(String));
+  for (const id of ids) await tell(roomId, id, true);
+}
+export async function botsLeave(roomId, ids) {
+  if (!ids.length) return;
+  await redis.srem(botsKey(roomId), ...ids.map(String));
+  for (const id of ids) await tell(roomId, id, false);
+}
 
 async function tell(roomId, userId, inside) {
   const count = (await hereCounts([roomId])).get(String(roomId));
