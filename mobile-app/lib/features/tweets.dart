@@ -13,6 +13,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
+import 'shared_post.dart';
 import 'bubble.dart';
 import 'tweet_video.dart';
 import 'composer.dart';
@@ -200,6 +201,14 @@ class _TweetTileState extends ConsumerState<TweetTile> {
                   liked,
                   () => _toggle('like', 'liked', 'likes'),
                 ),
+                if (post['audience'] == 'public')
+                  action(
+                    Icons.share_outlined,
+                    'share',
+                    null,
+                    false,
+                    () => sharePost(context, ref, post['id'] as String),
+                  ),
                 action(
                   post['bookmarked'] as bool
                       ? Icons.bookmark
@@ -286,29 +295,8 @@ class TweetBody extends StatelessWidget {
         if (text.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              text,
-              textDirection: directionOf(text),
-              style: context.text.bodyLarge,
-            ),
-          ),
-        if ((post['hashtags'] as List).isNotEmpty)
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final h in post['hashtags'] as List)
-                InkWell(
-                  onTap: () => context.push(
-                    '/hashtag/${Uri.encodeComponent(h as String)}',
-                  ),
-                  child: Text(
-                    '#$h',
-                    style: context.text.labelMedium?.copyWith(
-                      color: context.colors.accentText,
-                    ),
-                  ),
-                ),
-            ],
+            // @people and #tags stand out in their own colors, and open what they name.
+            child: RichPostText(text, style: context.text.bodyLarge),
           ),
         if (media.isNotEmpty)
           Padding(
@@ -516,7 +504,7 @@ class _TweetScreenState extends ConsumerState<TweetScreen> {
                       title: a == null
                           ? Text(s('deletedUser'))
                           : NameText.of(a, style: context.text.labelLarge),
-                      subtitle: Text(
+                      subtitle: RichPostText(
                         c['text'] as String,
                         style: context.text.bodyMedium,
                       ),
@@ -561,6 +549,7 @@ class _TweetScreenState extends ConsumerState<TweetScreen> {
                   },
                 ),
               ),
+              MentionSuggestions(_text),
               Material(
                 color: context.colors.panel,
                 child: SafeArea(
@@ -683,6 +672,7 @@ class _NewTweetScreenState extends ConsumerState<NewTweetScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(hintText: s('whatsUp')),
               ),
+              MentionSuggestions(_text),
               const SizedBox(height: 12),
               if (_files.isNotEmpty)
                 SizedBox(

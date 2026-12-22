@@ -30,6 +30,7 @@ String messagePreview(BuildContext context, Message m) {
     'gift' => '${m.gift?['icon'] ?? ''} ${context.s('gift')}',
     'invite' => '📩 ${context.s('invite.short')}:',
     'song' => '🎵',
+    'tweet' => '📝 ${context.s('sharedPost')}:',
     'poll' => '${context.s('poll')}: ${m.poll?['question'] ?? ''}',
     _ => typeLabel(context, m.type),
   };
@@ -95,6 +96,11 @@ String systemText(BuildContext context, Message m) {
       'why': s('why.${asJson(value)['why']}'),
       'time': _span(context, asJson(value)['minutes'] as int),
     }),
+    String k when k.startsWith('clear_') => s('sys.$k', {
+      ...who,
+      'n': context.number(int.tryParse('$value') ?? 0),
+    }),
+    'reset' => s('sys.reset', who),
     'here_in' => s('sys.here_in', who),
     'here_out' => s('sys.here_out', who),
     'boosted' => s('sys.boosted', {

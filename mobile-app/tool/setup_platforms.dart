@@ -163,6 +163,20 @@ void tones(String app) {
   stdout.writeln('updated   ${raw.path} (tones)');
 }
 
+/// Samar's own icon, drawn once from assets/icon and kept in tool/android/res, so a new android folder never
+/// shows the Flutter icon, and no other tool has to run.
+void icons(String app) {
+  final source = Directory('tool/android/res');
+  final res = Directory('$app/src/main/res');
+  if (!source.existsSync() || !res.existsSync()) return;
+  for (final f in source.listSync(recursive: true).whereType<File>()) {
+    final part = f.path.substring(source.path.length + 1).replaceAll('\\', '/');
+    final to = File('${res.path}/$part')..parent.createSync(recursive: true);
+    f.copySync(to.path);
+  }
+  stdout.writeln('updated   ${res.path} (icon)');
+}
+
 /// With android/key.properties the release build is signed with your own key, so every new version installs
 /// over the old one. Without it the test key is used, as before.
 const _signing = '''
@@ -193,6 +207,7 @@ void main() {
   const app = 'android/app';
   background(app);
   tones(app);
+  icons(app);
   change('$app/src/main/AndroidManifest.xml', manifest);
   change('$app/src/debug/AndroidManifest.xml', debugManifest);
   change(

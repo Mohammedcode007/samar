@@ -32,7 +32,7 @@ const messageSchema = new Schema({
   seq: { type: Number, required: true }, // order and receipts; grows by one inside a conversation
   sender: user,
   clientId: { type: String, required: true }, // made by the phone: a retry can never create a second message
-  type: { type: String, enum: [...MESSAGE_TYPES, 'gift', 'system', 'invite'], required: true },
+  type: { type: String, enum: [...MESSAGE_TYPES, 'gift', 'system', 'invite', 'tweet'], required: true },
   text: { type: String, default: '' },
   searchKey: { type: String, default: '' },
   style: { bold: Boolean, italic: Boolean, color: String },
@@ -43,6 +43,7 @@ const messageSchema = new Schema({
   sticker: { type: String, default: null },
   poll: { type: Schema.Types.ObjectId, ref: 'Poll', default: null },
   gift: { type: Schema.Types.Mixed, default: null },
+  tweet: { type: Schema.Types.Mixed, default: null }, // a shared post as it was then: { id, text, author: { id, name, avatarUrl }, imageUrl }
   invite: { type: Schema.Types.Mixed, default: null }, // { kind, id, to, name, imageUrl, status: open|accepted|declined|cancelled }
   viewOnce: { type: Boolean, default: false },
   viewedAt: { type: Date, default: null },

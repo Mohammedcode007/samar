@@ -730,7 +730,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final path = '/store/inventory/${item['id']}/equip';
     final product = asJson(item['product']);
     final kind = product['kind'] as String;
-    if (kind.startsWith('room_')) return _room(item, kind);
+    if (kind.startsWith('room_') && !on) return _room(item, kind);
     if (kind == 'entry_message' || kind == 'gif_avatar') {
       await context.push(
         kind == 'gif_avatar' ? '/edit-profile' : '/entry-message',
@@ -744,6 +744,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           path,
           query: {if (widget.chatId != null) 'conversationId': widget.chatId},
         );
+        if (mounted) toast(context, s('stoppedUsing'));
       } else if (kind == 'name_style') {
         final text = await askText(context, s('englishName'), maxLength: 30);
         if (text == null) return;
@@ -815,7 +816,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           if (widget.chatId != null && !_chatKinds.contains(kind)) {
             return const SizedBox.shrink();
           }
-          final on = (item['equipped'] as List).contains(_scope);
+          final worn = item['equipped'] as List;
+          // In my items, "in use" means anywhere: everywhere, in one chat, or in a room.
+          final on = widget.chatId == null
+              ? worn.isNotEmpty
+              : worn.contains(_scope);
           final ends = item['expiresAt'] as String?;
           return ListTile(
             leading: SizedBox(width: 64, child: ProductPreview(p, size: 52)),

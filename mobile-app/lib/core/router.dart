@@ -99,8 +99,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         page(
           '/${kind}s/:id/members',
-          (s) => SpaceMembersScreen(kind, s.pathParameters['id']!),
+          (s) => SpaceMembersScreen(
+            kind,
+            s.pathParameters['id']!,
+            list: s.uri.queryParameters['list'],
+          ),
         ),
+        if (kind == 'room')
+          page(
+            '/rooms/:id/creator',
+            (s) => CreatorToolsScreen(s.pathParameters['id']!),
+          ),
         page(
           '/${kind}s/:id/edit',
           (s) => s.extra is Space

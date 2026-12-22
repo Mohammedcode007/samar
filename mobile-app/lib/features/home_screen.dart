@@ -100,6 +100,11 @@ class HomeScreen extends ConsumerWidget {
             onPressed: () => context.push('/search'),
           ),
           IconButton(
+            tooltip: s('posts'),
+            icon: const Icon(Icons.dynamic_feed_outlined),
+            onPressed: () => context.push('/posts'),
+          ),
+          IconButton(
             tooltip: s('notifications'),
             onPressed: () => context.push('/notifications'),
             icon: Badge(

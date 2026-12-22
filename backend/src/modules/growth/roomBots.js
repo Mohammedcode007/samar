@@ -226,3 +226,8 @@ afterMessage.push(async ({ user, peerId, conv, message }) => {
   const answer = await talk(user, message.text ?? '');
   if (answer) await answerAs(peerId, conv, answer, `roombot-${message._id}`);
 });
+
+// When the creator empties the members list, the room's accounts go with it for good.
+rooms.clearSteps.push(async (room, ids) => {
+  if (await User.exists({ _id: { $in: ids }, botRole: 'member', botRoom: room._id })) await emptyRoom(room);
+});

@@ -150,7 +150,8 @@ export async function answerAs(userId, conv, text, clientId) {
 }
 
 /** Returns { message, duplicate }. Calling again with the same clientId returns the first result. */
-export async function sendMessage(user, conversationId, input) {
+/** `extra` is for the server's own kinds of message, such as a shared post; people send only what SendInput allows. */
+export async function sendMessage(user, conversationId, input, extra = {}) {
   const conv = await getConversation(user._id, conversationId);
   const seen = () => Message.findOne({ sender: user._id, clientId: input.clientId }).lean();
   const previous = await seen();
@@ -172,7 +173,7 @@ export async function sendMessage(user, conversationId, input) {
     message = await persist(conv, user._id, {
       clientId: input.clientId, type: input.type, text: input.text.trim(), searchKey: foldText(input.text).slice(0, 2000),
       ...(input.style && { style: input.style }), ...(input.location && { location: input.location }),
-      media: media ?? null, contact: input.contactId ?? null, replyTo: input.replyTo ?? null, sticker, poll, viewOnce: input.viewOnce,
+      media: media ?? null, contact: input.contactId ?? null, replyTo: input.replyTo ?? null, sticker, poll, viewOnce: input.viewOnce, ...extra,
     }, { claim: media });
   } catch (err) {
     if (isDuplicate(err)) return { message: await seen(), duplicate: true };

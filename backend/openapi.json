@@ -18956,7 +18956,7 @@
         "tags": [
           "Store"
         ],
-        "summary": "Take an item off",
+        "summary": "Stop using an item: everywhere, or in one chat. It stays mine; nothing is refunded.",
         "parameters": [
           {
             "name": "id",
@@ -23394,6 +23394,7 @@
                                   },
                                   "gift": {},
                                   "invite": {},
+                                  "tweet": {},
                                   "viewOnce": {
                                     "type": "boolean"
                                   },
@@ -23498,6 +23499,7 @@
                                   "poll",
                                   "gift",
                                   "invite",
+                                  "tweet",
                                   "viewOnce",
                                   "viewed",
                                   "replyTo",
@@ -24173,6 +24175,7 @@
                             },
                             "gift": {},
                             "invite": {},
+                            "tweet": {},
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -24277,6 +24280,7 @@
                             "poll",
                             "gift",
                             "invite",
+                            "tweet",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -24876,6 +24880,7 @@
                               },
                               "gift": {},
                               "invite": {},
+                              "tweet": {},
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -24980,6 +24985,7 @@
                               "poll",
                               "gift",
                               "invite",
+                              "tweet",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -25615,6 +25621,7 @@
                             },
                             "gift": {},
                             "invite": {},
+                            "tweet": {},
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -25719,6 +25726,7 @@
                             "poll",
                             "gift",
                             "invite",
+                            "tweet",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -26398,6 +26406,7 @@
                             },
                             "gift": {},
                             "invite": {},
+                            "tweet": {},
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -26502,6 +26511,7 @@
                             "poll",
                             "gift",
                             "invite",
+                            "tweet",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -27288,6 +27298,7 @@
                             },
                             "gift": {},
                             "invite": {},
+                            "tweet": {},
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -27392,6 +27403,7 @@
                             "poll",
                             "gift",
                             "invite",
+                            "tweet",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -27917,6 +27929,7 @@
                               },
                               "gift": {},
                               "invite": {},
+                              "tweet": {},
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -28021,6 +28034,7 @@
                               "poll",
                               "gift",
                               "invite",
+                              "tweet",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -28624,6 +28638,7 @@
                         },
                         "gift": {},
                         "invite": {},
+                        "tweet": {},
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -28728,6 +28743,7 @@
                         "poll",
                         "gift",
                         "invite",
+                        "tweet",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -29174,6 +29190,7 @@
                           },
                           "gift": {},
                           "invite": {},
+                          "tweet": {},
                           "viewOnce": {
                             "type": "boolean"
                           },
@@ -29278,6 +29295,7 @@
                           "poll",
                           "gift",
                           "invite",
+                          "tweet",
                           "viewOnce",
                           "viewed",
                           "replyTo",
@@ -29763,6 +29781,7 @@
                               },
                               "gift": {},
                               "invite": {},
+                              "tweet": {},
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -29867,6 +29886,7 @@
                               "poll",
                               "gift",
                               "invite",
+                              "tweet",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -30598,6 +30618,7 @@
                         },
                         "gift": {},
                         "invite": {},
+                        "tweet": {},
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -30702,6 +30723,7 @@
                         "poll",
                         "gift",
                         "invite",
+                        "tweet",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -31176,6 +31198,7 @@
                         },
                         "gift": {},
                         "invite": {},
+                        "tweet": {},
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -31280,6 +31303,7 @@
                         "poll",
                         "gift",
                         "invite",
+                        "tweet",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -31751,6 +31775,7 @@
                         },
                         "gift": {},
                         "invite": {},
+                        "tweet": {},
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -31855,6 +31880,7 @@
                         "poll",
                         "gift",
                         "invite",
+                        "tweet",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -33429,6 +33455,9 @@
                               "ownerId": {
                                 "type": "string"
                               },
+                              "creatorId": {
+                                "type": "string"
+                              },
                               "joinMode": {
                                 "type": "string"
                               },
@@ -33598,6 +33627,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -33668,6 +33698,9 @@
                               "ownerId": {
                                 "type": "string"
                               },
+                              "creatorId": {
+                                "type": "string"
+                              },
                               "joinMode": {
                                 "type": "string"
                               },
@@ -33837,6 +33870,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -34154,6 +34188,9 @@
                               "ownerId": {
                                 "type": "string"
                               },
+                              "creatorId": {
+                                "type": "string"
+                              },
                               "joinMode": {
                                 "type": "string"
                               },
@@ -34323,6 +34360,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -34533,6 +34571,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -34702,6 +34743,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -34846,6 +34888,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -35015,6 +35060,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -35261,6 +35307,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -35430,6 +35479,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -35689,6 +35739,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -35858,6 +35911,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -36012,6 +36066,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -36181,6 +36238,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -36787,6 +36845,16 @@
                 "banned"
               ]
             }
+          },
+          {
+            "name": "roles",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only these roles, separated by commas",
+              "type": "string",
+              "maxLength": 100
+            }
           }
         ],
         "security": [
@@ -37103,6 +37171,337 @@
           },
           "403": {
             "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/lists": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "How many owners, admins, members and bans (creator only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "owners": {
+                          "type": "number"
+                        },
+                        "admins": {
+                          "type": "number"
+                        },
+                        "members": {
+                          "type": "number"
+                        },
+                        "bans": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "owners",
+                        "admins",
+                        "members",
+                        "bans"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/clear": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Empty one list (creator only): owners and admins become members, members leave, bans are lifted",
+        "description": "Rate limit: 20 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "what": {
+                    "type": "string",
+                    "enum": [
+                      "owners",
+                      "admins",
+                      "members",
+                      "bans"
+                    ]
+                  }
+                },
+                "required": [
+                  "what"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/reset": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Start the place over (creator only): roles and bans cleared, messages erased, settings back to default. Members, name, picture and bought looks stay.",
+        "description": "Rate limit: 5 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "type": "string",
+                    "enum": [
+                      "RESET"
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -39189,6 +39588,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -39358,6 +39760,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -40095,6 +40498,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -40173,6 +40577,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -41008,6 +41413,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -41086,6 +41492,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -41791,6 +42198,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -41869,6 +42277,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -42586,6 +42995,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -42664,6 +43074,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -43385,6 +43796,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -43463,6 +43875,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -44173,6 +44586,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -44251,6 +44665,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -45060,6 +45475,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -45138,6 +45554,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -45834,6 +46251,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -45912,6 +46330,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -47293,6 +47712,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -47462,6 +47884,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -47627,6 +48050,9 @@
                               "ownerId": {
                                 "type": "string"
                               },
+                              "creatorId": {
+                                "type": "string"
+                              },
                               "joinMode": {
                                 "type": "string"
                               },
@@ -47720,6 +48146,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -47883,6 +48310,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -47976,6 +48406,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -48102,6 +48533,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -48195,6 +48629,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -48394,6 +48829,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -48487,6 +48925,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -48728,6 +49167,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -48821,6 +49263,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -48957,6 +49400,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -49050,6 +49496,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -49550,6 +49997,16 @@
                 "invited",
                 "banned"
               ]
+            }
+          },
+          {
+            "name": "roles",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only these roles, separated by commas",
+              "type": "string",
+              "maxLength": 100
             }
           }
         ],
@@ -51952,6 +52409,9 @@
                         "ownerId": {
                           "type": "string"
                         },
+                        "creatorId": {
+                          "type": "string"
+                        },
                         "joinMode": {
                           "type": "string"
                         },
@@ -52045,6 +52505,7 @@
                         "imageUrl",
                         "coverUrl",
                         "ownerId",
+                        "creatorId",
                         "joinMode",
                         "maxMembers",
                         "memberCount",
@@ -52764,6 +53225,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -52842,6 +53304,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -53677,6 +54140,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -53755,6 +54219,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -54460,6 +54925,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -54538,6 +55004,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -55255,6 +55722,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -55333,6 +55801,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -56054,6 +56523,7 @@
                               },
                               "gift": {},
                               "song": {},
+                              "tweet": {},
                               "system": {},
                               "replyTo": {
                                 "nullable": true,
@@ -56132,6 +56602,7 @@
                               "poll",
                               "gift",
                               "song",
+                              "tweet",
                               "system",
                               "replyTo",
                               "mentions",
@@ -56842,6 +57313,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -56920,6 +57392,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -57729,6 +58202,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -57807,6 +58281,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -58503,6 +58978,7 @@
                         },
                         "gift": {},
                         "song": {},
+                        "tweet": {},
                         "system": {},
                         "replyTo": {
                           "nullable": true,
@@ -58581,6 +59057,7 @@
                         "poll",
                         "gift",
                         "song",
+                        "tweet",
                         "system",
                         "replyTo",
                         "mentions",
@@ -72218,6 +72695,197 @@
         }
       }
     },
+    "/api/v1/tweets/share/rooms": {
+      "get": {
+        "tags": [
+          "Tweets"
+        ],
+        "summary": "Rooms I am inside now, where I may share a post",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "imageUrl"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tweets/{id}/share": {
+      "post": {
+        "tags": [
+          "Tweets"
+        ],
+        "summary": "Send a public post to a friend in private, or into a room I am inside now",
+        "description": "Rate limit: 30 requests per 600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "roomId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/support/categories": {
       "get": {
         "tags": [
@@ -75405,6 +76073,9 @@
                               "ownerId": {
                                 "type": "string"
                               },
+                              "creatorId": {
+                                "type": "string"
+                              },
                               "joinMode": {
                                 "type": "string"
                               },
@@ -75574,6 +76245,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -75638,6 +76310,9 @@
                                 "type": "string"
                               },
                               "ownerId": {
+                                "type": "string"
+                              },
+                              "creatorId": {
                                 "type": "string"
                               },
                               "joinMode": {
@@ -75733,6 +76408,7 @@
                               "imageUrl",
                               "coverUrl",
                               "ownerId",
+                              "creatorId",
                               "joinMode",
                               "maxMembers",
                               "memberCount",
@@ -100456,6 +101132,90 @@
         }
       }
     },
+    "/api/v1/users/by-username/{username}": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Who an @username in a post points to",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/search": {
       "get": {
         "tags": [
@@ -104106,6 +104866,10 @@
                                 "admins"
                               ]
                             },
+                            "uniqueNames": {
+                              "default": true,
+                              "type": "boolean"
+                            },
                             "maxOwned": {
                               "default": 2,
                               "type": "integer",
@@ -104131,6 +104895,7 @@
                           },
                           "required": [
                             "creation",
+                            "uniqueNames",
                             "maxOwned",
                             "maxMembers",
                             "boostedSlots",
@@ -105064,6 +105829,9 @@
                           "admins"
                         ]
                       },
+                      "uniqueNames": {
+                        "type": "boolean"
+                      },
                       "maxOwned": {
                         "type": "integer",
                         "minimum": 1,
@@ -105856,6 +106624,10 @@
                                 "admins"
                               ]
                             },
+                            "uniqueNames": {
+                              "default": true,
+                              "type": "boolean"
+                            },
                             "maxOwned": {
                               "default": 2,
                               "type": "integer",
@@ -105881,6 +106653,7 @@
                           },
                           "required": [
                             "creation",
+                            "uniqueNames",
                             "maxOwned",
                             "maxMembers",
                             "boostedSlots",
@@ -107405,6 +108178,7 @@
                   "DEVICE_EXISTS",
                   "USERNAME_TAKEN",
                   "NAME_TAKEN",
+                  "ROOM_NAME_TAKEN",
                   "NAME_TOO_SHORT",
                   "NAME_TOO_LONG",
                   "NAME_INVALID",
@@ -107437,6 +108211,8 @@
                   "SPACE_FULL",
                   "NOT_MEMBER",
                   "SPACE_BANNED",
+                  "NOT_IN_ROOM",
+                  "CREATOR_ONLY",
                   "SPACE_MUTED",
                   "READ_ONLY",
                   "SPACE_LOCKED",

@@ -14,8 +14,9 @@ set API=
 set /p API=Address: 
 if "%API%"=="" (echo Nothing was written. & pause & exit /b 1)
 call flutter pub get || (pause & exit /b 1)
-call "%FLUTTER_DART%" run tool/setup_platforms.dart || (pause & exit /b 1)
-call "%FLUTTER_DART%" run flutter_launcher_icons || (pause & exit /b 1)
+rem Run from a copy outside the project: "dart run" here stops on packages that need native assets.
+copy /y tool\setup_platforms.dart "%TEMP%\samar_setup_platforms.dart" >nul
+call "%FLUTTER_DART%" "%TEMP%\samar_setup_platforms.dart" || (pause & exit /b 1)
 rem A computer with little memory: Gradle gets 2 GB and works on one thing at a time.
 powershell -NoProfile -Command "$f='android\gradle.properties'; $l=@(Get-Content $f | Where-Object { $_ -notmatch '^(org\.gradle\.jvmargs|org\.gradle\.workers\.max|kotlin\.daemon\.jvmargs)=' }); $l + 'org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m' + 'org.gradle.workers.max=1' + 'kotlin.daemon.jvmargs=-Xmx768m' | Set-Content $f -Encoding ascii"
 rem Android refuses plain http in release builds, so a test address gets a debug build.

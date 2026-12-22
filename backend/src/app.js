@@ -35,6 +35,7 @@ import audio, { livekit, livekitWebhook } from './modules/spaces/audio.js';
 import tools, { scheduled } from './modules/extras/extras.js';
 import stories from './modules/stories/stories.js';
 import tweets from './modules/tweets/tweets.js';
+import shareTweets from './modules/tweets/share.js';
 import support, { adminSupport } from './modules/support/support.js';
 import search from './modules/search/search.js';
 import platform from './modules/admin/platform.routes.js';
@@ -76,7 +77,7 @@ system.route({
   },
 });
 
-export const modules = [system, auth, users, social, chats, calls, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, support, search, scheduled, tools, announcements, music,
+export const modules = [system, auth, users, social, chats, calls, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, shareTweets, support, search, scheduled, tools, announcements, music,
   games, battles, growth, referral, families, together, match, earnings, help, adminPlay, adminReferrals, adminFamilies, adminEarnings,
   catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, broadcasts, platform, admin];
 

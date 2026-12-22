@@ -41,6 +41,7 @@ export const settingsSchema = z.object({
   }).prefault({}),
   rooms: z.object({
     creation: z.enum(['everyone', 'vip', 'admins']).default('everyone'),
+    uniqueNames: z.boolean().default(true), // no two active rooms with the same name
     maxOwned: z.number().int().min(1).max(100).default(2),
     maxMembers: z.number().int().min(10).max(100000).default(1000),
     boostedSlots: z.number().int().min(1).max(20).default(5),

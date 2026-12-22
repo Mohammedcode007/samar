@@ -108,10 +108,14 @@ export async function entryMessageOf(user) {
   return text && await mayWriteEntry(user._id) ? { text, color } : null;
 }
 
+/** Places outside this module where an item can be in use (a room's look), so "take it off" reaches them too. */
+export const usedElsewhere = { worn: [], off: [] };
+
 const InventoryDto = z.object({ id: z.string(), product: Item, quantity: z.number(), expiresAt: z.string().nullable(), equipped: z.array(z.string()).describe('scopes where it is worn') });
 async function toInventory(user, rows) {
   const [products, worn] = await Promise.all([Catalog.products.find({ _id: { $in: rows.map((r) => r.product) } }).lean(), Equipped.find({ user, item: { $in: rows.map((r) => r._id) } }).lean()]);
   const byId = new Map((await withIcons(products)).map((p) => [String(p._id), p]));
+  for (const find of usedElsewhere.worn) worn.push(...await find(user, rows.map((r) => r._id)));
   return rows.filter((r) => byId.has(String(r.product))).map((r) => ({ id: r._id, product: view(byId.get(String(r.product))), quantity: r.quantity, expiresAt: r.expiresAt, equipped: worn.filter((w) => sameId(w.item, r._id)).map((w) => w.scope) }));
 }
 
@@ -215,9 +219,10 @@ api.route({
   },
 });
 api.route({
-  method: 'delete', path: '/inventory/:id/equip', summary: 'Take an item off', params: z.object({ id }), query: z.object({ conversationId: id.optional() }), response: ok,
+  method: 'delete', path: '/inventory/:id/equip', summary: 'Stop using an item: everywhere, or in one chat. It stays mine; nothing is refunded.', params: z.object({ id }), query: z.object({ conversationId: id.optional() }), response: ok,
   handler: async ({ user, params, query }) => {
     await Equipped.deleteMany({ user: user._id, item: params.id, ...(query.conversationId && { scope: `chat:${query.conversationId}` }) });
+    if (!query.conversationId && await Inventory.exists({ _id: params.id, user: user._id })) for (const off of usedElsewhere.off) await off(user._id, params.id);
     return OK;
   },
 });

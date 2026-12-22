@@ -7,7 +7,7 @@ import { emitAll, emitTo, onLogout } from '../../lib/bus.js';
 import { UserCard, cardMap, publicCards } from '../users/users.dto.js';
 import { getSettings } from '../settings/settings.js';
 import { Catalog, Item, SLOTS, view } from '../catalog/catalog.js';
-import { ownedItem } from '../economy/store.js';
+import { ownedItem, usedElsewhere } from '../economy/store.js';
 import { giftPlaces } from '../economy/gifts.js';
 import { ensureWallet, idempotencyKey, once, pushWallet, spend } from '../economy/wallet.js';
 import { notify } from '../notifications/notifications.service.js';
@@ -38,6 +38,9 @@ export const rooms = defineSpace({
   roles: { owner: 6, super_admin: 5, admin: 4, moderator: 2, member: 1 },
   defaults: { editInfo: 4, invite: 1, approve: 2, deleteMessages: 2, pin: 2, mute: 2, kick: 2, ban: 4, assignRoles: 4, assignBadges: 5, announce: 4, audio: 2, boost: 4, viewLog: 2 },
   joinMode: 'open',
+  uniqueNames: true,
+  creatorTools: true,
+  onClear: [async (space, ids) => { for (const step of rooms.clearSteps) await step(space, ids); }],
   clearsOnExit: true,
   guardOn: true,
   guardRank: 5, // the creator and owners
@@ -172,7 +175,7 @@ export const rooms = defineSpace({
           if (body.itemId) {
             const { item, product } = await ownedItem(user._id, body.itemId);
             if (SLOTS[product.kind] !== `room:${body.slot}`) throw new AppError('NOT_AVAILABLE');
-            value = { ...product.render, expiresAt: item.expiresAt };
+            value = { ...product.render, item: item._id, expiresAt: item.expiresAt };
           }
           await Space.updateOne({ _id: space._id }, { [LOOK_FIELD[body.slot]]: value });
           emitTo(channel(space._id), 'room:update', { id: String(space._id) });
@@ -186,6 +189,8 @@ export const rooms = defineSpace({
 rooms.hooks = {};
 rooms.onGift = [];
 rooms.onMessage = [];
+/** Steps after the creator empties the members list. */
+rooms.clearSteps = [];
 onLogout.push((userId) => rooms.exitAll(userId));
 
 giftPlaces.room = {
@@ -217,3 +222,19 @@ export async function expireBoosts(now = new Date()) {
   for (const slot of Object.values(LOOK_FIELD)) await rooms.Space.updateMany({ [`${slot}.expiresAt`]: { $ne: null, $lte: now } }, { [slot]: null });
   return n;
 }
+
+// A room look bought by its owner shows as "in use" in their items, and taking it off there clears it from the room.
+const LOOKS = Object.values(LOOK_FIELD);
+usedElsewhere.worn.push(async (_user, ids) => {
+  const found = await rooms.Space.find({ status: 'active', $or: LOOKS.map((f) => ({ [`${f}.item`]: { $in: ids } })) }).select(LOOKS.join(' ')).lean();
+  return found.flatMap((r) => LOOKS.filter((f) => r[f]?.item).map((f) => ({ item: r[f].item, scope: `room:${r._id}` })));
+});
+usedElsewhere.off.push(async (_user, id) => {
+  const itemId = new mongoose.Types.ObjectId(String(id)); // a look keeps the id as an ObjectId, and a mixed field is not cast
+  for (const f of LOOKS) {
+    const ids = await rooms.Space.find({ [`${f}.item`]: itemId }).distinct('_id');
+    if (!ids.length) continue;
+    await rooms.Space.updateMany({ _id: { $in: ids } }, { [f]: null });
+    for (const id of ids) emitTo(rooms.channel(id), 'room:update', { id: String(id) });
+  }
+});

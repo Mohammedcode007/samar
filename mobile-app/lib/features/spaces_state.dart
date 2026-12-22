@@ -108,14 +108,17 @@ class SpaceController
       for (final t in _timers.values) {
         t.cancel();
       }
-      // A group stays live for its badge; a public room only while it is open.
-      if (arg.kind == 'room') {
+      // The back button only hides a room: I stay inside, and counted, until I choose to exit.
+      if (arg.kind == 'room' && !socket.insideRooms.contains(arg.id)) {
         socket.ask('space:leave', {'kind': arg.kind, 'id': arg.id}).ignore();
       }
     });
     final s = await _fetch();
     // Only members open the door: a guest never receives what is said inside.
-    if (s.space.joined) enter();
+    if (s.space.joined) {
+      enter();
+      if (arg.kind == 'room') socket.insideRooms.add(arg.id);
+    }
     return s;
   }
 
@@ -203,12 +206,14 @@ class SpaceController
     final was = state.valueOrNull?.space.joined ?? false;
     await reload();
     // Just joined: now the room is open on this screen.
-    if (!was && (state.valueOrNull?.space.joined ?? false)) {
-      ref.read(socketProvider).ask('space:enter', {
-        'kind': arg.kind,
-        'id': arg.id,
-      }).ignore();
+    final now = state.valueOrNull?.space.joined ?? false;
+    final socket = ref.read(socketProvider);
+    if (!was && now) {
+      socket.ask('space:enter', {'kind': arg.kind, 'id': arg.id}).ignore();
+      if (arg.kind == 'room') socket.insideRooms.add(arg.id);
     }
+    // Left, removed or banned: out for real.
+    if (was && !now) socket.insideRooms.remove(arg.id);
     ref.invalidate(mySpacesProvider(arg.kind));
     return answer;
   }
@@ -267,6 +272,7 @@ class SpaceController
   /// Goes out of the room. My place stays; messages from before are gone for me when I come back.
   Future<void> exit() async {
     await _api.post('$path/exit');
+    ref.read(socketProvider).insideRooms.remove(arg.id);
     ref.invalidate(mySpacesProvider(arg.kind));
   }
 
@@ -344,6 +350,7 @@ class SpaceController
               'group:member' ||
               'room:removed' ||
               'group:removed' ||
+              'room:purged' ||
               'group:purged'
           when mine:
         _later('reload', const Duration(milliseconds: 400), reload);

@@ -27,6 +27,8 @@ export async function hereCounts(roomIds) {
   const rows = await pipe.exec();
   return new Map(roomIds.map((id, i) => [String(id), new Set((rows[i * 2][1] ?? []).map(who)).size + (rows[i * 2 + 1][1] ?? 0)]));
 }
+/** Whether this person has the room open on some screen now. */
+export const isHere = async (roomId, userId) => (await live(roomId)).some((e) => e.startsWith(`${userId}|`));
 export const hereIds = async (roomId) => [...new Set([...(await live(roomId)).map(who), ...await redis.smembers(botsKey(roomId))])];
 
 /** The accounts the bot put in a room stay inside until their creator takes them out. */

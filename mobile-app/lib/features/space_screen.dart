@@ -825,6 +825,17 @@ class SpaceInfoScreen extends ConsumerWidget {
               'modLog',
               () => context.push('${space.path}/log'),
             ),
+          if (space.isRoom && space.creatorId == ref.watch(myIdProvider))
+            ListTile(
+              leading: Icon(
+                Icons.admin_panel_settings_outlined,
+                color: context.colors.warm,
+              ),
+              title: Text(s('creatorTools')),
+              subtitle: Text(s('creatorToolsBody')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('${space.path}/creator'),
+            ),
           const Divider(),
           if (space.isRoom)
             link(
@@ -881,15 +892,145 @@ class SpaceInfoScreen extends ConsumerWidget {
   }
 }
 
+/// The room's creator, and only they: who holds which place, each list emptied on its own, or the room started over.
+class CreatorToolsScreen extends ConsumerStatefulWidget {
+  const CreatorToolsScreen(this.id, {super.key});
+  final String id;
+  @override
+  ConsumerState<CreatorToolsScreen> createState() => _CreatorToolsState();
+}
+
+class _CreatorToolsState extends ConsumerState<CreatorToolsScreen> {
+  int _version = 0;
+  String get _path => '/rooms/${widget.id}';
+
+  static const _lists = [
+    ('owners', Icons.workspace_premium_outlined),
+    ('admins', Icons.shield_outlined),
+    ('members', Icons.people_outline),
+    ('bans', Icons.block),
+  ];
+
+  void _changed() {
+    ref.invalidate(spaceProvider((kind: 'room', id: widget.id)));
+    if (mounted) setState(() => _version++);
+  }
+
+  Future<void> _clear(String what, int n) async {
+    final s = context.s;
+    if (n == 0) return toast(context, s('listEmpty'));
+    if (!await confirm(
+          context,
+          s('clear.$what'),
+          s('clear.${what}Body', {'n': context.number(n)}),
+          action: s(what == 'bans' ? 'liftAll' : 'clearAll'),
+        ) ||
+        !mounted) {
+      return;
+    }
+    await attempt(context, () async {
+      await ref.read(apiProvider).post('$_path/clear', {'what': what});
+      _changed();
+    }, done: s('done'));
+  }
+
+  Future<void> _reset() async {
+    final s = context.s;
+    if (!await confirm(
+          context,
+          s('resetRoom'),
+          s('resetRoomBody'),
+          action: s('resetRoom'),
+        ) ||
+        !mounted) {
+      return;
+    }
+    await attempt(context, () async {
+      await ref.read(apiProvider).post('$_path/reset', {'confirm': 'RESET'});
+      _changed();
+    }, done: s('resetDone'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final c = context.colors;
+    final danger = Theme.of(context).colorScheme.error;
+    return Scaffold(
+      appBar: AppBar(title: Text(s('creatorTools'))),
+      body: FutureBuilder<dynamic>(
+        key: ValueKey(_version),
+        future: ref.read(apiProvider).get('$_path/lists'),
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return ErrorState(
+              snap.error!,
+              onRetry: () => setState(() => _version++),
+            );
+          }
+          if (!snap.hasData) return loader;
+          final counts = asJson(snap.data);
+          return ListView(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  s('creatorToolsBody'),
+                  style: context.text.bodySmall,
+                ),
+              ),
+              for (final (what, icon) in _lists)
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text(s('list.$what')),
+                  subtitle: Text(
+                    s('peopleCount', {
+                      'n': context.number(counts[what] as int),
+                    }),
+                  ),
+                  // A tap shows the list; the button empties it.
+                  onTap: () async {
+                    await context.push('$_path/members?list=$what');
+                    if (mounted) setState(() => _version++);
+                  },
+                  trailing: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: danger),
+                    onPressed: () => _clear(what, counts[what] as int),
+                    child: Text(s(what == 'bans' ? 'liftAll' : 'clearAll')),
+                  ),
+                ),
+              const Divider(),
+              ListTile(
+                leading: Icon(Icons.restart_alt, color: c.warm),
+                title: Text(s('resetRoom'), style: TextStyle(color: danger)),
+                subtitle: Text(s('resetRoomHint')),
+                onTap: _reset,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class SpaceMembersScreen extends ConsumerStatefulWidget {
-  const SpaceMembersScreen(this.kind, this.id, {super.key});
+  const SpaceMembersScreen(this.kind, this.id, {super.key, this.list});
   final String kind, id;
+
+  /// From the creator's tools: owners, admins, members or bans.
+  final String? list;
   @override
   ConsumerState<SpaceMembersScreen> createState() => _SpaceMembersState();
 }
 
 class _SpaceMembersState extends ConsumerState<SpaceMembersScreen> {
-  String _state = 'active';
+  late String _state = widget.list == 'bans' ? 'banned' : 'active';
+  static const _roles = {
+    'owners': 'owner,super_admin',
+    'admins': 'admin,moderator',
+    'members': 'member',
+  };
   int _version = 0;
   String get _path => '/${widget.kind}s/${widget.id}';
 
@@ -918,13 +1059,20 @@ class _SpaceMembersState extends ConsumerState<SpaceMembersScreen> {
         .valueOrNull
         ?.space;
     if (space == null) return Scaffold(appBar: AppBar(), body: loader);
-    final tabs = [
-      'active',
-      if (space.can('approve')) 'pending',
-      if (space.can('ban')) 'banned',
-    ];
+    final tabs = widget.list != null
+        ? const <String>[]
+        : [
+            'active',
+            if (space.can('approve')) 'pending',
+            if (space.can('ban')) 'banned',
+          ];
+    final roles = _roles[widget.list];
     return Scaffold(
-      appBar: AppBar(title: Text(s('membersTitle'))),
+      appBar: AppBar(
+        title: Text(
+          s(widget.list == null ? 'membersTitle' : 'list.${widget.list}'),
+        ),
+      ),
       body: Column(
         children: [
           if (tabs.length > 1)
@@ -946,7 +1094,7 @@ class _SpaceMembersState extends ConsumerState<SpaceMembersScreen> {
             child: PagedList<Json>(
               key: ValueKey('$_state$_version'),
               path: '$_path/members',
-              query: {'state': _state},
+              query: {'state': _state, if (roles != null) 'roles': roles},
               parse: (j) => j,
               empty: s('noResults'),
               builder: (context, m, remove) {

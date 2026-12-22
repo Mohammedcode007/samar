@@ -36,7 +36,7 @@ export const TweetComment = mongoose.model('TweetComment', commentSchema);
 const hidden = (extra) => ({ removed: false, ...extra });
 /** audience + relation → may see. One rule for feeds, single posts, quotes, comments and search. */
 const sees = (t, author, rel) => rel.self || (!rel.blockedByMe && !rel.blockedMe && author?.status === 'active' && (t.audience === 'public' || (t.audience === 'followers' && (rel.following || rel.friend)) || (t.audience === 'friends' && rel.friend)));
-async function load(user, tweetId) {
+export async function load(user, tweetId) {
   const t = await Tweet.findOne(hidden({ _id: tweetId })).lean();
   const author = t && await User.findById(t.user).lean();
   const rel = t && await relationTo(user._id, t.user);
@@ -72,6 +72,13 @@ const listing = async (user, filter, query) => { const p = paginate(await Tweet.
 const api = createApi('Tweets', '/api/v1/tweets');
 export default api;
 const byId = z.object({ id });
+/** @username in a post or a comment: the people it names, at most 20. */
+const handles = (text) => [...new Set([...text.matchAll(/(?:^|[^\p{L}\p{N}_@])@([A-Za-z0-9_.]{3,30})/gu)].map((m) => foldText(m[1])))].slice(0, 20);
+async function named(user, text) {
+  const list = handles(text);
+  if (!list.length) return [];
+  return User.find({ username: { $in: list }, _id: { $nin: [user._id, ...await blockedIds(user._id)] }, status: 'active' }).distinct('_id');
+}
 const tags = (text) => [...new Set([...text.matchAll(/#([\p{L}\p{N}_]{2,50})/gu)].map((m) => foldText(m[1])))].slice(0, 15);
 
 api.route({
@@ -112,7 +119,8 @@ api.route({
     if (await Tweet.countDocuments({ user: user._id, repostOf: null, createdAt: { $gt: new Date(Date.now() - 864e5) } }) >= tweets.perDay) throw new AppError('LIMIT_REACHED');
     await checkText(body.text, body.link);
     if (body.quote) { const { t } = await load(user, body.quote); if (t.audience !== 'public' && !sameId(t.user, user._id)) throw new AppError('PRIVACY_RESTRICTED'); }
-    const people = body.mentions.length ? await User.find({ _id: { $in: body.mentions, $nin: [user._id, ...await blockedIds(user._id)] }, status: 'active' }).distinct('_id') : [];
+    const picked = body.mentions.length ? await User.find({ _id: { $in: body.mentions, $nin: [user._id, ...await blockedIds(user._id)] }, status: 'active' }).distinct('_id') : [];
+    const people = [...new Map([...picked, ...await named(user, body.text)].map((p) => [String(p), p])).values()].slice(0, 20);
     const tweet = await inTransaction(async (session) => {
       const media = [];
       for (const m of body.mediaIds) media.push(await claimMedia(user._id, m, 'tweet', session));
@@ -210,6 +218,7 @@ api.route({
     const c = await TweetComment.create({ tweet: t._id, user: user._id, ...body });
     await Tweet.updateOne({ _id: t._id }, { $inc: { comments: 1, score: 2 } });
     if (!sameId(t.user, user._id)) await notify({ user: t.user, kind: 'tweet', actor: user._id, data: { event: 'tweet_comment', route: `/tweets/${t._id}` } });
+    if (t.audience === 'public') for (const p of await named(user, body.text)) if (!sameId(p, t.user)) await notify({ user: p, kind: 'mention', actor: user._id, data: { event: 'mention', route: `/tweets/${t._id}` } });
     return { id: c._id, author: (await cardMap(user._id, [user._id])).get(String(user._id)), text: c.text, replyTo: c.replyTo, createdAt: c.createdAt };
   },
 });

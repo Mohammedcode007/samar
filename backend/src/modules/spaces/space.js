@@ -79,10 +79,10 @@ export function defineSpace(cfg) {
   const Member = mongoose.model(`${K}Member`, memberSchema);
 
   const messageSchema = new Schema({
-    space: ref, seq: Number, sender: { type: Schema.Types.ObjectId, required() { return !['system', 'song'].includes(this.type); } }, clientId: String, type: { type: String, enum: [...TYPES, 'gift', 'system', 'song'] }, text: { type: String, default: '' }, searchKey: { type: String, default: '' },
+    space: ref, seq: Number, sender: { type: Schema.Types.ObjectId, required() { return !['system', 'song'].includes(this.type); } }, clientId: String, type: { type: String, enum: [...TYPES, 'gift', 'system', 'song', 'tweet'] }, text: { type: String, default: '' }, searchKey: { type: String, default: '' },
     style: { bold: Boolean, italic: Boolean, color: String }, media: { type: Schema.Types.ObjectId, default: null }, location: { lat: Number, lng: Number, label: String }, contact: { type: Schema.Types.ObjectId, default: null },
     sticker: { type: String, default: null }, poll: { type: Schema.Types.ObjectId, default: null }, gift: { type: Schema.Types.Mixed, default: null }, system: { type: Schema.Types.Mixed, default: null },
-    song: { type: Schema.Types.Mixed, default: null }, replyTo: { type: Schema.Types.ObjectId, default: null }, mentions: { type: [Schema.Types.ObjectId], default: [] }, announcement: { type: Boolean, default: false },
+    song: { type: Schema.Types.Mixed, default: null }, tweet: { type: Schema.Types.Mixed, default: null }, replyTo: { type: Schema.Types.ObjectId, default: null }, mentions: { type: [Schema.Types.ObjectId], default: [] }, announcement: { type: Boolean, default: false },
     reactions: { type: Schema.Types.Mixed, default: {} }, // emoji → count; who reacted is in its own collection
     pinnedAt: { type: Date, default: null }, editedAt: { type: Date, default: null }, deletedAt: { type: Date, default: null },
   }, { timestamps: true, collection: `${kind}_messages`, minimize: false });
@@ -142,7 +142,7 @@ export function defineSpace(cfg) {
 
   // ---------- Views ----------
   const SpaceDto = z.object({
-    id: z.string(), name: z.string(), description: z.string(), rules: z.string(), welcome: z.string(), imageUrl: z.string().nullable(), coverUrl: z.string().nullable(), ownerId: z.string(),
+    id: z.string(), name: z.string(), description: z.string(), rules: z.string(), welcome: z.string(), imageUrl: z.string().nullable(), coverUrl: z.string().nullable(), ownerId: z.string(), creatorId: z.string(),
     joinMode: z.string(), maxMembers: z.number(), memberCount: z.number(), lastSeq: z.number(), lastMessageAt: z.string(), locked: z.boolean(), readOnly: z.boolean(), slowSeconds: z.number(), blockedTypes: z.array(z.string()), blockLinks: z.boolean(), createdAt: z.string(),
     me: z.object({ state: z.string().nullable(), role: z.string().nullable(), rank: z.number().describe('I can act on people whose rank is lower'), can: z.array(z.string()), unread: z.number(), silent: z.boolean(), mutedUntil: z.string().nullable() }),
     ...cfg.view,
@@ -155,7 +155,7 @@ export function defineSpace(cfg) {
       const active = m?.state === 'active';
       const acting = team ? { staff: true } : m;
       return {
-        id: s._id, name: s.name, description: s.description, rules: s.rules, welcome: s.welcome, imageUrl: s.imageUrl, coverUrl: s.coverUrl, ownerId: s.owner, joinMode: s.joinMode, maxMembers: s.maxMembers, memberCount: s.memberCount,
+        id: s._id, name: s.name, description: s.description, rules: s.rules, welcome: s.welcome, imageUrl: s.imageUrl, coverUrl: s.coverUrl, ownerId: s.owner, creatorId: s.creator ?? s.owner, joinMode: s.joinMode, maxMembers: s.maxMembers, memberCount: s.memberCount,
         lastSeq: s.lastSeq, lastMessageAt: s.lastMessageAt, locked: s.locked, readOnly: s.readOnly, slowSeconds: s.slowSeconds, blockedTypes: s.blockedTypes, blockLinks: s.blockLinks, createdAt: s.createdAt,
         me: { state: m?.state === 'left' ? null : m?.state ?? null, role: active ? m.role : null, rank: rank(acting), can: active || team ? [...ACTIONS.filter((a) => (a !== 'audio' && a !== 'boost') || kind === 'room').filter((a) => can(s, acting, a)), ...(rank(acting) >= cfg.guardRank ? ['guard'] : [])] : [], unread: active ? Math.max(0, s.lastSeq - m.readSeq) : 0, silent: m?.silent ?? false, mutedUntil: m?.mutedUntil ?? null },
         ...extra(s),
@@ -167,7 +167,7 @@ export function defineSpace(cfg) {
   const Sender = UserCard.extend({ role: z.string().nullable(), rank: z.number(), localBadges: z.array(BadgeView) });
   const MessageDto = z.object({
     id: z.string(), spaceId: z.string(), seq: z.number(), clientId: z.string(), sender: Sender.nullable(), type: z.string(), text: z.string(), style: style.nullable(), media: MediaDto.nullable(), location: location.nullable(), contact: UserCard.nullable(),
-    sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), song: z.any(), system: z.any(), replyTo: z.object({ id: z.string(), type: z.string(), text: z.string(), senderName: z.string(), deleted: z.boolean() }).nullable(), mentions: z.array(z.string()), announcement: z.boolean(),
+    sticker: z.string().nullable(), poll: PollDto.nullable(), gift: z.any(), song: z.any(), tweet: z.any(), system: z.any(), replyTo: z.object({ id: z.string(), type: z.string(), text: z.string(), senderName: z.string(), deleted: z.boolean() }).nullable(), mentions: z.array(z.string()), announcement: z.boolean(),
     reactions: z.record(z.string(), z.number()), myReaction: z.string().nullable(), pinned: z.boolean(), edited: z.boolean(), deleted: z.boolean(), createdAt: z.string(),
   });
   /** System lines always stay: they tell what happened in the place, not what the person says. */
@@ -197,7 +197,7 @@ export function defineSpace(cfg) {
         id: m._id, spaceId: m.space, seq: m.seq, clientId: m.clientId, type: m.type,
         sender: s ? { ...s, role: role.get(s.id) ?? null, rank: roles[role.get(s.id)] ?? 0, localBadges: badges.filter((b) => sameId(b.user, s.id) && b.badge).map((b) => toBadge(b.badge)) } : null,
         text: gone ? '' : m.text, style: !gone && m.style && Object.keys(m.style).length ? m.style : null, media: !gone && file ? toMedia(file) : null, location: !gone && m.location?.lat != null ? m.location : null,
-        contact: gone ? null : cards.get(String(m.contact)) ?? null, sticker: gone ? null : m.sticker, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift, song: m.type === 'song' ? m.song ?? null : null, system: m.system,
+        contact: gone ? null : cards.get(String(m.contact)) ?? null, sticker: gone ? null : m.sticker, poll: gone ? null : polls.get(String(m.poll)) ?? null, gift: gone ? null : m.gift, song: m.type === 'song' ? m.song ?? null : null, tweet: gone || m.type !== 'tweet' ? null : m.tweet ?? null, system: m.system,
         replyTo: !gone && r ? { id: r._id, type: r.type, text: quoted ? r.text.slice(0, 140) : '', senderName: cards.get(String(r.sender))?.displayName ?? '', deleted: Boolean(r.deletedAt) } : null,
         mentions: m.mentions, announcement: m.announcement, reactions: gone ? {} : Object.fromEntries(Object.entries(m.reactions ?? {}).filter(([, n]) => n > 0)), myReaction: reacted.get(String(m._id)) ?? null,
         pinned: Boolean(m.pinnedAt), edited: Boolean(m.editedAt), deleted: gone, createdAt: m.createdAt,
@@ -266,7 +266,7 @@ export function defineSpace(cfg) {
     });
   }
 
-  async function send(user, spaceId, input) {
+  async function send(user, spaceId, input, extra = {}) {
     assertMay(user, plural);
     const { space, member } = await enter(user._id, spaceId);
     const seen = () => Msg.findOne({ sender: user._id, clientId: input.clientId }).lean();
@@ -291,7 +291,7 @@ export function defineSpace(cfg) {
     try {
       message = await persist(space, user._id, {
         clientId: input.clientId, type: input.type, text: said.trim(), searchKey: foldText(said).slice(0, 2000), ...(input.style && { style: input.style }), ...(input.location && { location: input.location }), media: input.mediaId ?? null, contact: input.contactId ?? null, replyTo: input.replyTo ?? null,
-        sticker: input.sticker ? await stickerValue(user._id, input.sticker) : null, poll: input.poll ? (await createPoll(user._id, input.poll, { kind, id: space._id }))._id : null, mentions, announcement: input.announcement,
+        sticker: input.sticker ? await stickerValue(user._id, input.sticker) : null, poll: input.poll ? (await createPoll(user._id, input.poll, { kind, id: space._id }))._id : null, mentions, announcement: input.announcement, ...extra,
       });
     } catch (err) {
       if (input.mediaId) await releaseMedia([input.mediaId]);
@@ -382,13 +382,16 @@ export function defineSpace(cfg) {
     if (kind === 'group') await track(user._id, 'groupsCreated');
     return space;
   }
-  async function clean(body) {
+  async function clean(body, self = null) {
     const { registration } = await getSettings();
     const out = { ...body };
     for (const f of ['name', 'description', 'rules', 'welcome']) if (body[f] && containsWord(body[f], registration.bannedWords)) throw new AppError('NAME_NOT_ALLOWED');
     if (body.name) {
       if (containsWord(body.name, registration.reservedWords)) throw new AppError('NAME_RESERVED');
       out.nameKey = nameKey(body.name);
+      // Public rooms are found by name, so two rooms may not share one.
+      if (cfg.uniqueNames && (await spaceCfg()).uniqueNames !== false
+        && await Space.exists({ nameKey: out.nameKey, status: 'active', ...(self && { _id: { $ne: self } }) })) throw new AppError('ROOM_NAME_TAKEN');
     }
     return out;
   }
@@ -428,7 +431,7 @@ export function defineSpace(cfg) {
       // Only the owner decides who may do what.
       if (body.permissions && rank(member) < top) throw new AppError('FORBIDDEN');
       if (body.maxMembers) body.maxMembers = Math.min(body.maxMembers, (await spaceCfg()).maxMembers);
-      const set = await clean(body);
+      const set = await clean(body, space._id);
       await Space.updateOne({ _id: space._id }, { $set: set });
       await log(space, user._id, 'settings', null, body);
       for (const [field, on, off] of [['locked', 'locked', 'unlocked'], ['readOnly', 'read_only', 'read_all'], ['blockLinks', 'links_off', 'links_on']]) {
@@ -524,15 +527,104 @@ export function defineSpace(cfg) {
 
   const MemberDto = z.object({ user: UserCard, role: z.string(), rank: z.number(), state: z.string(), mutedUntil: z.string().nullable(), bannedUntil: z.string().nullable(), joinedAt: z.string(), badges: z.array(BadgeView) });
   api.route({
-    method: 'get', path: '/:id/members', summary: 'Members; staff can also list requests and bans', params: byId, query: pageQuery(100).extend({ state: z.enum(['active', 'pending', 'invited', 'banned']).default('active') }), response: page(MemberDto),
+    method: 'get', path: '/:id/members', summary: 'Members; staff can also list requests and bans', params: byId, query: pageQuery(100).extend({ state: z.enum(['active', 'pending', 'invited', 'banned']).default('active'), roles: z.string().max(100).optional().describe('only these roles, separated by commas') }), response: page(MemberDto),
     handler: async ({ user, params, query }) => {
       const { space } = await enter(user._id, params.id, { read: query.state === 'active', action: { pending: 'approve', invited: 'invite', banned: 'ban' }[query.state] });
-      const rows = await Member.find({ space: space._id, state: query.state, ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean();
+      const rows = await Member.find({ space: space._id, state: query.state, ...(query.roles && { role: { $in: query.roles.split(',').filter((r) => r in roles) } }), ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean();
       const { items, nextCursor } = paginate(rows, query.limit, '_id');
       const [cards, badges] = await Promise.all([cardMap(user._id, items.map((m) => m.user)), UserBadge.find({ user: { $in: items.map((m) => m.user) }, scope: channel(space._id), ...live() }).populate('badge').lean()]);
       return { nextCursor, items: items.filter((m) => cards.has(String(m.user))).map((m) => ({ user: cards.get(String(m.user)), role: m.role, rank: roles[m.role] ?? 0, state: m.state, mutedUntil: m.mutedUntil, bannedUntil: m.bannedUntil, joinedAt: m.joinedAt, badges: badges.filter((b) => sameId(b.user, m.user) && b.badge).map((b) => toBadge(b.badge)) })) };
     },
   });
+  // ---------- The creator's own tools: empty a whole list at once, or start the place over ----------
+  if (cfg.creatorTools) {
+    const LISTS = { owners: ['owner', 'super_admin'], admins: ['admin', 'moderator'], members: ['member'] };
+    async function asCreator(userId, spaceId) {
+      const { space, member } = await enter(userId, spaceId);
+      if (member?.staff || !sameId(space.creator, userId)) throw new AppError('CREATOR_ONLY');
+      return space;
+    }
+    /** Back to an ordinary member, or out of the place. The creator is never touched. */
+    async function clearList(space, what, by) {
+      const keep = { space: space._id, user: { $ne: space.creator } };
+      if (what === 'bans') {
+        const ids = await Member.find({ ...keep, state: 'banned' }).distinct('user');
+        await Member.deleteMany({ ...keep, state: 'banned' });
+        return ids.length;
+      }
+      const filter = { ...keep, state: 'active', role: { $in: LISTS[what] } };
+      const ids = await Member.find(filter).distinct('user');
+      if (!ids.length) return 0;
+      if (what === 'members') {
+        const { lastSeq } = await Space.findById(space._id).select('lastSeq').lean();
+        await inTransaction(async (session) => {
+          await Member.updateMany(filter, cfg.clearsOnExit ? { state: 'left', role: 'member', clearedSeq: lastSeq } : { state: 'left' }, { session });
+          await Space.updateOne({ _id: space._id }, { $inc: { memberCount: -ids.length } }, { session });
+        });
+        for (const u of ids) { leaveChannel(u, channel(space._id)); tellMember(space, u, 'left'); }
+        for (const step of cfg.onClear ?? []) await step(space, ids);
+      } else {
+        await Member.updateMany(filter, { role: 'member' });
+        // Whoever held the place goes back to the creator.
+        if (what === 'owners' && !sameId(space.owner, space.creator)) {
+          await Member.updateOne({ space: space._id, user: space.creator }, { role: 'owner' });
+          await Space.updateOne({ _id: space._id }, { owner: space.creator });
+        }
+        for (const u of ids) tellMember(space, u, 'active');
+      }
+      await log(space, by, 'clear', null, { what, count: ids.length });
+      return ids.length;
+    }
+    async function eraseAll(space) {
+      for (;;) {
+        const rows = await Msg.find({ space: space._id }).select('media poll').limit(500).lean();
+        if (!rows.length) break;
+        const ids = rows.map((m) => m._id);
+        const media = rows.map((m) => m.media).filter(Boolean);
+        if (media.length) await releaseMedia(media);
+        await Promise.all([Reaction.deleteMany({ message: { $in: ids } }), mongoose.model('Poll').deleteMany({ _id: { $in: rows.map((m) => m.poll).filter(Boolean) } })]);
+        await Msg.deleteMany({ _id: { $in: ids } });
+      }
+      emitTo(channel(space._id), `${kind}:purged`, { id: String(space._id), before: new Date().toISOString() });
+    }
+    api.route({
+      method: 'get', path: '/:id/lists', summary: 'How many owners, admins, members and bans (creator only)', params: byId,
+      response: z.object({ owners: z.number(), admins: z.number(), members: z.number(), bans: z.number() }),
+      handler: async ({ user, params }) => {
+        const space = await asCreator(user._id, params.id);
+        const keep = { space: space._id, user: { $ne: space.creator } };
+        const count = (role) => Member.countDocuments({ ...keep, state: 'active', role: { $in: role } });
+        const [owners, admins, members, bans] = await Promise.all([count(LISTS.owners), count(LISTS.admins), count(LISTS.members), Member.countDocuments({ ...keep, state: 'banned' })]);
+        return { owners, admins, members, bans };
+      },
+    });
+    api.route({
+      method: 'post', path: '/:id/clear', summary: 'Empty one list (creator only): owners and admins become members, members leave, bans are lifted', limit: [20, 3600], params: byId,
+      body: z.object({ what: z.enum(['owners', 'admins', 'members', 'bans']) }), response: z.object({ count: z.number() }),
+      handler: async ({ user, params, body }) => {
+        const space = await asCreator(user._id, params.id);
+        const count = await clearList(space, body.what, user._id);
+        if (count) await announce(space, user._id, `clear_${body.what}`, null, String(count));
+        emitTo(channel(space._id), `${kind}:update`, { id: String(space._id) });
+        return { count };
+      },
+    });
+    api.route({
+      method: 'post', path: '/:id/reset', summary: 'Start the place over (creator only): roles and bans cleared, messages erased, settings back to default. Members, name, picture and bought looks stay.', limit: [5, 3600], params: byId,
+      body: z.object({ confirm: z.literal('RESET') }), response: ok,
+      handler: async ({ user, params }) => {
+        const space = await asCreator(user._id, params.id);
+        for (const what of ['owners', 'admins', 'bans']) await clearList(space, what, user._id);
+        await Space.updateOne({ _id: space._id }, { $set: { description: '', rules: '', welcome: '', locked: false, readOnly: false, slowSeconds: 0, blockedTypes: [], blockLinks: false, permissions: {}, guard: {}, joinMode: cfg.joinMode, ...cfg.resetFields } });
+        await eraseAll(space);
+        await log(space, user._id, 'reset');
+        await announce(space, user._id, 'reset');
+        emitTo(channel(space._id), `${kind}:update`, { id: String(space._id) });
+        return OK;
+      },
+    });
+  }
+
   api.route({
     method: 'post', path: '/:id/invite', summary: 'Invite people by account', limit: [60, 3600], params: byId, body: z.object({ userIds: z.array(id).min(1).max(50) }), response: z.object({ invited: z.number() }),
     handler: async ({ user, params, body }) => {

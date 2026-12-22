@@ -153,6 +153,37 @@ class SpaceTile extends StatelessWidget {
   final bool boosted;
   final Widget? trailing;
 
+  Widget? _end(BuildContext context, String flag) {
+    final c = context.colors;
+    final unread = space.unread > 0
+        ? Badge(
+            backgroundColor: space.silent ? c.raised : c.accent,
+            textColor: space.silent ? c.dim : c.onAccent,
+            label: Text(context.number(space.unread)),
+          )
+        : null;
+    final mark = flag.isEmpty
+        ? null
+        : Text(flag, style: const TextStyle(fontSize: 22));
+    if (trailing != null) {
+      return mark == null
+          ? trailing
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [mark, const SizedBox(width: 6), trailing!],
+            );
+    }
+    if (mark == null) return unread;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        mark,
+        if (unread != null) ...[const SizedBox(height: 4), unread],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -172,11 +203,6 @@ class SpaceTile extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           Flexible(child: RoomName(space)),
-          if (flag.isNotEmpty)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 5),
-              child: Text(flag, style: const TextStyle(fontSize: 15)),
-            ),
           if (space.live) ...[
             const SizedBox(width: 6),
             Icon(
@@ -220,15 +246,8 @@ class SpaceTile extends StatelessWidget {
           ),
         ],
       ),
-      trailing:
-          trailing ??
-          (space.unread > 0
-              ? Badge(
-                  backgroundColor: space.silent ? c.raised : c.accent,
-                  textColor: space.silent ? c.dim : c.onAccent,
-                  label: Text(context.number(space.unread)),
-                )
-              : null),
+      // The flag stands at the far end of the row, facing the name.
+      trailing: _end(context, flag),
       onTap: () => context.push(space.path),
     );
     final framed = space.frame == null

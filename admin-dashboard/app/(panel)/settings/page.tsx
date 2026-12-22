@@ -29,6 +29,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
   { key: 'social', title: 'الصداقة', fields: [
     { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 }] },
   { key: 'rooms', title: 'الغرف العامة', fields: [
+    { key: 'uniqueNames', label: 'منع تكرار أسماء الغرف', kind: 'switch' },
     { key: 'creation', label: 'من ينشئ الغرف', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'غرف لكل مستخدم', kind: 'number', min: 1, max: 100 },
     { key: 'maxMembers', label: 'أقصى عدد أعضاء', kind: 'number', min: 10, max: 100000 }, { key: 'boostedSlots', label: 'أماكن الغرف المعززة في الصدارة', kind: 'number', min: 1, max: 20 }, { key: 'dmInvites', label: 'الدعوة توصل كرسالة في الخاص', kind: 'switch' }] },
   { key: 'groups', title: 'المجموعات الخاصة', fields: [

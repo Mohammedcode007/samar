@@ -291,6 +291,9 @@ class Message {
   /// A song asked for in a room: the room's player plays it from YouTube.
   Json? get song => raw?['song'] == null ? null : asJson(raw!['song']);
 
+  /// A post shared here, for a message of the kind 'tweet'.
+  Json? get tweet => raw?['tweet'] == null ? null : asJson(raw!['tweet']);
+
   bool expired(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now);
 }
 
@@ -457,6 +460,7 @@ class Space {
   Json? get nameLook =>
       json['nameLook'] == null ? null : asJson(json['nameLook']);
   Json? get badge => json['badge'] == null ? null : asJson(json['badge']);
+  String get creatorId => json['creatorId'] as String? ?? '';
 }
 
 /// 'nameAr' or 'nameEn' of anything from the catalog.

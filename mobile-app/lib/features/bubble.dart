@@ -19,6 +19,7 @@ import 'chats_screen.dart';
 import 'composer.dart';
 import 'gifts.dart';
 import 'invite_card.dart';
+import 'shared_post.dart';
 import 'song_card.dart';
 import 'media_view.dart';
 
@@ -723,6 +724,7 @@ class MessageBubble extends ConsumerWidget {
           Text(context.s('poll'), style: body),
       ],
       'invite' => [InviteCard(m, mine: mine)],
+      'tweet' when m.tweet != null => [SharedPostCard(m.tweet!, color: fg)],
       'gift' => [
         Center(child: GiftIcon(m.gift!, size: 64, animate: true)),
         if (m.gift!['toName'] != null)

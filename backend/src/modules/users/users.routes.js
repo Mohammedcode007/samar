@@ -183,6 +183,14 @@ api.route({
 });
 
 api.route({
+  method: 'get', path: '/by-username/:username', summary: 'Who an @username in a post points to', params: z.object({ username: z.string().trim().min(1).max(40) }), response: z.object({ id: z.string() }),
+  handler: async ({ user, params }) => {
+    const found = await User.findOne({ username: foldText(params.username).replace(/^@/, ''), status: { $in: ['active', 'suspended'] }, _id: { $nin: await blockedIds(user._id) } }).select('_id').lean();
+    if (!found) throw new AppError('USER_NOT_FOUND');
+    return { id: String(found._id) };
+  },
+});
+api.route({
   method: 'get', path: '/search', summary: 'Find people by name, username or ID', limit: [60, 60],
   description: 'Styled and accented names match plain letters: searching "mohammed" finds 𝓜𝓸𝓱𝓪𝓶𝓶𝓮𝓭.',
   query: pageQuery(30).extend({ q: z.string().trim().min(1).max(60) }), response: page(UserCard),

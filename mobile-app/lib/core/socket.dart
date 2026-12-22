@@ -62,6 +62,7 @@ class SocketService {
     'room:message:update',
     'room:update',
     'room:removed',
+    'room:purged',
     'room:member',
     'room:entrance',
     'room:here',
@@ -116,6 +117,10 @@ class SocketService {
   int _attempt = 0;
   bool _wanted = false;
   final _watching = <String, Set<String>>{};
+
+  /// Public rooms I am inside. Closing a room's screen keeps me there; only "exit" takes me out.
+  /// After a new connection the server is told again, so I stay counted.
+  final insideRooms = <String>{};
   Set<String> _asked = {};
 
   void start() {
@@ -191,6 +196,11 @@ class SocketService {
       );
       _asked = {};
       _syncWatch();
+      for (final id in insideRooms.toList()) {
+        ask('space:enter', {'kind': 'room', 'id': id}).catchError((_) {
+          insideRooms.remove(id); // no longer a member there
+        });
+      }
     });
     for (final name in _events) {
       socket.on(name, (dynamic data) {
