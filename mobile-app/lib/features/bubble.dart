@@ -438,8 +438,8 @@ class MessageBubble extends ConsumerWidget {
       fontWeight: m.style?['bold'] == true ? FontWeight.w600 : null,
       fontStyle: m.style?['italic'] == true ? FontStyle.italic : null,
     );
-    // In a room everyone, me too, writes under a name and a picture on the same side, as in a hall.
-    final side = mine && chat != null;
+    // In a room everyone, me too, writes under a name and a picture; mine stand on the other side.
+    final side = mine;
     final showSender = chat == null && !tight && sender != null;
     final counts = chat != null
         ? {for (final r in m.reactions) r.emoji: 1}
@@ -605,14 +605,20 @@ class MessageBubble extends ConsumerWidget {
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: mine
+                      ? MainAxisAlignment.end
+                      : MainAxisAlignment.start,
                   children: [
+                    if (mine) Flexible(child: bubble),
                     SizedBox(
                       width: 42,
                       child: showSender
                           ? InkWell(
                               onTap: () => context.push('/users/${sender.id}'),
                               child: Align(
-                                alignment: AlignmentDirectional.topStart,
+                                alignment: mine
+                                    ? AlignmentDirectional.topEnd
+                                    : AlignmentDirectional.topStart,
                                 child: Avatar.of(
                                   sender,
                                   size: 32,
@@ -622,7 +628,7 @@ class MessageBubble extends ConsumerWidget {
                             )
                           : null,
                     ),
-                    Flexible(child: bubble),
+                    if (!mine) Flexible(child: bubble),
                   ],
                 ),
         ),
