@@ -405,7 +405,9 @@ class _CallScreenState extends ConsumerState<CallScreen>
     const w = 110.0, h = 160.0;
     return Scaffold(
       backgroundColor: Colors.black,
+      // The screen is the stack's size; without this it shrank to the name at the top.
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: peerTrack != null
@@ -446,43 +448,52 @@ class _CallScreenState extends ConsumerState<CallScreen>
               ),
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          peer?.displayName ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            peer?.displayName ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        Text(
-                          status,
-                          style: const TextStyle(
-                            color: Color(0xFFD8B4FE),
-                            fontFeatures: [FontFeature.tabularFigures()],
+                          Text(
+                            status,
+                            style: const TextStyle(
+                              color: Color(0xFFD8B4FE),
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
           if (myTrack != null)
             Positioned(
               left: _me.dx.clamp(8, size.width - w - 8),
-              top: _me.dy.clamp(40, size.height - h - 200),
+              top: _me.dy.clamp(
+                MediaQuery.paddingOf(context).top + 70,
+                size.height - h - 200,
+              ),
               child: GestureDetector(
                 onPanUpdate: (d) => setState(() => _me += d.delta),
                 onDoubleTap: _flip,
