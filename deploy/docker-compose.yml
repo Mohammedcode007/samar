@@ -10,6 +10,7 @@ services:
       API_DOMAIN: ${API_DOMAIN:?}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN:?}
       LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN:-livekit.invalid}
+      WEB_DOMAIN: ${WEB_DOMAIN:-www.invalid}
     extra_hosts: ["host.docker.internal:host-gateway"] # LiveKit runs on the host network
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -26,6 +27,7 @@ services:
       APP_BASE_URL: https://${API_DOMAIN}
       ADMIN_BASE_URL: https://${ADMIN_DOMAIN}
       CORS_ORIGINS: https://${ADMIN_DOMAIN}
+      WEB_DOMAIN: ${WEB_DOMAIN:-}
     # The file is read by Node itself, so a "$" in a password keeps its meaning.
     command: ["node", "--env-file=.env", "src/server.js"]
     volumes:

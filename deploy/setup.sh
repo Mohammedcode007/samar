@@ -42,6 +42,12 @@ if [ -z "$(value API_DOMAIN $SITE)" ]; then
   put API_DOMAIN "$api" $SITE; put ADMIN_DOMAIN "$admin" $SITE
 fi
 API=$(value API_DOMAIN $SITE); ADMIN=$(value ADMIN_DOMAIN $SITE)
+# The website: www. next to api., unless another address was set in .env
+WEB=$(value WEB_DOMAIN $SITE)
+if [ -z "$WEB" ]; then
+  case "$API" in api.*) WEB="www.${API#api.}" ;; *) WEB="www.$API" ;; esac
+  put WEB_DOMAIN "$WEB" $SITE
+fi
 
 # ---- 2. Settings. The ones already on the server are never replaced ----
 if [ ! -f $ENV ]; then
@@ -133,6 +139,14 @@ else
     certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$API" -d "$ADMIN" \
       || { echo "No certificate yet. Both addresses must point to this server, with ports 80 and 443 open. Then run this again."; exit 1; }
   fi
+  WBN=/etc/nginx/conf.d/samar-web.conf
+  if ! grep -q "server_name $WEB;" $WBN 2>/dev/null; then
+    sed "s/WEB_DOMAIN/$WEB/" deploy/web-nginx.conf > $WBN; chmod 644 $WBN
+    nginx -t 2>/dev/null && nginx -s reload || { rm -f $WBN; echo "nginx refused the website address."; }
+  fi
+  if [ -f $WBN ] && ! grep -q ssl_certificate $WBN; then
+    certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$WEB" || echo "No certificate for $WEB yet: it must point to this server. Run this again later."
+  fi
   LKN=/etc/nginx/conf.d/samar-livekit.conf
   if [ -n "$SELF" ] && ! grep -q "server_name $LK;" $LKN 2>/dev/null; then
     sed "s/LIVEKIT_DOMAIN/$LK/" deploy/livekit-nginx.conf > $LKN; chmod 644 $LKN
@@ -147,7 +161,7 @@ fi
 echo "Waiting for the certificate..."
 for _ in $(seq 24); do
   if curl -fsS --max-time 5 "https://$API/health/ready" 2>/dev/null; then
-    echo; echo; echo "It works."; echo "  Backend:    https://$API"; echo "  Dashboard:  https://$ADMIN"
+    echo; echo; echo "It works."; echo "  Backend:    https://$API"; echo "  Dashboard:  https://$ADMIN"; echo "  Website:    https://$WEB"
     if [ -n "$SELF" ]; then
       if curl -fsS --max-time 5 "https://$LK" >/dev/null 2>&1; then echo "  Voice:      wss://$LK"; else echo "  Voice:      wss://$LK is not answering yet: see  sudo samar logs --tail 30 livekit"; fi
       echo "  Open in the Hostinger firewall: TCP 7881, UDP 7882, UDP 3478, UDP 30000-40000"

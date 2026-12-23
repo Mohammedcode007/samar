@@ -19,6 +19,7 @@ const _permissions = [
   'INTERNET',
   'ACCESS_NETWORK_STATE',
   'RECORD_AUDIO',
+  'CAMERA', // video calls
   'MODIFY_AUDIO_SETTINGS',
   'BLUETOOTH_CONNECT',
   'POST_NOTIFICATIONS',

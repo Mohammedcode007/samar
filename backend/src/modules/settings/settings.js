@@ -145,6 +145,14 @@ export const settingsSchema = z.object({
     maxPerRoom: z.number().int().min(1).max(15).default(15),
     badge: z.boolean().default(true), // 🤖 next to their names, so people know who is real
   }).prefault({}),
+  calls: z.object({
+    voice: z.boolean().default(true), // private voice calls
+    video: z.boolean().default(true), // private video calls
+    quality: z.union([z.literal(360), z.literal(540), z.literal(720)]).default(540), // the most a camera sends, in lines
+    maxVideoLive: z.number().int().min(0).max(10000).default(50), // video calls at once on this server; 0 = no limit
+    maxMinutes: z.number().int().min(0).max(600).default(60), // a call ends by itself after this; 0 = no limit
+    ringSeconds: z.number().int().min(10).max(120).default(40),
+  }).prefault({}),
   music: z.object({
     enabled: z.boolean().default(true), // "شغل اسم الأغنية" in rooms
     perUserHour: z.number().int().min(1).max(100).default(10),

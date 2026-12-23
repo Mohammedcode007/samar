@@ -10,3 +10,8 @@
 {$LIVEKIT_DOMAIN} {
 	reverse_proxy host.docker.internal:7880
 }
+{$WEB_DOMAIN} {
+	encode
+	rewrite * /site{path}?{query}
+	reverse_proxy backend:4000
+}

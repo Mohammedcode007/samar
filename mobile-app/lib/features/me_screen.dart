@@ -14,6 +14,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../fx/sounds.dart';
 import '../shared/widgets.dart';
+import 'bubble.dart' show openLink;
 import 'growth.dart';
 import 'leaving.dart';
 import 'luxury.dart';
@@ -240,6 +241,29 @@ class MeScreen extends ConsumerWidget {
                     }
                   },
                 ),
+              ],
+            ),
+            // The policy pages of the website, as Google Play asks the app to show them too.
+            Panel(
+              children: [
+                for (final (icon, label, page) in const [
+                  (Icons.privacy_tip_outlined, 'privacyPolicy', 'privacy'),
+                  (Icons.gavel_outlined, 'termsOfUse', 'terms'),
+                  (Icons.child_care_outlined, 'childSafety', 'child-safety'),
+                ])
+                  ListTile(
+                    leading: Icon(icon),
+                    title: Text(s(label)),
+                    trailing: Icon(
+                      Icons.open_in_new,
+                      size: 18,
+                      color: context.colors.dim,
+                    ),
+                    onTap: () => openLink(
+                      context,
+                      '$apiUrl/site/$page${s.arabic ? '' : '?lang=en'}',
+                    ),
+                  ),
               ],
             ),
             Panel(
@@ -470,6 +494,7 @@ class PrivacyScreen extends ConsumerWidget {
       'stories',
       'tweetComments',
       'calls',
+      'videoCalls',
       'invites',
     ],
     'privacy.seen': ['online', 'lastSeen'],
@@ -484,6 +509,7 @@ class PrivacyScreen extends ConsumerWidget {
     'profile': Icons.badge_outlined,
     'messages': Icons.chat_bubble_outline,
     'calls': Icons.call_outlined,
+    'videoCalls': Icons.videocam_outlined,
     'invites': Icons.mail_outline,
     'friendList': Icons.people_outline,
     'stories': Icons.auto_awesome_outlined,

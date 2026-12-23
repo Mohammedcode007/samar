@@ -4,7 +4,7 @@ import { saveSettings } from '@/lib/actions';
 import { allowed, api, requirePermission } from '@/lib/api';
 import { GAMES } from '@/lib/format';
 
-type Field = { key: string; label: string; kind: 'number' | 'numbers' | 'text' | 'words' | 'switch' | 'select' | 'games'; min?: number; max?: number; options?: [string, string][] };
+type Field = { key: string; label: string; kind: 'number' | 'numbers' | 'text' | 'words' | 'switch' | 'select' | 'games'; min?: number; max?: number; options?: [string, string][]; numeric?: boolean };
 const n = (key: string, label: string, max = 100000, min = 0): Field => ({ key, label, kind: 'number', min, max });
 const on = (key: string, label: string): Field => ({ key, label, kind: 'switch' });
 const text = (key: string, label: string): Field => ({ key, label, kind: 'text' });
@@ -64,6 +64,10 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     on('enabled', 'تشغيل الأرباح'), on('cashOut', 'السماح بطلب تحويل مالي (راجع الجانب القانوني أولًا)')] },
   { key: 'match', title: 'التعارف الصوتي', fields: [
     n('minutes', 'مدة المكالمة بالدقائق', 15, 1), n('perDay', 'مكالمات للشخص في اليوم', 500, 1), on('enabled', 'تشغيل التعارف الصوتي (١٨+، ويحتاج LiveKit)')] },
+  { key: 'calls', title: 'المكالمات الخاصة', fields: [
+    on('voice', 'المكالمات الصوتية شغّالة'), on('video', 'مكالمات الفيديو شغّالة'),
+    { key: 'quality', label: 'أقصى جودة للفيديو', kind: 'select', numeric: true, options: [['360', '360 (أقل استهلاك)'], ['540', '540 (متوسطة)'], ['720', '720 (عالية، استهلاك أكتر)']] },
+    n('maxVideoLive', 'أقصى عدد مكالمات فيديو في نفس الوقت (0 = بلا حد)', 10000), n('maxMinutes', 'أقصى مدة للمكالمة بالدقايق (0 = بلا حد، والسيرفر بيقفلها بعد 4 ساعات على الأكتر)', 600), n('ringSeconds', 'مدة الرنة بالثواني', 120, 10)] },
   { key: 'bots', title: 'حساب bot وحسابات الغرف', fields: [
     { key: 'enabled', label: 'تشغيل حساب bot (يدخّل حسابات في غرفة صاحبها)', kind: 'switch' }, { key: 'maxPerRoom', label: 'أقصى عدد حسابات في الغرفة', kind: 'number', min: 1, max: 15 }, { key: 'badge', label: 'إظهار علامة 🤖 جنب حسابات الغرف', kind: 'switch' }] },
   { key: 'music', title: 'الأغاني في الغرف («شغل اسم الأغنية»)', fields: [
@@ -82,7 +86,7 @@ export default async function SettingsPage() {
       <Title>الإعدادات</Title>
       <div className="space-y-4">
         {SECTIONS.map((s) => (
-          <section key={s.key} className="panel p-5">
+          <section key={s.key} id={s.key} className="panel p-5">
             <h2 className="mb-4 text-xl">{s.title}</h2>
             <ActionForm action={saveSettings} submit="حفظ" className="space-y-4" confirm={s.key === 'app' ? 'حفظ إعدادات التطبيق؟ وضع الصيانة يوقف كل المستخدمين فورًا.' : undefined}>
               <fieldset disabled={!canWrite} className="grid gap-4 sm:grid-cols-2">
@@ -91,7 +95,7 @@ export default async function SettingsPage() {
                   const name = `${s.key}.${f.key}`;
                   if (f.kind === 'switch') return <label key={f.key} className="flex min-h-10 items-center gap-3 text-sm sm:col-span-2"><input type="hidden" name="switches" value={name} /><input type="checkbox" name={name} defaultChecked={Boolean(v)} className="size-5 accent-accent" />{f.label}</label>;
                   if (f.kind === 'games') return <fieldset key={f.key} className="sm:col-span-2"><legend className="label">{f.label}</legend><input type="hidden" name="lists" value={name} /><div className="flex flex-wrap gap-4">{Object.entries(GAMES).map(([k, l]) => <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={name} value={k} defaultChecked={(v as string[]).includes(k)} className="size-4 accent-accent" />{l}</label>)}</div></fieldset>;
-                  return <label key={f.key} className="block"><span className="label">{f.label}</span>{f.kind === 'select' ? <select className="field" name={`${name}.text`} defaultValue={String(v)}>{f.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : f.kind === 'numbers' ? <input className="field" name={`${name}.numbers`} dir="ltr" defaultValue={(v as string[]).join(', ')} required /> : f.kind === 'words' ? <textarea className="field h-40" name={`${name}.words`} defaultValue={(v as string[]).join('\n')} /> : <input className="field" name={`${name}.${f.kind}`} type={f.kind} min={f.min} max={f.max} defaultValue={String(v)} required={f.kind === 'number'} />}</label>;
+                  return <label key={f.key} className="block"><span className="label">{f.label}</span>{f.kind === 'select' ? <select className="field" name={`${name}.${f.numeric ? 'number' : 'text'}`} defaultValue={String(v)}>{f.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : f.kind === 'numbers' ? <input className="field" name={`${name}.numbers`} dir="ltr" defaultValue={(v as string[]).join(', ')} required /> : f.kind === 'words' ? <textarea className="field h-40" name={`${name}.words`} defaultValue={(v as string[]).join('\n')} /> : <input className="field" name={`${name}.${f.kind}`} type={f.kind} min={f.min} max={f.max} defaultValue={String(v)} required={f.kind === 'number'} />}</label>;
                 })}
               </fieldset>
             </ActionForm>

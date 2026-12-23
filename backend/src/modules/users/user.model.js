@@ -16,6 +16,7 @@ export const PRIVACY_DEFAULTS = {
   gender: 'nobody',
   spending: 'everyone', // my place in the list of top buyers
   calls: 'friends', // who may ring me in a private chat
+  videoCalls: 'friends', // who may ring me with the camera on
   invites: 'everyone', // who may invite me into a room or a group
 };
 export const NOTIFICATION_KINDS = ['message', 'friend_request', 'friend_accept', 'follow', 'security', 'mention', 'room', 'group', 'audio', 'story', 'tweet', 'gift', 'coins', 'store', 'boost', 'badge', 'support', 'announcement', 'growth', 'family', 'meet', 'call'];

@@ -476,6 +476,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         ),
       ),
       actions: [
+        if (!chat.peer.deleted &&
+            (ref.watch(featuresProvider).valueOrNull?['video'] ?? true) == true)
+          IconButton(
+            tooltip: context.s('callVideo'),
+            icon: const Icon(Icons.videocam_outlined),
+            onPressed: () => startCall(context, ref, chat.peer.id, video: true),
+          ),
         if (!chat.peer.deleted)
           IconButton(
             tooltip: context.s('callVoice'),

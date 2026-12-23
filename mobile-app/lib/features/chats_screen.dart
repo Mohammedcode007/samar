@@ -499,7 +499,10 @@ String _callText(BuildContext context, Json v, String callerId) {
   String two(int n) => n.toString().padLeft(2, '0');
   final time = '${two(seconds ~/ 60)}:${two(seconds % 60)}';
   return switch (v['status']) {
-    'ended' => '📞 ${s('callLine', {'time': time})}',
+    'ended' =>
+      v['video'] == true
+          ? '📹 ${s('callLineVideo', {'time': time})}'
+          : '📞 ${s('callLine', {'time': time})}',
     'declined' => '📵 ${s('callDeclined')}',
     _ => '📵 ${s('callMissed')}',
   };

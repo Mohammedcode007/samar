@@ -92483,6 +92483,10 @@
                   "userId": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "video": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -92702,6 +92706,16 @@
                             },
                             "seconds": {
                               "type": "number"
+                            },
+                            "video": {
+                              "type": "boolean"
+                            },
+                            "camera": {
+                              "type": "boolean"
+                            },
+                            "why": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -92713,7 +92727,10 @@
                             "ringUntil",
                             "answeredAt",
                             "endedAt",
-                            "seconds"
+                            "seconds",
+                            "video",
+                            "camera",
+                            "why"
                           ],
                           "additionalProperties": false
                         },
@@ -92722,12 +92739,33 @@
                         },
                         "token": {
                           "type": "string"
+                        },
+                        "media": {
+                          "type": "object",
+                          "properties": {
+                            "camera": {
+                              "type": "boolean"
+                            },
+                            "quality": {
+                              "type": "number"
+                            },
+                            "maxMinutes": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "camera",
+                            "quality",
+                            "maxMinutes"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "call",
                         "url",
-                        "token"
+                        "token",
+                        "media"
                       ],
                       "additionalProperties": false
                     }
@@ -93006,6 +93044,16 @@
                         },
                         "seconds": {
                           "type": "number"
+                        },
+                        "video": {
+                          "type": "boolean"
+                        },
+                        "camera": {
+                          "type": "boolean"
+                        },
+                        "why": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -93017,7 +93065,10 @@
                         "ringUntil",
                         "answeredAt",
                         "endedAt",
-                        "seconds"
+                        "seconds",
+                        "video",
+                        "camera",
+                        "why"
                       ],
                       "additionalProperties": false
                     }
@@ -93289,6 +93340,16 @@
                             },
                             "seconds": {
                               "type": "number"
+                            },
+                            "video": {
+                              "type": "boolean"
+                            },
+                            "camera": {
+                              "type": "boolean"
+                            },
+                            "why": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -93300,7 +93361,10 @@
                             "ringUntil",
                             "answeredAt",
                             "endedAt",
-                            "seconds"
+                            "seconds",
+                            "video",
+                            "camera",
+                            "why"
                           ],
                           "additionalProperties": false
                         },
@@ -93309,12 +93373,33 @@
                         },
                         "token": {
                           "type": "string"
+                        },
+                        "media": {
+                          "type": "object",
+                          "properties": {
+                            "camera": {
+                              "type": "boolean"
+                            },
+                            "quality": {
+                              "type": "number"
+                            },
+                            "maxMinutes": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "camera",
+                            "quality",
+                            "maxMinutes"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "call",
                         "url",
-                        "token"
+                        "token",
+                        "media"
                       ],
                       "additionalProperties": false
                     }
@@ -93583,6 +93668,16 @@
                         },
                         "seconds": {
                           "type": "number"
+                        },
+                        "video": {
+                          "type": "boolean"
+                        },
+                        "camera": {
+                          "type": "boolean"
+                        },
+                        "why": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -93594,7 +93689,10 @@
                         "ringUntil",
                         "answeredAt",
                         "endedAt",
-                        "seconds"
+                        "seconds",
+                        "video",
+                        "camera",
+                        "why"
                       ],
                       "additionalProperties": false
                     }
@@ -93863,6 +93961,16 @@
                         },
                         "seconds": {
                           "type": "number"
+                        },
+                        "video": {
+                          "type": "boolean"
+                        },
+                        "camera": {
+                          "type": "boolean"
+                        },
+                        "why": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -93874,7 +93982,1379 @@
                         "ringUntil",
                         "answeredAt",
                         "endedAt",
-                        "seconds"
+                        "seconds",
+                        "video",
+                        "camera",
+                        "why"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/calls": {
+      "get": {
+        "tags": [
+          "Admin calls"
+        ],
+        "summary": "Calls now and lately, with today's numbers. Who called whom and for how long; never what was said or shown.",
+        "description": "Admin permission: `users.read`.",
+        "parameters": [
+          {
+            "name": "live",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "caller": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "publicId": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "avatarUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  },
+                                  "online": {
+                                    "nullable": true,
+                                    "type": "boolean"
+                                  },
+                                  "lastSeenAt": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "look": {
+                                    "type": "object",
+                                    "properties": {
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": {},
+                                        "description": "slot → render data of the equipped item"
+                                      },
+                                      "badges": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "nameAr": {
+                                              "type": "string"
+                                            },
+                                            "nameEn": {
+                                              "type": "string"
+                                            },
+                                            "icon": {
+                                              "type": "string"
+                                            },
+                                            "imageUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "animationUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "color": {
+                                              "type": "string"
+                                            },
+                                            "rarity": {
+                                              "type": "string"
+                                            },
+                                            "emblem": {
+                                              "type": "string"
+                                            },
+                                            "colors": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "nameAr",
+                                            "nameEn",
+                                            "icon",
+                                            "imageUrl",
+                                            "animationUrl",
+                                            "color",
+                                            "rarity",
+                                            "emblem",
+                                            "colors"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "vip": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "level": {
+                                        "type": "number"
+                                      },
+                                      "family": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "tag": {
+                                            "type": "string"
+                                          },
+                                          "emblem": {
+                                            "type": "string"
+                                          },
+                                          "colors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "tag",
+                                          "emblem",
+                                          "colors"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
+                                      }
+                                    },
+                                    "required": [
+                                      "items",
+                                      "badges",
+                                      "vip",
+                                      "level",
+                                      "family",
+                                      "mark"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "publicId",
+                                  "username",
+                                  "displayName",
+                                  "avatarUrl",
+                                  "verified",
+                                  "deleted",
+                                  "online",
+                                  "lastSeenAt",
+                                  "look",
+                                  "bot"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "callee": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "publicId": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "avatarUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  },
+                                  "online": {
+                                    "nullable": true,
+                                    "type": "boolean"
+                                  },
+                                  "lastSeenAt": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "look": {
+                                    "type": "object",
+                                    "properties": {
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": {},
+                                        "description": "slot → render data of the equipped item"
+                                      },
+                                      "badges": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "nameAr": {
+                                              "type": "string"
+                                            },
+                                            "nameEn": {
+                                              "type": "string"
+                                            },
+                                            "icon": {
+                                              "type": "string"
+                                            },
+                                            "imageUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "animationUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "color": {
+                                              "type": "string"
+                                            },
+                                            "rarity": {
+                                              "type": "string"
+                                            },
+                                            "emblem": {
+                                              "type": "string"
+                                            },
+                                            "colors": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "nameAr",
+                                            "nameEn",
+                                            "icon",
+                                            "imageUrl",
+                                            "animationUrl",
+                                            "color",
+                                            "rarity",
+                                            "emblem",
+                                            "colors"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "vip": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "level": {
+                                        "type": "number"
+                                      },
+                                      "family": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "tag": {
+                                            "type": "string"
+                                          },
+                                          "emblem": {
+                                            "type": "string"
+                                          },
+                                          "colors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "tag",
+                                          "emblem",
+                                          "colors"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
+                                      }
+                                    },
+                                    "required": [
+                                      "items",
+                                      "badges",
+                                      "vip",
+                                      "level",
+                                      "family",
+                                      "mark"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "publicId",
+                                  "username",
+                                  "displayName",
+                                  "avatarUrl",
+                                  "verified",
+                                  "deleted",
+                                  "online",
+                                  "lastSeenAt",
+                                  "look",
+                                  "bot"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "video": {
+                                "type": "boolean"
+                              },
+                              "answeredAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "endedAt": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "seconds": {
+                                "type": "number"
+                              },
+                              "why": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "caller",
+                              "callee",
+                              "status",
+                              "video",
+                              "answeredAt",
+                              "endedAt",
+                              "seconds",
+                              "why",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "now": {
+                          "type": "object",
+                          "properties": {
+                            "voice": {
+                              "type": "number"
+                            },
+                            "video": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "voice",
+                            "video"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "today": {
+                          "type": "object",
+                          "properties": {
+                            "calls": {
+                              "type": "number"
+                            },
+                            "video": {
+                              "type": "number"
+                            },
+                            "minutes": {
+                              "type": "number"
+                            },
+                            "missed": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "calls",
+                            "video",
+                            "minutes",
+                            "missed"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "now",
+                        "today"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/calls/{id}/end": {
+      "post": {
+        "tags": [
+          "Admin calls"
+        ],
+        "summary": "End a call now",
+        "description": "Admin permission: `users.moderate`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ended": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ended"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/site": {
+      "get": {
+        "tags": [
+          "Admin website"
+        ],
+        "summary": "What the website says, the first policy texts, and its addresses",
+        "description": "Admin permission: `settings.read`.",
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "content": {
+                          "type": "object",
+                          "properties": {
+                            "owner": {
+                              "default": "",
+                              "description": "who runs the app, as written in the policies",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "email": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "titleAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "titleEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "taglineAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "taglineEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "aboutAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 3000
+                            },
+                            "aboutEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 3000
+                            },
+                            "features": {
+                              "default": [],
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "icon": {
+                                    "default": "✨",
+                                    "type": "string",
+                                    "maxLength": 16
+                                  },
+                                  "titleAr": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "titleEn": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "bodyAr": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "bodyEn": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "icon",
+                                  "titleAr",
+                                  "titleEn",
+                                  "bodyAr",
+                                  "bodyEn"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "screenshots": {
+                              "default": [],
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 500,
+                                "format": "uri"
+                              }
+                            },
+                            "faq": {
+                              "default": [],
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "qAr": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "qEn": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "aAr": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 1500
+                                  },
+                                  "aEn": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 1500
+                                  }
+                                },
+                                "required": [
+                                  "qAr",
+                                  "qEn",
+                                  "aAr",
+                                  "aEn"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "showApk": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "playUrl": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "iosUrl": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "privacyAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "privacyEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "termsAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "termsEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "safetyAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "safetyEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "deletionAr": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "deletionEn": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40000
+                            },
+                            "updatedAt": {
+                              "default": "",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "owner",
+                            "email",
+                            "titleAr",
+                            "titleEn",
+                            "taglineAr",
+                            "taglineEn",
+                            "aboutAr",
+                            "aboutEn",
+                            "features",
+                            "screenshots",
+                            "faq",
+                            "showApk",
+                            "playUrl",
+                            "iosUrl",
+                            "privacyAr",
+                            "privacyEn",
+                            "termsAr",
+                            "termsEn",
+                            "safetyAr",
+                            "safetyEn",
+                            "deletionAr",
+                            "deletionEn",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "defaults": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "apk": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "content",
+                        "defaults",
+                        "url",
+                        "apk"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin website"
+        ],
+        "summary": "Change the website. An empty policy text shows the first one again.",
+        "description": "Admin permission: `settings.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "default": "",
+                    "description": "who runs the app, as written in the policies",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "email": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "titleAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "titleEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "taglineAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "taglineEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "aboutAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "aboutEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "features": {
+                    "default": [],
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "icon": {
+                          "default": "✨",
+                          "type": "string",
+                          "maxLength": 16
+                        },
+                        "titleAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "titleEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "bodyAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "bodyEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      }
+                    }
+                  },
+                  "screenshots": {
+                    "default": [],
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "format": "uri"
+                    }
+                  },
+                  "faq": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "qAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "qEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "aAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 1500
+                        },
+                        "aEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 1500
+                        }
+                      }
+                    }
+                  },
+                  "showApk": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "playUrl": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "iosUrl": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "privacyAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "privacyEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "termsAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "termsEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "safetyAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "safetyEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "deletionAr": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  },
+                  "deletionEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 40000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "owner": {
+                          "default": "",
+                          "description": "who runs the app, as written in the policies",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "email": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "titleAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "titleEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "taglineAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "taglineEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "aboutAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        "aboutEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        "features": {
+                          "default": [],
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "icon": {
+                                "default": "✨",
+                                "type": "string",
+                                "maxLength": 16
+                              },
+                              "titleAr": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "titleEn": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "bodyAr": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "bodyEn": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              }
+                            },
+                            "required": [
+                              "icon",
+                              "titleAr",
+                              "titleEn",
+                              "bodyAr",
+                              "bodyEn"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "screenshots": {
+                          "default": [],
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          }
+                        },
+                        "faq": {
+                          "default": [],
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "qAr": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "qEn": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "aAr": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 1500
+                              },
+                              "aEn": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 1500
+                              }
+                            },
+                            "required": [
+                              "qAr",
+                              "qEn",
+                              "aAr",
+                              "aEn"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "showApk": {
+                          "default": true,
+                          "type": "boolean"
+                        },
+                        "playUrl": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "iosUrl": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "privacyAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "privacyEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "termsAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "termsEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "safetyAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "safetyEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "deletionAr": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "deletionEn": {
+                          "default": "",
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "updatedAt": {
+                          "default": "",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "owner",
+                        "email",
+                        "titleAr",
+                        "titleEn",
+                        "taglineAr",
+                        "taglineEn",
+                        "aboutAr",
+                        "aboutEn",
+                        "features",
+                        "screenshots",
+                        "faq",
+                        "showApk",
+                        "playUrl",
+                        "iosUrl",
+                        "privacyAr",
+                        "privacyEn",
+                        "termsAr",
+                        "termsEn",
+                        "safetyAr",
+                        "safetyEn",
+                        "deletionAr",
+                        "deletionEn",
+                        "updatedAt"
                       ],
                       "additionalProperties": false
                     }
@@ -94161,6 +95641,14 @@
                                     "nobody"
                                   ]
                                 },
+                                "videoCalls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
+                                },
                                 "invites": {
                                   "type": "string",
                                   "enum": [
@@ -94183,6 +95671,7 @@
                                 "gender",
                                 "spending",
                                 "calls",
+                                "videoCalls",
                                 "invites"
                               ],
                               "additionalProperties": false
@@ -94638,6 +96127,14 @@
                                     "nobody"
                                   ]
                                 },
+                                "videoCalls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
+                                },
                                 "invites": {
                                   "type": "string",
                                   "enum": [
@@ -94660,6 +96157,7 @@
                                 "gender",
                                 "spending",
                                 "calls",
+                                "videoCalls",
                                 "invites"
                               ],
                               "additionalProperties": false
@@ -95081,6 +96579,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -95103,6 +96609,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -95608,6 +97115,14 @@
                                     "nobody"
                                   ]
                                 },
+                                "videoCalls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
+                                },
                                 "invites": {
                                   "type": "string",
                                   "enum": [
@@ -95630,6 +97145,7 @@
                                 "gender",
                                 "spending",
                                 "calls",
+                                "videoCalls",
                                 "invites"
                               ],
                               "additionalProperties": false
@@ -96179,6 +97695,14 @@
                                     "nobody"
                                   ]
                                 },
+                                "videoCalls": {
+                                  "type": "string",
+                                  "enum": [
+                                    "everyone",
+                                    "friends",
+                                    "nobody"
+                                  ]
+                                },
                                 "invites": {
                                   "type": "string",
                                   "enum": [
@@ -96201,6 +97725,7 @@
                                 "gender",
                                 "spending",
                                 "calls",
+                                "videoCalls",
                                 "invites"
                               ],
                               "additionalProperties": false
@@ -97330,6 +98855,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -97352,6 +98885,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -97786,6 +99320,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -97808,6 +99350,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -98592,6 +100135,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -98614,6 +100165,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -99032,6 +100584,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -99054,6 +100614,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -99473,6 +101034,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -99495,6 +101064,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -99904,6 +101474,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -99926,6 +101504,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -100251,6 +101830,14 @@
                       "nobody"
                     ]
                   },
+                  "videoCalls": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "friends",
+                      "nobody"
+                    ]
+                  },
                   "invites": {
                     "type": "string",
                     "enum": [
@@ -100432,6 +102019,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -100454,6 +102049,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -100942,6 +102538,14 @@
                                 "nobody"
                               ]
                             },
+                            "videoCalls": {
+                              "type": "string",
+                              "enum": [
+                                "everyone",
+                                "friends",
+                                "nobody"
+                              ]
+                            },
                             "invites": {
                               "type": "string",
                               "enum": [
@@ -100964,6 +102568,7 @@
                             "gender",
                             "spending",
                             "calls",
+                            "videoCalls",
                             "invites"
                           ],
                           "additionalProperties": false
@@ -106249,6 +107854,69 @@
                           ],
                           "additionalProperties": false
                         },
+                        "calls": {
+                          "type": "object",
+                          "properties": {
+                            "voice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "video": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "quality": {
+                              "default": 540,
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    360
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    540
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    720
+                                  ]
+                                }
+                              ]
+                            },
+                            "maxVideoLive": {
+                              "default": 50,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "maxMinutes": {
+                              "default": 60,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 600
+                            },
+                            "ringSeconds": {
+                              "default": 40,
+                              "type": "integer",
+                              "minimum": 10,
+                              "maximum": 120
+                            }
+                          },
+                          "required": [
+                            "voice",
+                            "video",
+                            "quality",
+                            "maxVideoLive",
+                            "maxMinutes",
+                            "ringSeconds"
+                          ],
+                          "additionalProperties": false
+                        },
                         "music": {
                           "type": "object",
                           "properties": {
@@ -106346,6 +108014,7 @@
                         "earnings",
                         "match",
                         "bots",
+                        "calls",
                         "music",
                         "together",
                         "moderation"
@@ -107017,6 +108686,55 @@
                       },
                       "badge": {
                         "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "calls": {
+                    "type": "object",
+                    "properties": {
+                      "voice": {
+                        "type": "boolean"
+                      },
+                      "video": {
+                        "type": "boolean"
+                      },
+                      "quality": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "enum": [
+                              360
+                            ]
+                          },
+                          {
+                            "type": "number",
+                            "enum": [
+                              540
+                            ]
+                          },
+                          {
+                            "type": "number",
+                            "enum": [
+                              720
+                            ]
+                          }
+                        ]
+                      },
+                      "maxVideoLive": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "maxMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 600
+                      },
+                      "ringSeconds": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 120
                       }
                     },
                     "additionalProperties": false
@@ -108007,6 +109725,69 @@
                           ],
                           "additionalProperties": false
                         },
+                        "calls": {
+                          "type": "object",
+                          "properties": {
+                            "voice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "video": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "quality": {
+                              "default": 540,
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    360
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    540
+                                  ]
+                                },
+                                {
+                                  "type": "number",
+                                  "enum": [
+                                    720
+                                  ]
+                                }
+                              ]
+                            },
+                            "maxVideoLive": {
+                              "default": 50,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "maxMinutes": {
+                              "default": 60,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 600
+                            },
+                            "ringSeconds": {
+                              "default": 40,
+                              "type": "integer",
+                              "minimum": 10,
+                              "maximum": 120
+                            }
+                          },
+                          "required": [
+                            "voice",
+                            "video",
+                            "quality",
+                            "maxVideoLive",
+                            "maxMinutes",
+                            "ringSeconds"
+                          ],
+                          "additionalProperties": false
+                        },
                         "music": {
                           "type": "object",
                           "properties": {
@@ -108104,6 +109885,7 @@
                         "earnings",
                         "match",
                         "bots",
+                        "calls",
                         "music",
                         "together",
                         "moderation"
@@ -108773,6 +110555,9 @@
                             "calls": {
                               "type": "boolean"
                             },
+                            "video": {
+                              "type": "boolean"
+                            },
                             "stories": {
                               "type": "boolean"
                             },
@@ -108807,6 +110592,7 @@
                           "required": [
                             "audio",
                             "calls",
+                            "video",
                             "stories",
                             "translation",
                             "games",
@@ -108948,6 +110734,10 @@
                   "CONTENT_RESTRICTED",
                   "CALL_NOT_ALLOWED",
                   "CALL_BUSY",
+                  "CALLS_OFF",
+                  "VIDEO_OFF",
+                  "VIDEO_NOT_ALLOWED",
+                  "VIDEO_FULL",
                   "CALL_OVER",
                   "CALLS_NOT_CONFIGURED",
                   "AUDIO_NOT_CONFIGURED",

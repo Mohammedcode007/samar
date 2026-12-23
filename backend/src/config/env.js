@@ -14,6 +14,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: secret,
   JWT_ADMIN_SECRET: secret,
   APP_BASE_URL: z.string().default('http://localhost:4000'),
+  WEB_DOMAIN: optional, // the website's own address, such as www.example.com; without it the site lives at /site
   ADMIN_BASE_URL: z.string().default('http://localhost:3000'),
   CORS_ORIGINS: z.string().default('').transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
   CLOUDINARY_CLOUD_NAME: optional,

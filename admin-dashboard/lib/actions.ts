@@ -196,3 +196,25 @@ export async function agentTyping(id: string) { await api(`/admin/support/ticket
 export async function sendBroadcast(_: State, f: FormData): Promise<State> {
   return run('بدأ الإرسال. تقدر تتابعه في القايمة تحت.', () => api('/admin/broadcasts', { method: 'POST', body: { target: str(f, 'target'), lang: str(f, 'lang') || 'all', title: str(f, 'title'), text: str(f, 'text') } }));
 }
+
+export async function endCall(_: State, f: FormData): Promise<State> {
+  return run('المكالمة اتقفلت.', () => api(`/admin/calls/${str(f, 'id')}/end`, { method: 'POST', body: { reason: str(f, 'reason') || 'أنهاها فريق الإدارة' } }));
+}
+
+/** "a | b | c" on each line, as many parts as asked; empty lines are skipped. */
+const rows = (f: FormData, k: string, n: number) => str(f, k).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.some(Boolean)).map((p) => Array.from({ length: n }, (_, i) => p[i] ?? ''));
+
+export async function saveSite(_: State, f: FormData): Promise<State> {
+  const legal = ['privacy', 'terms', 'safety', 'deletion'].flatMap((k) => [`${k}Ar`, `${k}En`]);
+  const body = {
+    owner: str(f, 'owner'), email: str(f, 'email'),
+    titleAr: str(f, 'titleAr'), titleEn: str(f, 'titleEn'), taglineAr: str(f, 'taglineAr'), taglineEn: str(f, 'taglineEn'),
+    aboutAr: str(f, 'aboutAr'), aboutEn: str(f, 'aboutEn'),
+    features: rows(f, 'features', 5).map(([icon, titleAr, titleEn, bodyAr, bodyEn]) => ({ icon: icon || '✨', titleAr, titleEn, bodyAr, bodyEn })),
+    faq: rows(f, 'faq', 4).map(([qAr, qEn, aAr, aEn]) => ({ qAr, qEn, aAr, aEn })),
+    screenshots: str(f, 'screenshots').split('\n').map((l) => l.trim()).filter(Boolean),
+    showApk: f.has('showApk'), playUrl: str(f, 'playUrl'), iosUrl: str(f, 'iosUrl'),
+    ...Object.fromEntries(legal.map((k) => [k, String(f.get(k) ?? '')])),
+  };
+  return run('اتحفظ. الموقع اتغيّر على طول.', () => api('/admin/site', { method: 'PUT', body }));
+}

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
 import '../core/api.dart';
@@ -221,6 +222,12 @@ class _ComposerState extends ConsumerState<Composer> {
     if (pick == null || !mounted) return;
     switch (pick) {
       case 'image' || 'once' || 'camera':
+        // The app also asks for the camera for video calls, so Android wants the permission here too.
+        if (pick == 'camera' &&
+            !(await Permission.camera.request()).isGranted) {
+          if (mounted) toast(context, context.s('cameraNeeded'));
+          return;
+        }
         final file = await ImagePicker().pickImage(
           source: pick == 'camera' ? ImageSource.camera : ImageSource.gallery,
           maxWidth: 2048,

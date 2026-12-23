@@ -1,4 +1,4 @@
-import { Coins, Crown, Megaphone, Flag, Gamepad2, Headset, LayoutDashboard, LogOut, MessagesSquare, Moon, Newspaper, ScrollText, Settings, ShieldCheck, Store, Users, UsersRound } from 'lucide-react';
+import { Coins, Crown, Globe, Megaphone, Phone, Flag, Gamepad2, Headset, LayoutDashboard, LogOut, MessagesSquare, Moon, Newspaper, ScrollText, Settings, ShieldCheck, Store, Users, UsersRound } from 'lucide-react';
 import { NavLink } from '@/components/client';
 import { logout } from '@/lib/actions';
 import { allowed, currentAdmin } from '@/lib/api';
@@ -13,6 +13,8 @@ const NAV = [
   { href: '/posts', label: 'المنشورات', icon: Newspaper, permission: 'content.moderate' },
   { href: '/play', label: 'الألعاب والدعوات', icon: Gamepad2, permission: 'spaces.read' },
   { href: '/broadcast', label: 'رسالة للكل', icon: Megaphone, permission: 'broadcast.send' },
+  { href: '/calls', label: 'المكالمات', icon: Phone, permission: 'users.read' },
+  { href: '/site', label: 'الموقع والخصوصية', icon: Globe, permission: 'settings.read' },
   { href: '/support', label: 'الدعم الفني', icon: Headset, permission: 'support.read' },
   { href: '/catalog', label: 'المتجر والكتالوج', icon: Store, permission: 'catalog.read' },
   { href: '/finance', label: 'المالية', icon: Coins, permission: 'wallet.read' },
