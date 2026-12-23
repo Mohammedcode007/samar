@@ -78,17 +78,39 @@ export const toBadge = (b) => ({ id: String(b._id), nameAr: b.nameAr, nameEn: b.
 export const Appearance = z.object({
   items: z.record(z.string(), z.any()).describe('slot → render data of the equipped item'),
   badges: z.array(BadgeView), vip: z.string().nullable(), level: z.number(), family: z.object({ id: z.string(), tag: z.string(), emblem: z.string(), colors: z.array(z.string()) }).nullable(),
+  mark: z.any().describe('the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null'),
 });
+
+/** What a person may show beside their name. Only one of them is shown. */
+export const MARKS = ['auto', 'none', 'pet', 'status', 'family', 'vip'];
+export const validMark = (v) => v == null || MARKS.includes(v) || /^badge:[a-f0-9]{24}$/.test(v);
+
+/** The one sign beside a name: the person's own choice when they still have it, otherwise the first they have. */
+function markOf(look, chosen) {
+  const options = {
+    pet: look.items.name_pet && { type: 'pet', ...look.items.name_pet },
+    status: look.items.status_icon?.value && { type: 'status', value: look.items.status_icon.value },
+    family: look.family && { type: 'family', family: look.family },
+    vip: look.vip && { type: 'vip', tier: look.vip },
+  };
+  if (chosen === 'none') return null;
+  if (chosen?.startsWith('badge:')) {
+    const badge = look.badges.find((b) => b.id === chosen.slice(6));
+    if (badge) return { type: 'badge', badge };
+  } else if (chosen && options[chosen]) return options[chosen];
+  return options.pet || (look.badges[0] && { type: 'badge', badge: look.badges[0] }) || options.status || options.family || options.vip || null;
+}
 
 /** user id → { items, badges, vip, level }. Expired things are simply not returned. */
 export async function appearances(ids) {
   const now = new Date();
-  const [items, badges, subs, stats, families] = await Promise.all([
+  const [items, badges, subs, stats, families, choices] = await Promise.all([
     Equipped.find({ user: { $in: ids }, scope: 'global', ...live(now) }).lean(),
     UserBadge.find({ user: { $in: ids }, scope: 'global', shown: true, ...live(now) }).populate('badge').sort({ _id: -1 }).lean(),
     Subscription.find({ user: { $in: ids }, status: { $ne: 'expired' }, graceUntil: { $gt: now } }).select('user tier').lean(),
     UserStat.find({ user: { $in: ids } }).select('user points').lean(),
     FamilyMember.find({ user: { $in: ids }, state: 'active' }).select('user family').populate({ path: 'family', select: 'tag emblem colors', model: 'Family' }).lean(),
+    mongoose.model('User').find({ _id: { $in: ids }, nameMark: { $ne: null } }).select('nameMark').lean(),
   ]);
   const map = new Map(ids.map((i) => [String(i), { items: {}, badges: [], vip: null, level: 1, family: null }]));
   for (const e of items) map.get(String(e.user)).items[e.slot] = e.render ?? {};
@@ -99,5 +121,7 @@ export async function appearances(ids) {
   for (const s of subs) map.get(String(s.user)).vip = s.tier;
   for (const s of stats) map.get(String(s.user)).level = levelOf(s.points);
   for (const m of families) if (m.family) map.get(String(m.user)).family = { id: String(m.family._id), tag: m.family.tag, emblem: m.family.emblem, colors: m.family.colors };
+  const chosen = new Map(choices.map((u) => [String(u._id), u.nameMark]));
+  for (const [id, look] of map) look.mark = markOf(look, chosen.get(id));
   return map;
 }

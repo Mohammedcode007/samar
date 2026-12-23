@@ -221,12 +221,26 @@ void main() {
       'petals',
       'wings',
       'crown',
-      'diamond', //
+      'diamond',
+      'hearts',
+      'orbit',
+      'lightning',
+      'aurora',
+      'snow',
+      'galaxy', //
       'later',
     ]) {
-      final c = _Counter();
-      paintFrame(c, style, const [0xF8DE9A], 40, 40, 30, 2.5, spin: true);
-      expect(c.drawn > 0, true, reason: style);
+      // With one color or three, and at moments when the lightning flashes and when it rests.
+      for (final colors in const [
+        [0xF8DE9A],
+        [0x8FD3FF, 0xB58BF5, 0xFFFFFF],
+      ]) {
+        for (final t in const [0.0, 0.7, 2.5, 5.3]) {
+          final c = _Counter();
+          paintFrame(c, style, colors, 40, 40, 30, t, spin: true);
+          expect(c.drawn > 0, true, reason: style);
+        }
+      }
     }
   });
 

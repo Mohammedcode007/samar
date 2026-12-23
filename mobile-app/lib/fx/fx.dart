@@ -189,6 +189,7 @@ class _Brush implements FxCanvas {
             height: 1.2,
             fontWeight: FontWeight.w600,
             color: _color(rgb, alpha),
+            fontFamilyFallback: markFonts,
           ),
         ),
         maxLines: 1,
@@ -426,15 +427,111 @@ class GiftStage extends StatefulWidget {
     required this.art,
     this.seconds = 5,
     this.facesRight = false,
+    this.scale = 1,
     this.onDone,
   });
   final String effect;
   final Widget art;
   final double seconds;
   final bool facesRight;
+
+  /// How big the gift is drawn: the size the team chose for it on the screen.
+  final double scale;
   final VoidCallback? onDone;
   @override
   State<GiftStage> createState() => _GiftStageState();
+}
+
+/// The size the team chose for a gift on the screen.
+double giftScale(Object? display) => switch (display) {
+  'small' => .7,
+  'large' => 1.4,
+  'full' => 2,
+  _ => 1,
+};
+
+/// A gift with no effects of the app at all: only its own moving picture (and its sound), in the middle
+/// of the screen, coming and going softly. The team chose this for a gift whose video is the whole show.
+class PlainGift extends StatefulWidget {
+  const PlainGift({
+    super.key,
+    required this.art,
+    this.seconds = 5,
+    this.display,
+    this.onDone,
+  });
+  final Widget art;
+  final double seconds;
+  final Object? display;
+  final VoidCallback? onDone;
+  @override
+  State<PlainGift> createState() => _PlainGiftState();
+}
+
+class _PlainGiftState extends State<PlainGift>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.seconds * 1000).round()),
+  );
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _run.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _done = true);
+      widget.onDone?.call();
+    });
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return const SizedBox.shrink();
+    final part = switch (widget.display) {
+      'small' => .38,
+      'large' => .82,
+      'full' => 1.0,
+      _ => .6,
+    };
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final side = math.min(box.maxWidth, box.maxHeight) * part;
+          final full = widget.display == 'full';
+          return AnimatedBuilder(
+            animation: _run,
+            builder: (context, child) {
+              final t = _run.value * widget.seconds;
+              final shown = math
+                  .min(1.0, math.min(t / .3, (widget.seconds - t) / .5))
+                  .clamp(0.0, 1.0);
+              return Opacity(
+                opacity: shown,
+                child: Transform.scale(scale: .9 + .1 * shown, child: child),
+              );
+            },
+            child: Center(
+              child: full
+                  ? SizedBox(
+                      width: box.maxWidth,
+                      height: box.maxHeight,
+                      child: FittedBox(child: widget.art),
+                    )
+                  : SizedBox.square(dimension: side, child: widget.art),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _GiftStageState extends State<GiftStage>
@@ -497,10 +594,10 @@ class _GiftStageState extends State<GiftStage>
                   ))
                     Positioned(
                       // An emoji's font size is about two thirds of the picture it draws.
-                      left: pose.x - pose.size * .75,
-                      top: pose.y - pose.size * .75,
-                      width: pose.size * 1.5,
-                      height: pose.size * 1.5,
+                      left: pose.x - pose.size * .75 * widget.scale,
+                      top: pose.y - pose.size * .75 * widget.scale,
+                      width: pose.size * 1.5 * widget.scale,
+                      height: pose.size * 1.5 * widget.scale,
                       child: Opacity(
                         opacity: (pose.alpha * power).clamp(0.0, 1.0),
                         child: Transform.rotate(

@@ -59,9 +59,13 @@ export function containsWord(input, list) {
   });
 }
 
+/** Takes out what a name must never carry (invisible fillers, bidi controls); everything that shows stays. */
+export const cleanName = (s) => s.normalize('NFC').replace(DANGEROUS, '').replace(/\s+/gu, ' ').trim();
+export const hasHidden = (s) => new RegExp(DANGEROUS.source, 'u').test(s);
+
 /** Cleans a display name and throws when the configured rules reject it. */
 export function parseDisplayName(raw, rules) {
-  const name = raw.normalize('NFC').replace(DANGEROUS, '').replace(/\s+/gu, ' ').trim();
+  const name = cleanName(raw);
   const length = graphemeLength(name);
   if (length < rules.nameMin) throw new AppError('NAME_TOO_SHORT', { min: rules.nameMin });
   // The second check stops "zalgo": few graphemes, hundreds of combining marks.

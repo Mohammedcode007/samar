@@ -140,7 +140,7 @@ describe('posts', () => {
     const s = openSocket(a.token); await s.ready(); await s.ask('space:enter', { kind: 'room', id: room.id });
     expect((await a.as('get', '/tweets/share/rooms')).data.map((r) => r.id)).toEqual([room.id]);
     expect((await a.as('post', `/tweets/${post.id}/share`, { roomId: room.id })).status).toBe(200);
-    const inRoom = (await b.as('get', `/rooms/${room.id}/messages`)).data.items.at(-1);
+    const inRoom = (await b.as('get', `/rooms/${room.id}/messages`)).data.items.find((m) => m.type === 'tweet');
     expect(inRoom).toMatchObject({ type: 'tweet', tweet: { id: post.id } });
     // Not a post for friends only.
     const closed = (await a.as('post', '/tweets', { text: 'لأصحابي', audience: 'friends' })).data;

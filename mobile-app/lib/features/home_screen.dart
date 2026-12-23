@@ -33,15 +33,16 @@ final unreadNotificationsProvider = FutureProvider.autoDispose<int>((
 });
 
 final announcementsProvider = FutureProvider.autoDispose<List<Json>>(
-  (ref) async =>
-      mapList(await ref.read(apiProvider).get('/announcements'), (j) => j),
+  (ref) async => mapList(await cachedGet(ref, '/announcements'), (j) => j),
 );
 final homePostsProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   ref.watch(myIdProvider);
   final page = asJson(
-    await ref
-        .read(apiProvider)
-        .get('/tweets/feed', query: {'kind': 'recommended', 'limit': 3}),
+    await cachedGet(
+      ref,
+      '/tweets/feed',
+      query: {'kind': 'recommended', 'limit': 3},
+    ),
   );
   return mapList(page['items'], (j) => j);
 });

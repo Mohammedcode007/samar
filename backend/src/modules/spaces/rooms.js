@@ -12,7 +12,8 @@ import { giftPlaces } from '../economy/gifts.js';
 import { ensureWallet, idempotencyKey, once, pushWallet, spend } from '../economy/wallet.js';
 import { notify } from '../notifications/notifications.service.js';
 import { defineSpace } from './space.js';
-import { depart, hereCounts, hereIds } from './here.js';
+import { depart, hereCounts, hereIds, presenceSteps } from './here.js';
+import { redis } from '../../lib/infra.js';
 
 const { Schema } = mongoose;
 /** Where each room look is kept on the room. */
@@ -237,4 +238,14 @@ usedElsewhere.off.push(async (_user, id) => {
     await rooms.Space.updateMany({ _id: { $in: ids } }, { [f]: null });
     for (const id of ids) emitTo(rooms.channel(id), 'room:update', { id: String(id) });
   }
+});
+
+// "… came in" and "… went out" stay in the room's history. The same person is written at most once a minute each way.
+presenceSteps.push(async (roomId, userId, inside) => {
+  if (await mongoose.model('User').exists({ _id: userId, botRole: 'member' })) return; // the room's own accounts come in quietly
+  // Removed or banned: the room already says so in its own words.
+  if (!inside && !await rooms.Member.exists({ space: roomId, user: userId, state: 'active' })) return;
+  if (!await redis.set(`herenote:${roomId}:${userId}:${inside ? 1 : 0}`, '1', 'EX', 60, 'NX')) return;
+  const room = await rooms.Space.findById(roomId).select('status lastSeq').lean();
+  if (room?.status === 'active') await rooms.announce(room, null, inside ? 'here_in' : 'here_out', userId);
 });

@@ -401,6 +401,9 @@ class Look {
   String? get vip => json['vip'] as String?;
   int get level => json['level'] as int? ?? 1;
 
+  /// The one thing shown beside the name: a pet, a badge, a status, the family or VIP. Null for nothing.
+  Json? get mark => json['mark'] is Map ? asJson(json['mark']) : null;
+
   /// The family of this person: id, tag, emblem and colors.
   Json? get family => json['family'] == null ? null : asJson(json['family']);
 }

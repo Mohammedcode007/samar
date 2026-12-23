@@ -73,6 +73,7 @@ const userSchema = new Schema({
   nameChanges: { type: [Date], default: [] }, // when the display name was changed, for the monthly limit
   renameCount: { type: Number, default: 0 },
   // Accounts the server runs: 'helper' is the bot people write to; 'member' fills a room for its creator.
+  nameMark: { type: String, default: null }, // what stands beside the name: auto (null), none, pet, status, family, vip or badge:<id>
   botRole: { type: String, enum: [null, 'helper', 'member'], default: null },
   botOwner: { type: Schema.Types.ObjectId, default: null },
   botRoom: { type: Schema.Types.ObjectId, default: null, index: true },

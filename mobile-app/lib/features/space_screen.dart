@@ -233,7 +233,14 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
     final myId = ref.watch(myIdProvider);
     final unseen = ref.watch(unseenProvider);
     final messages = [
-      ...waitingMessages(ref.watch(outboxProvider), st.log, space.id, myId),
+      ...waitingMessages(
+        ref.watch(outboxProvider),
+        st.log,
+        space.id,
+        myId,
+        me: ref.watch(myCardProvider),
+        role: space.role,
+      ),
       for (final m in st.log.messages)
         if (m.type == 'system' || !unseen.contains(m.senderId)) m,
     ];
@@ -961,6 +968,7 @@ class _CreatorToolsState extends ConsumerState<CreatorToolsScreen> {
       body: FutureBuilder<dynamic>(
         key: ValueKey(_version),
         future: ref.read(apiProvider).get('$_path/lists'),
+        initialData: ref.read(apiProvider).seen('$_path/lists'),
         builder: (context, snap) {
           if (snap.hasError) {
             return ErrorState(
@@ -1192,6 +1200,7 @@ class BoostScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(s('boost'))),
       body: FutureBuilder<dynamic>(
         future: api.get('/rooms/boost-packages'),
+        initialData: api.seen('/rooms/boost-packages'),
         builder: (context, snap) {
           if (snap.hasError) return EmptyState(errorText(context, snap.error!));
           if (!snap.hasData) return loader;
@@ -1608,6 +1617,7 @@ Future<void> showOnline(BuildContext context, WidgetRef ref, Space space) =>
           height: MediaQuery.sizeOf(sheet).height * .6,
           child: FutureBuilder<dynamic>(
             future: ref.read(apiProvider).get('${space.path}/online'),
+            initialData: ref.read(apiProvider).seen('${space.path}/online'),
             builder: (sheet, snap) {
               if (snap.hasError) {
                 return EmptyState(errorText(sheet, snap.error!));

@@ -901,6 +901,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -908,7 +911,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -1137,6 +1141,9 @@
                                   "colors"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "mark": {
+                                "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                               }
                             },
                             "required": [
@@ -1144,7 +1151,8 @@
                               "badges",
                               "vip",
                               "level",
-                              "family"
+                              "family",
+                              "mark"
                             ],
                             "additionalProperties": false
                           },
@@ -1356,6 +1364,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -1363,7 +1374,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -1626,6 +1638,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -1633,7 +1648,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -1873,6 +1889,9 @@
                                   "colors"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "mark": {
+                                "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                               }
                             },
                             "required": [
@@ -1880,7 +1899,8 @@
                               "badges",
                               "vip",
                               "level",
-                              "family"
+                              "family",
+                              "mark"
                             ],
                             "additionalProperties": false
                           },
@@ -2133,6 +2153,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -2140,7 +2163,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -2404,6 +2428,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -2411,7 +2438,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -2919,6 +2947,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -2926,7 +2957,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -3351,6 +3383,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -3358,7 +3393,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -3793,6 +3829,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -3800,7 +3839,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -6342,6 +6382,7 @@
                       "profile_effect",
                       "profile_layout",
                       "status_icon",
+                      "name_pet",
                       "profile_music",
                       "entrance",
                       "visit_effect",
@@ -6697,6 +6738,7 @@
                       "profile_effect",
                       "profile_layout",
                       "status_icon",
+                      "name_pet",
                       "profile_music",
                       "entrance",
                       "visit_effect",
@@ -7972,6 +8014,22 @@
                       "rocket"
                     ]
                   },
+                  "plain": {
+                    "default": false,
+                    "description": "بدون تأثيرات: تظهر الصورة المتحركة والصوت اللي رفعتهم بس، في نص الشاشة، من غير حركة ولا لمعة",
+                    "type": "boolean"
+                  },
+                  "display": {
+                    "default": "medium",
+                    "description": "حجم الهدية على الشاشة: صغيرة، متوسطة، كبيرة، أو ملء الشاشة",
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "medium",
+                      "large",
+                      "full"
+                    ]
+                  },
                   "faces": {
                     "default": "left",
                     "description": "الحيوان في الصورة المتحركة باصص لأي ناحية؟ كل الحيوانات بتعدّي من اليمين لليسار",
@@ -8344,6 +8402,18 @@
                       "jet",
                       "heli",
                       "rocket"
+                    ]
+                  },
+                  "plain": {
+                    "type": "boolean"
+                  },
+                  "display": {
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "medium",
+                      "large",
+                      "full"
                     ]
                   },
                   "faces": {
@@ -17966,6 +18036,7 @@
                 "profile_effect",
                 "profile_layout",
                 "status_icon",
+                "name_pet",
                 "profile_music",
                 "entrance",
                 "visit_effect",
@@ -18563,6 +18634,7 @@
                 "profile_effect",
                 "profile_layout",
                 "status_icon",
+                "name_pet",
                 "profile_music",
                 "entrance",
                 "visit_effect",
@@ -19562,6 +19634,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -19569,7 +19644,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -19973,6 +20049,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -19980,7 +20059,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -20136,6 +20216,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -20143,7 +20226,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -20449,6 +20533,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -20456,7 +20543,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -20612,6 +20700,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -20619,7 +20710,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -21000,6 +21092,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -21007,7 +21102,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -21851,6 +21947,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -21858,7 +21957,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -22302,6 +22402,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -22309,7 +22412,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -23003,6 +23107,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -23010,7 +23117,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -23296,6 +23404,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -23303,7 +23414,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -23784,6 +23896,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -23791,7 +23906,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -24077,6 +24193,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -24084,7 +24203,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -24782,6 +24902,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -24789,7 +24912,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -25230,6 +25354,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -25237,7 +25364,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -25523,6 +25651,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -25530,7 +25661,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -26015,6 +26147,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -26022,7 +26157,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -26308,6 +26444,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -26315,7 +26454,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -26907,6 +27047,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -26914,7 +27057,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -27200,6 +27344,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -27207,7 +27354,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -27831,6 +27979,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -27838,7 +27989,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -28540,6 +28692,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -28547,7 +28702,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -29092,6 +29248,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -29099,7 +29258,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -29683,6 +29843,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -29690,7 +29853,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -30520,6 +30684,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -30527,7 +30694,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -31100,6 +31268,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -31107,7 +31278,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -31677,6 +31849,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -31684,7 +31859,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -37009,6 +37185,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -37016,7 +37195,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -38923,6 +39103,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -38930,7 +39113,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -39086,6 +39270,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -39093,7 +39280,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -40060,6 +40248,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -40067,7 +40258,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -40400,6 +40592,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -40407,7 +40602,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -40975,6 +41171,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -40982,7 +41181,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -41315,6 +41515,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -41322,7 +41525,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -41760,6 +41964,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -41767,7 +41974,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -42100,6 +42308,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -42107,7 +42318,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -42557,6 +42769,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -42564,7 +42779,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -42897,6 +43113,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -42904,7 +43123,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -43358,6 +43578,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -43365,7 +43588,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -43698,6 +43922,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -43705,7 +43932,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -44148,6 +44376,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -44155,7 +44386,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -44488,6 +44720,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -44495,7 +44730,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -45037,6 +45273,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -45044,7 +45283,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -45377,6 +45617,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -45384,7 +45627,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -45813,6 +46057,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -45820,7 +46067,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -46153,6 +46401,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -46160,7 +46411,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -47065,6 +47317,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -47072,7 +47327,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -50162,6 +50418,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -50169,7 +50428,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -51744,6 +52004,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -51751,7 +52014,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -51907,6 +52171,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -51914,7 +52181,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -52787,6 +53055,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -52794,7 +53065,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -53127,6 +53399,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -53134,7 +53409,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -53702,6 +53978,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -53709,7 +53988,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -54042,6 +54322,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -54049,7 +54332,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -54487,6 +54771,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -54494,7 +54781,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -54827,6 +55115,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -54834,7 +55125,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -55284,6 +55576,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -55291,7 +55586,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -55624,6 +55920,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -55631,7 +55930,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -56085,6 +56385,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -56092,7 +56395,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -56425,6 +56729,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -56432,7 +56739,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -56875,6 +57183,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -56882,7 +57193,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -57215,6 +57527,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -57222,7 +57537,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -57764,6 +58080,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -57771,7 +58090,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -58104,6 +58424,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -58111,7 +58434,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -58540,6 +58864,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -58547,7 +58874,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -58880,6 +59208,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -58887,7 +59218,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -59811,6 +60143,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -59818,7 +60153,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -60121,6 +60457,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -60128,7 +60467,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -60607,6 +60947,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -60614,7 +60957,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -60795,6 +61139,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -60802,7 +61149,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -61199,6 +61547,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -61206,7 +61557,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -61387,6 +61739,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -61394,7 +61749,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -61765,6 +62121,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -61772,7 +62131,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -61953,6 +62313,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -61960,7 +62323,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -63813,6 +64177,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -63820,7 +64187,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -64832,6 +65200,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -64839,7 +65210,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -65843,6 +66215,9 @@
                                   "colors"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "mark": {
+                                "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                               }
                             },
                             "required": [
@@ -65850,7 +66225,8 @@
                               "badges",
                               "vip",
                               "level",
-                              "family"
+                              "family",
+                              "mark"
                             ],
                             "additionalProperties": false
                           },
@@ -66467,6 +66843,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -66474,7 +66853,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -66810,6 +67190,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -66817,7 +67200,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -67176,6 +67560,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -67183,7 +67570,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -67808,6 +68196,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -67815,7 +68206,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -68151,6 +68543,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -68158,7 +68553,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -68517,6 +68913,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -68524,7 +68923,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -68993,6 +69393,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -69000,7 +69403,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -69336,6 +69740,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -69343,7 +69750,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -69702,6 +70110,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -69709,7 +70120,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -70192,6 +70604,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -70199,7 +70614,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -70535,6 +70951,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -70542,7 +70961,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -70901,6 +71321,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -70908,7 +71331,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -72201,6 +72625,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -72208,7 +72635,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -72498,6 +72926,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -72505,7 +72936,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -76010,6 +76442,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -76017,7 +76452,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -76566,6 +77002,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -76573,7 +77012,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -76909,6 +77349,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -76916,7 +77359,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -77275,6 +77719,9 @@
                                               "colors"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          "mark": {
+                                            "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                           }
                                         },
                                         "required": [
@@ -77282,7 +77729,8 @@
                                           "badges",
                                           "vip",
                                           "level",
-                                          "family"
+                                          "family",
+                                          "mark"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -80816,6 +81264,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -80823,7 +81274,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -81077,6 +81529,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -81084,7 +81539,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -82961,6 +83417,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -82968,7 +83427,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -83312,6 +83772,9 @@
                                                 "colors"
                                               ],
                                               "additionalProperties": false
+                                            },
+                                            "mark": {
+                                              "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                             }
                                           },
                                           "required": [
@@ -83319,7 +83782,8 @@
                                             "badges",
                                             "vip",
                                             "level",
-                                            "family"
+                                            "family",
+                                            "mark"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -83768,6 +84232,9 @@
                                                 "colors"
                                               ],
                                               "additionalProperties": false
+                                            },
+                                            "mark": {
+                                              "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                             }
                                           },
                                           "required": [
@@ -83775,7 +84242,8 @@
                                             "badges",
                                             "vip",
                                             "level",
-                                            "family"
+                                            "family",
+                                            "mark"
                                           ],
                                           "additionalProperties": false
                                         },
@@ -84172,6 +84640,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -84179,7 +84650,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -84539,6 +85011,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -84546,7 +85021,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -84897,6 +85373,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -84904,7 +85383,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -85361,6 +85841,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -85368,7 +85851,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -85901,6 +86385,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -85908,7 +86395,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -87237,6 +87725,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -87244,7 +87735,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -88408,6 +88900,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -88415,7 +88910,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -88598,6 +89094,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -88605,7 +89104,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -90270,6 +90770,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -90277,7 +90780,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -90553,6 +91057,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -90560,7 +91067,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -91885,6 +92393,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -91892,7 +92403,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -92142,6 +92654,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -92149,7 +92664,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -92442,6 +92958,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -92449,7 +92968,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -92721,6 +93241,9 @@
                                         "colors"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "mark": {
+                                      "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                     }
                                   },
                                   "required": [
@@ -92728,7 +93251,8 @@
                                     "badges",
                                     "vip",
                                     "level",
-                                    "family"
+                                    "family",
+                                    "mark"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -93011,6 +93535,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -93018,7 +93545,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -93287,6 +93815,9 @@
                                     "colors"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                 }
                               },
                               "required": [
@@ -93294,7 +93825,8 @@
                                 "badges",
                                 "vip",
                                 "level",
-                                "family"
+                                "family",
+                                "mark"
                               ],
                               "additionalProperties": false
                             },
@@ -97686,6 +98218,186 @@
         }
       }
     },
+    "/api/v1/users/me/name-mark": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Choose the one thing shown beside my name: auto, none, pet, status, family, vip or badge:<id>",
+        "description": "Rate limit: 30 requests per 600 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mark": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "mark"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "mark": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mark"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "What I may show beside my name, and what I chose",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "chosen": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "mark": {}
+                            },
+                            "required": [
+                              "key",
+                              "mark"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "chosen",
+                        "options"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me/display-name": {
       "put": {
         "tags": [
@@ -100620,6 +101332,9 @@
                                   "colors"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "mark": {
+                                "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                               }
                             },
                             "required": [
@@ -100627,7 +101342,8 @@
                               "badges",
                               "vip",
                               "level",
-                              "family"
+                              "family",
+                              "mark"
                             ],
                             "additionalProperties": false
                           },
@@ -101034,6 +101750,9 @@
                                           "colors"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                       }
                                     },
                                     "required": [
@@ -101041,7 +101760,8 @@
                                       "badges",
                                       "vip",
                                       "level",
-                                      "family"
+                                      "family",
+                                      "mark"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -101404,6 +102124,9 @@
                                       "colors"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "mark": {
+                                    "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                                   }
                                 },
                                 "required": [
@@ -101411,7 +102134,8 @@
                                   "badges",
                                   "vip",
                                   "level",
-                                  "family"
+                                  "family",
+                                  "mark"
                                 ],
                                 "additionalProperties": false
                               },
@@ -101659,6 +102383,9 @@
                                 "colors"
                               ],
                               "additionalProperties": false
+                            },
+                            "mark": {
+                              "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
                             }
                           },
                           "required": [
@@ -101666,7 +102393,8 @@
                             "badges",
                             "vip",
                             "level",
-                            "family"
+                            "family",
+                            "mark"
                           ],
                           "additionalProperties": false
                         },

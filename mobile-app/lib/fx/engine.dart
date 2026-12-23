@@ -1171,6 +1171,97 @@ void paintFrame(
             1,
           );
       }
+    case 'hearts':
+      // Little hearts go round the picture, each beating in its turn.
+      c.ring(x, y, rr, width * .7, around, t * .4, .9);
+      for (var i = 0; i < 8; i++) {
+        final a = i / 8 * _tau + t * .5, beat = .8 + .25 * math.sin(t * 5 - i);
+        c.shape(
+          FxShape.heart,
+          x + math.cos(a) * r * 1.16,
+          y + math.sin(a) * r * 1.16,
+          r * .2 * beat,
+          0,
+          1,
+          i.isEven ? first : last,
+          .95,
+        );
+      }
+    case 'orbit':
+      // Three small moons on tilted paths around the picture.
+      c.ring(x, y, rr, width * .5, around, t, .55);
+      for (var i = 0; i < 3; i++) {
+        final a = t * (1.3 + i * .4) + i * 2.1, tilt = .55 + .15 * i;
+        final px = x + math.cos(a) * r * 1.2,
+            py = y + math.sin(a) * r * 1.2 * tilt;
+        c.glow(px, py, r * .22, r * .22, colors[i % colors.length], .5);
+        c.dot(px, py, r * .07, 0xFFFFFF, 1);
+      }
+    case 'lightning':
+      // A ring of light that cracks with lightning now and then.
+      final flash = math.max(0.0, math.sin(t * 2.3) * math.sin(t * 7.1));
+      c.ring(x, y, rr, width * 2.2, around, t * 2, .2 + .5 * flash);
+      c.ring(x, y, rr, width * .8, around, t * 2, 1);
+      if (flash > .3) {
+        for (var i = 0; i < 4; i++) {
+          final a = i / 4 * _tau + (t * 3).floorToDouble();
+          c.shape(
+            FxShape.bolt,
+            x + math.cos(a) * r * 1.18,
+            y + math.sin(a) * r * 1.18,
+            r * .32,
+            a + math.pi / 2,
+            1,
+            first,
+            flash,
+          );
+        }
+      }
+    case 'aurora':
+      // Soft colored curtains that move around the picture.
+      for (var i = 0; i < 3; i++) {
+        c.ring(
+          x,
+          y,
+          rr + width * (i - 1) * 1.1,
+          width * (1.6 - i * .4),
+          around,
+          t * (.4 + i * .25) * (i.isEven ? 1 : -1),
+          .45 + .25 * math.sin(t * 1.3 + i),
+        );
+      }
+    case 'snow':
+      c.ring(x, y, rr, width * .8, around, 0, .9);
+      for (var i = 0; i < 10; i++) {
+        final a = i / 10 * _tau + .15 * math.sin(t + i),
+            fall = (t * .5 + i * .37) % 1;
+        c.shape(
+          FxShape.star,
+          x + math.cos(a) * r * (1.08 + .12 * fall),
+          y + math.sin(a) * r * (1.08 + .12 * fall),
+          r * .13,
+          t + i,
+          1,
+          0xFFFFFF,
+          1 - fall * .7,
+        );
+      }
+    case 'galaxy':
+      // A turning galaxy of tiny stars, deep and bright.
+      c.ring(x, y, rr, width * 2.4, around, t * .3, .35);
+      c.ring(x, y, rr, width * .6, around, t * .3, 1);
+      for (var i = 0; i < 26; i++) {
+        final a = i / 26 * _tau + t * (.25 + (i % 3) * .1),
+            d = r * (1.05 + .16 * ((i * 7) % 5) / 5);
+        final twinkle = .5 + .5 * math.sin(t * 4 + i * 1.7);
+        c.dot(
+          x + math.cos(a) * d,
+          y + math.sin(a) * d,
+          r * .028 * (1 + twinkle),
+          i % 4 == 0 ? last : 0xFFFFFF,
+          twinkle,
+        );
+      }
     default:
       c.ring(x, y, rr, width, around, spin ? t * 1.6 : 0, 1);
   }

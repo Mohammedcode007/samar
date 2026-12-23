@@ -9,7 +9,7 @@ import '../shared/widgets.dart';
 import 'gifts.dart';
 
 final _earningsProvider = FutureProvider.autoDispose<Json>(
-  (ref) async => asJson(await ref.read(apiProvider).get('/earnings')),
+  (ref) async => asJson(await cachedGet(ref, '/earnings')),
 );
 
 /// What gifts in my rooms earned me.

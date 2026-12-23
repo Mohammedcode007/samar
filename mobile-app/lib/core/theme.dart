@@ -1,6 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+/// Fonts the app carries for the characters a phone may lack: styled math letters, combining marks
+/// and symbols used in decorated names. Never emoji, so the phone's own colored emoji stay.
+const markFonts = ['SamarMarks'];
+
 /// Samar is a lit evening: midnight blue and champagne gold at night, ivory and navy by day.
 /// Gold belongs to what is precious: the main action, coins, VIP and gifts. The rest stays quiet, so it shows.
 @immutable
@@ -118,6 +122,9 @@ ThemeData samarTheme(Brightness brightness) {
   final button = round(12);
   const turn = FadeForwardsPageTransitionsBuilder();
   return ThemeData(
+    // The phone's own font stays first. Decorated names use letters and marks that some phones cannot draw
+    // (a 𝐯͢ shows as an empty box): the app carries its own font for exactly those, so every phone shows them.
+    fontFamilyFallback: markFonts,
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         TargetPlatform.android: turn,

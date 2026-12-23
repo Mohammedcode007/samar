@@ -14,18 +14,16 @@ import 'gifts.dart';
 
 final myFamilyProvider = FutureProvider.autoDispose<Json>((ref) async {
   ref.watch(myIdProvider);
-  return asJson(await ref.read(apiProvider).get('/families/mine'));
+  return asJson(await cachedGet(ref, '/families/mine'));
 });
 final _familiesProvider = FutureProvider.autoDispose.family<List<Json>, String>(
   (ref, q) async => mapList(
-    await ref
-        .read(apiProvider)
-        .get('/families', query: q.isEmpty ? null : {'q': q}),
+    await cachedGet(ref, '/families', query: q.isEmpty ? null : {'q': q}),
     (j) => j,
   ),
 );
 final _familyProvider = FutureProvider.autoDispose.family<Json, String>(
-  (ref, id) async => asJson(await ref.read(apiProvider).get('/families/$id')),
+  (ref, id) async => asJson(await cachedGet(ref, '/families/$id')),
 );
 
 /// The sign of a family is drawn like a badge.

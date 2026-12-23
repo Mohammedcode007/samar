@@ -8,7 +8,14 @@ class Store {
   Store(this._prefs);
   final SharedPreferences _prefs;
 
-  static const _device = {'locale', 'theme', 'reduceMotion'};
+  static const _device = {
+    'locale',
+    'theme',
+    'reduceMotion',
+    'textMessages',
+    'textInput',
+    'recentEmojis',
+  };
 
   T? read<T>(String key) {
     final raw = _prefs.getString(key);

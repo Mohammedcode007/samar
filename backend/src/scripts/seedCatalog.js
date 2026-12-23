@@ -84,6 +84,7 @@ export async function seedCatalog() {
   await seedJewels(n);
   await seedAnimals(n);
   await seedRoomLooks(n);
+  await seedPetsAndFrames(n);
   return faces;
 }
 
@@ -194,4 +195,40 @@ async function seedRoomLooks(n) {
     ['شارة القلب', 'Heart badge', 'room_badge', badge('💖', '#FF5A9E'), 300, 'uncommon'],
     ['شارة الموسيقى', 'Music badge', 'room_badge', badge('🎵', '#B04FD8'), 300, 'uncommon'],
   ].map(([a, e, kind, render, price, rarity]) => n(`غرفة: ${a}`, `Room: ${e}`, { category: 'rooms', kind, render, price, rarity })));
+}
+
+/** Animals, birds and reptiles that stand beside a name, and more frames for the picture, some of them moving. */
+async function seedPetsAndFrames(n) {
+  await add('store-categories', [n('حيوانات جنب الاسم', 'Pets beside the name', { key: 'pets', icon: '🦁' })]);
+  const pet = (value, motion, glow) => ({ type: 'pet', value, motion, glow });
+  const pets = [
+    // Animals walk and breathe.
+    ['أسد', 'Lion', pet('🦁', 'bob', '#F0B44C'), 1200, 'epic'], ['نمر', 'Tiger', pet('🐯', 'bob', '#F08A3C'), 1200, 'epic'], ['فهد', 'Leopard', pet('🐆', 'run', '#E8C25A'), 1500, 'epic'],
+    ['ذئب', 'Wolf', pet('🐺', 'bob', '#9FB4D9'), 900, 'rare'], ['ثعلب', 'Fox', pet('🦊', 'hop', '#F07A2E'), 700, 'rare'], ['باندا', 'Panda', pet('🐼', 'bob', '#E6E6E6'), 600, 'uncommon'],
+    ['كوالا', 'Koala', pet('🐨', 'bob', '#B9C2CF'), 500, 'uncommon'], ['فيل', 'Elephant', pet('🐘', 'bob', '#A9B6C9'), 800, 'rare'], ['حصان', 'Horse', pet('🐎', 'run', '#C9925A'), 1000, 'rare'],
+    ['يونيكورن', 'Unicorn', pet('🦄', 'float', '#E7A6FF'), 2500, 'legendary'], ['قطة', 'Kitten', pet('🐱', 'hop', '#FFC48A'), 300, 'common'], ['جرو', 'Puppy', pet('🐶', 'hop', '#E0B07A'), 300, 'common'],
+    ['أرنب', 'Bunny', pet('🐰', 'hop', '#FFD1E0'), 300, 'common'], ['سنجاب', 'Squirrel', pet('🐿️', 'hop', '#C98A4A'), 400, 'uncommon'],
+    // Birds beat their wings.
+    ['نسر', 'Eagle', pet('🦅', 'flap', '#D9A441'), 1500, 'epic'], ['بومة', 'Owl', pet('🦉', 'flap', '#C9A27A'), 700, 'rare'], ['ببغاء', 'Parrot', pet('🦜', 'flap', '#5BD67A'), 700, 'rare'],
+    ['طاووس', 'Peacock', pet('🦚', 'float', '#3FC7B8'), 2000, 'legendary'], ['بجعة', 'Swan', pet('🦢', 'float', '#FFFFFF'), 900, 'rare'], ['حمامة', 'Dove', pet('🕊️', 'flap', '#E8F1FF'), 500, 'uncommon'],
+    ['فلامنجو', 'Flamingo', pet('🦩', 'float', '#FF8FB8'), 800, 'rare'], ['بطريق', 'Penguin', pet('🐧', 'hop', '#8FB7FF'), 500, 'uncommon'],
+    // Reptiles sway.
+    ['تنين', 'Dragon', pet('🐉', 'float', '#5BD67A'), 3000, 'mythic'], ['ديناصور', 'T-Rex', pet('🦖', 'run', '#7BC96F'), 2000, 'legendary'], ['تمساح', 'Crocodile', pet('🐊', 'sway', '#4FAF6A'), 1000, 'rare'],
+    ['ثعبان', 'Snake', pet('🐍', 'sway', '#8FD14F'), 800, 'rare'], ['سحلية', 'Lizard', pet('🦎', 'sway', '#6FD08C'), 500, 'uncommon'], ['سلحفاة', 'Turtle', pet('🐢', 'sway', '#5BB37A'), 400, 'uncommon'],
+    ['دولفين', 'Dolphin', pet('🐬', 'float', '#4FA7E0'), 900, 'rare'],
+  ];
+  await add('products', pets.map(([a, e, render, price, rarity]) => n(a, e, { category: 'pets', kind: 'name_pet', render, price, rarity })));
+  const ring = (style, colors, spin = false) => ({ type: 'ring', style, colors, spin });
+  await add('products', [
+    ['إطار فضي', 'Silver frame', ring('ring', ['#FFFFFF', '#9AA4B5']), 300, 'common'],
+    ['إطار ياقوتي', 'Ruby frame', ring('ring', ['#FF6B81', '#8A1730']), 400, 'uncommon'],
+    ['إطار سماوي', 'Sapphire frame', ring('ring', ['#8FD3FF', '#1F4FA8']), 400, 'uncommon'],
+    ['إطار ذهب وردي', 'Rose gold frame', ring('ring', ['#F7C6B5', '#B76E79', '#F7C6B5'], true), 700, 'rare'],
+    ['إطار القلوب', 'Hearts frame', ring('hearts', ['#FF8FB8', '#E0445C']), 1300, 'epic'],
+    ['إطار المدار', 'Orbit frame', ring('orbit', ['#8FD3FF', '#B58BF5', '#FFFFFF']), 1500, 'epic'],
+    ['إطار البرق', 'Lightning frame', ring('lightning', ['#FFF36B', '#4DE1FF']), 1800, 'epic'],
+    ['إطار الشفق', 'Aurora frame', ring('aurora', ['#5BE3A6', '#6C7CFF', '#C56CFF']), 2200, 'legendary'],
+    ['إطار الثلج', 'Snow frame', ring('snow', ['#E8F7FF', '#8FC7E8']), 1200, 'rare'],
+    ['إطار المجرة', 'Galaxy frame', ring('galaxy', ['#2B1B5E', '#B58BF5', '#FFE8A3']), 3500, 'mythic'],
+  ].map(([a, e, render, price, rarity]) => n(a, e, { category: 'frames', kind: 'frame', render, price, rarity })));
 }

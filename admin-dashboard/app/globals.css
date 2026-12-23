@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
+/* Decorated names: letters and marks a computer may lack (𝐯͢). Loaded only when a page needs one of them. */
+@font-face {
+  font-family: "SamarMarks";
+  src: url("/fonts/SamarMarks.ttf") format("truetype");
+  font-display: swap;
+}
+
 /* Samar is a lit evening: midnight blue and champagne gold at night, ivory and navy by day. The app uses the same colors. */
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "SamarMarks", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --font-display: var(--font-sans);
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);

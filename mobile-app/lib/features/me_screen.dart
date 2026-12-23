@@ -206,6 +206,12 @@ class MeScreen extends ConsumerWidget {
                     subtitle: Text(s('workBehindBody')),
                     onTap: () => chooseLeaving(context, ref),
                   ),
+                link(Icons.format_size, 'textSize', '/settings/text-size'),
+                link(
+                  Icons.verified_outlined,
+                  'nameMark',
+                  '/settings/name-mark',
+                ),
                 ListTile(
                   leading: const Icon(Icons.language),
                   title: Text(s('language')),

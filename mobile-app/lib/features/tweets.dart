@@ -473,6 +473,7 @@ class _TweetScreenState extends ConsumerState<TweetScreen> {
       appBar: AppBar(title: Text(s('post'))),
       body: FutureBuilder<dynamic>(
         future: _tweet,
+        initialData: ref.read(apiProvider).seen('/tweets/${widget.id}'),
         builder: (context, snap) {
           if (snap.hasError) return EmptyState(errorText(context, snap.error!));
           if (!snap.hasData) return loader;

@@ -72,3 +72,58 @@ extension StringsContext on BuildContext {
   /// Time for today, otherwise the day. Used in lists.
   String when(DateTime d) => sameDay(d, DateTime.now()) ? time(d) : day(d);
 }
+
+/// How big the writing is inside chats and rooms: the messages and the names on them, and the box I write in.
+/// 1 is the phone's own size. Kept on this phone only.
+class TextSizes {
+  const TextSizes({this.messages = 1, this.input = 1});
+  final double messages, input;
+  static const min = .8, max = 1.6;
+  bool get isDefault => messages == 1 && input == 1;
+}
+
+class TextSizesController extends Notifier<TextSizes> {
+  @override
+  TextSizes build() {
+    final store = ref.read(storeProvider);
+    double read(String key) => (store.read<num>(key)?.toDouble() ?? 1).clamp(
+      TextSizes.min,
+      TextSizes.max,
+    );
+    return TextSizes(messages: read('textMessages'), input: read('textInput'));
+  }
+
+  void set({double? messages, double? input}) {
+    final store = ref.read(storeProvider);
+    if (messages != null) store.write('textMessages', messages);
+    if (input != null) store.write('textInput', input);
+    state = TextSizes(
+      messages: messages ?? state.messages,
+      input: input ?? state.input,
+    );
+  }
+
+  void reset() => set(messages: 1, input: 1);
+}
+
+final textSizesProvider = NotifierProvider<TextSizesController, TextSizes>(
+  TextSizesController.new,
+);
+
+/// Writing inside [child] grows or shrinks by [factor], on top of the phone's own size.
+class ScaledText extends StatelessWidget {
+  const ScaledText({super.key, required this.factor, required this.child});
+  final double factor;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (factor == 1) return child;
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+        textScaler: TextScaler.linear(mq.textScaler.scale(1) * factor),
+      ),
+      child: child,
+    );
+  }
+}

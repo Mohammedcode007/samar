@@ -14,7 +14,7 @@ import 'space_screen.dart';
 
 final dailyProvider = FutureProvider.autoDispose<Json>((ref) async {
   ref.watch(myIdProvider);
-  return asJson(await ref.read(apiProvider).get('/wallet/daily'));
+  return asJson(await cachedGet(ref, '/wallet/daily'));
 });
 
 /// Seven days of coins in a row. A missed day starts again from the first.

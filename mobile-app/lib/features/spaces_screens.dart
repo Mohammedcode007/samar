@@ -18,8 +18,7 @@ import 'people.dart';
 import 'spaces_state.dart';
 
 final roomCategoriesProvider = FutureProvider<List<Json>>(
-  (ref) async =>
-      mapList(await ref.read(apiProvider).get('/rooms/categories'), (j) => j),
+  (ref) async => mapList(await cachedGet(ref, '/rooms/categories'), (j) => j),
 );
 
 class SpaceImage extends StatelessWidget {

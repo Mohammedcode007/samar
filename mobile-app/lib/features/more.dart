@@ -221,22 +221,17 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
 }
 
 final engagementProvider = FutureProvider.autoDispose.family<Json, String>(
-  (ref, id) async =>
-      asJson(await ref.read(apiProvider).get('/engagement/users/$id')),
+  (ref, id) async => asJson(await cachedGet(ref, '/engagement/users/$id')),
 );
 final giftGalleryProvider = FutureProvider.autoDispose
     .family<List<Json>, String>(
-      (ref, id) async => mapList(
-        await ref.read(apiProvider).get('/gifts/users/$id'),
-        (j) => j,
-      ),
+      (ref, id) async =>
+          mapList(await cachedGet(ref, '/gifts/users/$id'), (j) => j),
     );
 final highlightsProvider = FutureProvider.autoDispose
     .family<List<Json>, String>(
-      (ref, id) async => mapList(
-        await ref.read(apiProvider).get('/stories/highlights/$id'),
-        (j) => j,
-      ),
+      (ref, id) async =>
+          mapList(await cachedGet(ref, '/stories/highlights/$id'), (j) => j),
     );
 
 /// Highlights, level, badges, gifts and posts: the lower half of every profile.

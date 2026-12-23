@@ -32,7 +32,7 @@ final onlineFriendsProvider = FutureProvider.autoDispose<List<UserCard>>((
   ref.onDispose(timer.cancel);
   ref.watch(myIdProvider);
   return mapList(
-    await ref.read(apiProvider).get('/social/friends/online'),
+    await cachedGet(ref, '/social/friends/online'),
     UserCard.fromJson,
   );
 });
@@ -45,7 +45,7 @@ final requestsProvider = FutureProvider.autoDispose<List<UserCard>>((
   }, onReconnect: ref.invalidateSelf);
   ref.watch(myIdProvider);
   final page = asJson(
-    await ref.read(apiProvider).get('/social/requests', query: {'limit': 50}),
+    await cachedGet(ref, '/social/requests', query: {'limit': 50}),
   );
   return mapList(page['items'], UserCard.fromJson);
 });
@@ -73,9 +73,7 @@ final profileProvider = FutureProvider.autoDispose.family<Profile, String>((
       ref.invalidateSelf();
     }
   });
-  return Profile.fromJson(
-    asJson(await ref.read(apiProvider).get('/users/$id')),
-  );
+  return Profile.fromJson(asJson(await cachedGet(ref, '/users/$id')));
 });
 
 Future<void> openChatWith(

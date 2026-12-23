@@ -118,21 +118,30 @@ void warmGiftArt(BuildContext context, List<Json> gifts) {
 void tryGift(BuildContext context, Json gift) {
   final effect = gift['effect'] as String? ?? 'sparkle';
   if (context.still) return;
-  if (!(actors.containsKey(effect) && hasArt(gift))) {
+  if (gift['plain'] != true && !(actors.containsKey(effect) && hasArt(gift))) {
     playFx(context, effect, seconds: giftSeconds(effect, gift['seconds']));
     return;
   }
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
+  final seconds = giftSeconds(effect, gift['seconds']);
   entry = OverlayEntry(
     builder: (_) => Positioned.fill(
-      child: GiftStage(
-        effect,
-        art: giftArt(gift),
-        seconds: giftSeconds(effect, gift['seconds']),
-        facesRight: gift['faces'] == 'right',
-        onDone: () => entry.remove(),
-      ),
+      child: gift['plain'] == true
+          ? PlainGift(
+              art: giftArt(gift),
+              seconds: seconds,
+              display: gift['display'],
+              onDone: () => entry.remove(),
+            )
+          : GiftStage(
+              effect,
+              art: giftArt(gift),
+              seconds: seconds,
+              facesRight: gift['faces'] == 'right',
+              scale: giftScale(gift['display']),
+              onDone: () => entry.remove(),
+            ),
     ),
   );
   overlay.insert(entry);
@@ -566,6 +575,25 @@ class _GiftEffectState extends ConsumerState<GiftEffect> {
         ],
       ),
     );
+    if (gift['plain'] == true) {
+      // Only the picture and the sound the team uploaded: no stage, no sparks, no dimming.
+      return IgnorePointer(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PlainGift(
+              art: giftArt(gift),
+              seconds: GiftEffect.seconds(gift),
+              display: gift['display'],
+            ),
+            Align(
+              alignment: const AlignmentDirectional(-1, -.62),
+              child: _SlideIn(child: line),
+            ),
+          ],
+        ),
+      );
+    }
     if (actors.containsKey(effect)) {
       // The animal or the vehicle is the show: the words wait at the top, out of its way.
       final seconds = GiftEffect.seconds(gift);
@@ -580,6 +608,7 @@ class _GiftEffectState extends ConsumerState<GiftEffect> {
                 art: giftArt(gift),
                 seconds: seconds,
                 facesRight: gift['faces'] == 'right',
+                scale: giftScale(gift['display']),
               )
             else
               FxOnce(effect, seconds: seconds),

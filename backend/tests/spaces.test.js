@@ -118,6 +118,7 @@ describe('roles', () => {
     await mod('mute', { minutes: 0 });
     expect((await send(a, 'rooms', r, 'x')).status).toBe(200);
     const s = openSocket(a.token); await s.ready(); await s.ask('space:enter', { kind: 'room', id: r.id });
+    await s.next('room:message:new'); // "… came in"
     await mod('ban', { hours: 1 });
     expect((await join(a, 'rooms', r)).error.code).toBe('SPACE_BANNED');
     expect((await a.as('get', `/rooms/${r.id}/messages`)).status).toBe(403);

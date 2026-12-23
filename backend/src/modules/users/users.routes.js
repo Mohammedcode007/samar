@@ -15,6 +15,7 @@ import { Block, Follow, Friendship, allows, blockedIds, relationTo } from '../so
 import { ProfileVisit, User } from './user.model.js';
 import { claimNames, releaseNames } from './nameClaims.js';
 import { Me, NotificationPrefs, Privacy, UserCard, cardsByIds, toMe } from './users.dto.js';
+import { appearances, validMark } from '../engagement/appearance.js';
 
 const api = createApi('Users', '/api/v1/users');
 export default api;
@@ -58,6 +59,29 @@ async function rename(user, wanted) {
 }
 
 api.route({ method: 'get', path: '/me/rename', summary: 'How many times I may still change my display name this month, and its price', response: z.object({ max: z.number(), used: z.number(), left: z.number(), price: z.number(), nextAt: z.string().nullable() }), handler: ({ user }) => renameState(user) });
+api.route({
+  method: 'put', path: '/me/name-mark', summary: 'Choose the one thing shown beside my name: auto, none, pet, status, family, vip or badge:<id>', limit: [30, 600],
+  body: z.object({ mark: z.string().max(40).refine(validMark, 'unknown mark') }), response: z.object({ mark: z.string() }),
+  handler: async ({ user, body }) => {
+    await User.updateOne({ _id: user._id }, { nameMark: body.mark === 'auto' ? null : body.mark });
+    return { mark: body.mark };
+  },
+});
+api.route({
+  method: 'get', path: '/me/name-mark', summary: 'What I may show beside my name, and what I chose', response: z.object({ chosen: z.string(), options: z.array(z.object({ key: z.string(), mark: z.any() })) }),
+  handler: async ({ user }) => {
+    const look = (await appearances([user._id])).get(String(user._id));
+    const options = [
+      look.items.name_pet && { key: 'pet', mark: { type: 'pet', ...look.items.name_pet } },
+      ...look.badges.map((badge) => ({ key: `badge:${badge.id}`, mark: { type: 'badge', badge } })),
+      look.items.status_icon?.value && { key: 'status', mark: { type: 'status', value: look.items.status_icon.value } },
+      look.family && { key: 'family', mark: { type: 'family', family: look.family } },
+      look.vip && { key: 'vip', mark: { type: 'vip', tier: look.vip } },
+    ].filter(Boolean);
+    const { nameMark } = await User.findById(user._id).select('nameMark').lean();
+    return { chosen: nameMark ?? 'auto', options };
+  },
+});
 api.route({
   method: 'put', path: '/me/display-name', summary: 'Change the name shown to others (limited each month, may cost coins)', limit: [10, 3600],
   body: z.object({ displayName: z.string().min(1).max(400) }), response: Me,

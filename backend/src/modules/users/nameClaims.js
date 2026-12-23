@@ -58,3 +58,21 @@ export async function claimExistingNames() {
   }
   return n;
 }
+
+/**
+ * Names saved before the cleaning rule may still carry invisible characters, which some phones draw as an
+ * empty box. They are cleaned once; what shows stays the same, and the name's key does not change.
+ */
+export async function cleanHiddenInNames() {
+  const { User } = await import('./user.model.js');
+  const { cleanName, hasHidden } = await import('../../lib/names.js');
+  // The database reads the characters themselves, not \u escapes.
+  const hidden = new RegExp(`[${'\u00AD\u115F\u1160\u200B\u200E\u200F\u3164\uFEFF\uFFA0'}${'\u202A'}-${'\u202E'}${'\u2060'}-${'\u2069'}]`);
+  let n = 0;
+  for await (const u of User.find({ displayName: { $regex: hidden } }).select('displayName').lean().cursor()) {
+    if (!hasHidden(u.displayName)) continue;
+    const name = cleanName(u.displayName);
+    if (name && name !== u.displayName) { await User.updateOne({ _id: u._id }, { displayName: name }); n += 1; }
+  }
+  return n;
+}

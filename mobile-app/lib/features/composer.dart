@@ -15,6 +15,7 @@ import '../core/settings.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../shared/widgets.dart';
+import 'emoji.dart';
 import 'chat_state.dart';
 import 'gifts.dart';
 
@@ -62,6 +63,9 @@ class _ComposerState extends ConsumerState<Composer> {
   final _focus = FocusNode();
   final _recorder = AudioRecorder();
   DateTime? _recordingSince;
+
+  /// The emoji panel stands where the keyboard was.
+  bool _emojis = false;
   Timer? _tick;
   Store get _store => ref.read(storeProvider);
 
@@ -92,6 +96,26 @@ class _ComposerState extends ConsumerState<Composer> {
     _input.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _toggleEmojis() {
+    if (_emojis) {
+      setState(() => _emojis = false);
+      _focus.requestFocus();
+    } else {
+      _focus.unfocus();
+      setState(() => _emojis = true);
+    }
+  }
+
+  /// Writes the emoji where the cursor stands, or at the end.
+  void _putEmoji(String emoji) {
+    final text = _input.text;
+    final sel = _input.selection;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    _input.text = text.replaceRange(start, end, emoji);
+    _input.selection = TextSelection.collapsed(offset: start + emoji.length);
   }
 
   void _changed() {
@@ -435,25 +459,40 @@ class _ComposerState extends ConsumerState<Composer> {
                       icon: const Icon(Icons.add_circle_outline),
                     ),
                   Expanded(
-                    child: TextField(
-                      controller: _input,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 5,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: s('write'),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(21),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(21),
-                          borderSide: BorderSide(color: c.line),
+                    child: ScaledText(
+                      factor: ref.watch(textSizesProvider).input,
+                      child: TextField(
+                        controller: _input,
+                        focusNode: _focus,
+                        onTap: () {
+                          if (_emojis) setState(() => _emojis = false);
+                        },
+                        minLines: 1,
+                        maxLines: 5,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: s('write'),
+                          suffixIcon: IconButton(
+                            tooltip: s('emojis'),
+                            onPressed: _toggleEmojis,
+                            icon: Icon(
+                              _emojis
+                                  ? Icons.keyboard_outlined
+                                  : Icons.emoji_emotions_outlined,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(21),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(21),
+                            borderSide: BorderSide(color: c.line),
+                          ),
                         ),
                       ),
                     ),
@@ -486,6 +525,7 @@ class _ComposerState extends ConsumerState<Composer> {
                 ],
               ),
             ),
+            if (_emojis) EmojiPanel(onPick: _putEmoji),
           ],
         ),
       ),

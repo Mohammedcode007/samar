@@ -34,8 +34,10 @@ List<Message> waitingMessages(
   List<OutboxItem> outbox,
   MessageLog log,
   String placeId,
-  String myId,
-) {
+  String myId, {
+  UserCard? me,
+  String? role,
+}) {
   final known = log.clientIds;
   Json? preview(String? id) {
     final m = log.messages.where((m) => m.id == id).firstOrNull;
@@ -55,7 +57,12 @@ List<Message> waitingMessages(
     for (final i in outbox.reversed)
       // The live event can arrive before the answer: never show a message twice.
       if (i.conversationId == placeId && !known.contains(i.clientId))
-        i.toMessage(myId, preview(i.payload['replyTo'] as String?)),
+        i.toMessage(
+          myId,
+          preview(i.payload['replyTo'] as String?),
+          me: me,
+          role: role,
+        ),
   ];
 }
 

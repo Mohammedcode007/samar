@@ -27,7 +27,7 @@ final growthProvider = FutureProvider.autoDispose<Json>((ref) async {
   listenLive(ref, (e) {
     if (e.name == 'level:up' || e.name == 'growth:open') ref.invalidateSelf();
   }, onReconnect: ref.invalidateSelf);
-  return asJson(await ref.read(apiProvider).get('/growth'));
+  return asJson(await cachedGet(ref, '/growth'));
 });
 
 /// Days in a row with each person: user id → count, and whether both wrote today.

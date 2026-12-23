@@ -282,8 +282,7 @@ class NameText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gradient = gradientOf(look?.item('name_color'));
-    final status = look?.item('status_icon')?['value'] as String?;
-    final badges = look?.badges ?? const <Json>[];
+    final mark = look?.mark;
     Widget text = Text(
       name,
       maxLines: 1,
@@ -312,20 +311,158 @@ class NameText extends StatelessWidget {
           const SizedBox(width: 4),
           Icon(Icons.verified, size: 14, color: context.colors.accentText),
         ],
-        if (look?.vip != null) ...[
-          const SizedBox(width: 4),
-          Icon(
-            Icons.workspace_premium,
-            size: 14,
-            color: context.colors.warm,
-            semanticLabel: 'VIP',
-          ),
-        ],
-        if (status != null)
-          Text(' $status', style: const TextStyle(fontSize: 12)),
-        if (look?.family != null) FamilyTag(look!.family!),
-        for (final b in badges.take(3)) BadgeChip(b),
+        // Only one thing stands beside a name: the one its owner chose.
+        if (mark != null) NameMark(mark),
       ],
+    );
+  }
+}
+
+/// The one sign beside a name: a pet, a badge, a status, the family or VIP.
+class NameMark extends StatelessWidget {
+  const NameMark(this.mark, {super.key, this.size = 13});
+  final Json mark;
+  final double size;
+  @override
+  Widget build(BuildContext context) => switch (mark['type']) {
+    'pet' => Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: PetMark(mark, size: size + 5),
+    ),
+    'badge' when mark['badge'] is Map => BadgeChip(
+      asJson(mark['badge']),
+      size: size,
+    ),
+    'status' => Text(
+      ' ${mark['value']}',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(fontSize: size, height: 1.2),
+    ),
+    'family' when mark['family'] is Map => FamilyTag(asJson(mark['family'])),
+    'vip' => Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Icon(
+        Icons.workspace_premium,
+        size: size + 1,
+        color: context.colors.warm,
+        semanticLabel: 'VIP',
+      ),
+    ),
+    _ => const SizedBox.shrink(),
+  };
+}
+
+/// An animal, bird or reptile that lives beside a name: it breathes, hops, beats its wings or sways,
+/// with a soft light of its own color behind it. The phone draws the animal, so its background is clear.
+class PetMark extends StatefulWidget {
+  const PetMark(this.render, {super.key, this.size = 18, this.moving = true});
+  final Json render;
+  final double size;
+  final bool moving;
+  @override
+  State<PetMark> createState() => _PetMarkState();
+}
+
+class _PetMarkState extends State<PetMark> with SingleTickerProviderStateMixin {
+  late final _t = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: switch (widget.render['motion']) {
+        'flap' => 900,
+        'run' => 700,
+        'hop' => 1100,
+        _ => 2200,
+      },
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.moving && !context.still) {
+      if (!_t.isAnimating) _t.repeat();
+    } else {
+      _t.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = colorsOf([widget.render['glow']]).firstOrNull;
+    final s = widget.size;
+    final pet = Text(
+      widget.render['value'] as String? ?? '🐾',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(fontSize: s * .82, height: 1.15),
+    );
+    return SizedBox.square(
+      dimension: s * 1.15,
+      child: AnimatedBuilder(
+        animation: _t,
+        child: pet,
+        builder: (context, child) {
+          final v = _t.value, wave = math.sin(v * math.pi * 2);
+          final (dx, dy, angle, sx, sy) = switch (widget.render['motion']) {
+            'hop' => (
+              0.0,
+              -s * .22 * math.sin(v * math.pi).abs(),
+              0.0,
+              1.0,
+              1.0,
+            ),
+            'run' => (
+              s * .04 * wave,
+              -s * .08 * math.sin(v * math.pi * 2).abs(),
+              -.06 + .06 * wave,
+              1.0,
+              1.0,
+            ),
+            'flap' => (
+              0.0,
+              -s * .1 * wave,
+              .05 * wave,
+              1.0,
+              .9 + .1 * wave.abs(),
+            ),
+            'sway' => (s * .06 * wave, 0.0, .12 * wave, 1.0, 1.0),
+            'float' => (0.0, -s * .12 * wave, .04 * wave, 1.0, 1.0),
+            _ => (0.0, 0.0, 0.0, 1.0, 1.0 + .05 * wave), // breathing
+          };
+          return Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              if (glow != null)
+                Container(
+                  width: s * .9,
+                  height: s * .9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: glow.withAlpha((70 + 50 * wave.abs()).round()),
+                        blurRadius: s * .45,
+                      ),
+                    ],
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(dx, dy),
+                child: Transform.rotate(
+                  angle: angle,
+                  child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

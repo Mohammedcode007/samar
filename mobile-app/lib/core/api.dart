@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'models.dart';
+import 'store.dart';
 
 /// flutter run --dart-define=API_URL=https://api.example.com
 /// On Android `adb reverse tcp:4000 tcp:4000` sends this address to the computer.
@@ -130,6 +131,26 @@ class Api {
   static String _page(String path, Json? query) => '$path${query ?? const {}}';
   dynamic seen(String path, [Json? query]) => _seen[_page(path, query)];
 
+  /// When each page came from the server in this run of the app.
+  final _seenAt = <String, DateTime>{};
+
+  /// Came from the server a moment ago: no need to ask again.
+  bool isFresh(String path, [Json? query]) {
+    final at = _seenAt[_page(path, query)];
+    return at != null && DateTime.now().difference(at).inSeconds < 5;
+  }
+
+  /// Told after each new answer, so the pages can be kept on the phone and open at once after a restart.
+  void Function(Map<String, dynamic> pages)? onSeen;
+
+  /// The pages kept on the phone from last time.
+  void restoreSeen(Object? pages) {
+    if (pages is! Map) return;
+    for (final e in pages.entries) {
+      _seen.putIfAbsent('${e.key}', () => e.value);
+    }
+  }
+
   String? _access;
   DateTime _expires = DateTime(0);
   Future<void>? _renewing;
@@ -168,7 +189,9 @@ class Api {
       final key = _page(path, query);
       _seen.remove(key); // moves it to the end, so the oldest leaves first
       _seen[key] = answer;
+      _seenAt[key] = DateTime.now();
       if (_seen.length > 80) _seen.remove(_seen.keys.first);
+      onSeen?.call(_seen);
     }
     return answer;
   }
@@ -480,12 +503,54 @@ String? fileMime(String path) => switch (path.split('.').last.toLowerCase()) {
 };
 String imageMime(String path) => fileMime(path) ?? 'image/jpeg';
 
-final apiProvider = Provider<Api>(
-  (_) => Api(
+/// For a provider: what was seen before comes at once; the server is asked again in the background,
+/// and the provider is built again only when the answer changed. The person never waits for a page twice.
+Future<dynamic> cachedGet(Ref ref, String path, {Json? query}) async {
+  final api = ref.read(apiProvider);
+  final old = api.seen(path, query);
+  if (old == null) return api.get(path, query: query);
+  if (api.isFresh(path, query)) return old;
+  api.get(path, query: query).then((fresh) {
+    if (jsonEncode(fresh) == jsonEncode(old)) return;
+    try {
+      ref.invalidateSelf();
+    } catch (_) {
+      // The screen closed meanwhile; the fresh copy waits for next time.
+    }
+  }, onError: (_) {}).ignore();
+  return old;
+}
+
+final apiProvider = Provider<Api>((ref) {
+  final api = Api(
     Identity(
       const FlutterSecureStorage(
         aOptions: AndroidOptions(encryptedSharedPreferences: true),
       ),
     ),
-  ),
-);
+  );
+  // Pages seen before open at once, even after the app was closed; fresh ones follow in the background.
+  try {
+    final store = ref.read(storeProvider);
+    api.restoreSeen(store.read<Map<String, dynamic>>('seen'));
+    Timer? later;
+    api.onSeen = (pages) {
+      later?.cancel();
+      later = Timer(const Duration(seconds: 3), () {
+        // The newest pages are kept, in the order they were seen.
+        final newest = <MapEntry<String, dynamic>>[];
+        var size = 0;
+        for (final e in pages.entries.toList().reversed) {
+          final one = jsonEncode(e.value).length;
+          if (one > 120000) continue; // big pages are fetched again
+          if ((size += one) > 1500000 || newest.length >= 60) break;
+          newest.add(e);
+        }
+        store.write('seen', Map.fromEntries(newest.reversed));
+      });
+    };
+  } catch (_) {
+    // No store (tests): pages live only in memory.
+  }
+  return api;
+});

@@ -19,6 +19,7 @@ import 'chats_screen.dart';
 import 'composer.dart';
 import 'gifts.dart';
 import 'invite_card.dart';
+import 'emoji.dart';
 import 'shared_post.dart';
 import 'song_card.dart';
 import 'media_view.dart';
@@ -55,51 +56,57 @@ class MessageList extends StatelessWidget {
   final Widget? header;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    controller: controller,
-    reverse: true,
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    itemCount: messages.length + (hasOlder || header != null ? 1 : 0),
-    findChildIndexCallback: (key) {
-      final i = messages.indexWhere((m) => ValueKey(m.clientId) == key);
-      return i < 0 ? null : i;
-    },
-    itemBuilder: (context, i) {
-      if (i == messages.length) return hasOlder ? loader : header!;
-      final m = messages[i];
-      final older = i + 1 < messages.length ? messages[i + 1] : null;
-      final newDay = older == null
-          ? !hasOlder
-          : !sameDay(older.createdAt, m.createdAt);
-      return Column(
-        key: ValueKey(m.clientId),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (newDay) Note(context.day(m.createdAt)),
-          if (m.type == 'system')
-            SystemLine(m)
-          else if (m.type == 'song')
-            SongCard(m)
-          else
-            MessageBubble(
-              message: m,
-              chat: chat,
-              mine: m.senderId == myId,
-              tight:
-                  !newDay &&
-                  older?.senderId == m.senderId &&
-                  older?.type != 'system',
-              selected: selected.contains(m.id),
-              onTap: onToggle != null && m.state == SendState.sent
-                  ? () => onToggle!(m)
-                  : m.state == SendState.failed
-                  ? () => onActions(m)
-                  : null,
-              onLongPress: () => onActions(m),
-            ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => Consumer(
+    // The writing in chats and rooms has its own size, set in the settings.
+    builder: (context, ref, _) => ScaledText(
+      factor: ref.watch(textSizesProvider).messages,
+      child: ListView.builder(
+        controller: controller,
+        reverse: true,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        itemCount: messages.length + (hasOlder || header != null ? 1 : 0),
+        findChildIndexCallback: (key) {
+          final i = messages.indexWhere((m) => ValueKey(m.clientId) == key);
+          return i < 0 ? null : i;
+        },
+        itemBuilder: (context, i) {
+          if (i == messages.length) return hasOlder ? loader : header!;
+          final m = messages[i];
+          final older = i + 1 < messages.length ? messages[i + 1] : null;
+          final newDay = older == null
+              ? !hasOlder
+              : !sameDay(older.createdAt, m.createdAt);
+          return Column(
+            key: ValueKey(m.clientId),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (newDay) Note(context.day(m.createdAt)),
+              if (m.type == 'system')
+                SystemLine(m)
+              else if (m.type == 'song')
+                SongCard(m)
+              else
+                MessageBubble(
+                  message: m,
+                  chat: chat,
+                  mine: m.senderId == myId,
+                  tight:
+                      !newDay &&
+                      older?.senderId == m.senderId &&
+                      older?.type != 'system',
+                  selected: selected.contains(m.id),
+                  onTap: onToggle != null && m.state == SendState.sent
+                      ? () => onToggle!(m)
+                      : m.state == SendState.failed
+                      ? () => onActions(m)
+                      : null,
+                  onLongPress: () => onActions(m),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
   );
 }
 
@@ -429,7 +436,11 @@ class MessageBubble extends ConsumerWidget {
     ]).firstOrNull;
     const round = Radius.circular(16), point = Radius.circular(4);
     final reply = m.replyTo;
-    final bare = m.type == 'sticker' && !m.deleted;
+    // Only emojis: written big with no bubble around them; one alone comes alive.
+    final emojis = m.type == 'text' && !m.deleted && m.replyTo == null
+        ? emojiOnly(m.text)
+        : 0;
+    final bare = (m.type == 'sticker' || emojis > 0) && !m.deleted;
     final body = context.text.bodyLarge!.copyWith(
       // On a bubble from the store the writing stays white, because its colors were chosen for that.
       color: ink == null || gradient != null
@@ -456,23 +467,10 @@ class MessageBubble extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // The rank shows on the picture; beside the name stands only what the person chose.
                 Flexible(
                   child: NameText.of(sender, style: context.text.labelMedium),
                 ),
-                if (m.role != null && m.role != 'member')
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 6),
-                    child: Text(
-                      context.s('role.${m.role}'),
-                      style: context.text.labelSmall?.copyWith(
-                        color: readable(
-                          Color(0xFF000000 | (rankColors[m.role] ?? 0x8A93A8)),
-                          c.canvas,
-                        ),
-                      ),
-                    ),
-                  ),
-                for (final b in m.localBadges.take(2)) BadgeChip(b),
               ],
             ),
           ),
@@ -710,7 +708,18 @@ class MessageBubble extends ConsumerWidget {
       ];
     }
     final contact = m.contact;
+    final emojis = m.type == 'text' && m.replyTo == null
+        ? emojiOnly(m.text)
+        : 0;
     return switch (m.type) {
+      'text' when emojis > 0 => [
+        Align(
+          alignment: mine
+              ? AlignmentDirectional.centerEnd
+              : AlignmentDirectional.centerStart,
+          child: BigEmoji(m.text, moving: emojis == 1),
+        ),
+      ],
       'text' => [
         if (text != null) text,
         if (link != null) LinkCard(link, color: fg),

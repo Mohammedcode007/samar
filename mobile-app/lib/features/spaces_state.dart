@@ -113,13 +113,51 @@ class SpaceController
         socket.ask('space:leave', {'kind': arg.kind, 'id': arg.id}).ignore();
       }
     });
-    final s = await _fetch();
+    // Seen before: it opens at once as it was, and the fresh copy follows in the background.
+    final kept = _kept();
+    final s = kept ?? await _fetch();
+    if (kept != null) Future.microtask(reload);
     // Only members open the door: a guest never receives what is said inside.
     if (s.space.joined) {
       enter();
-      if (arg.kind == 'room') socket.insideRooms.add(arg.id);
+      if (arg.kind == 'room') _stayInside(socket);
     }
     return s;
+  }
+
+  /// A room I am inside stays loaded after I go back, so coming in again is instant.
+  KeepAliveLink? _alive;
+  void _stayInside(SocketService socket) {
+    socket.insideRooms.add(arg.id);
+    _alive ??= ref.keepAlive();
+  }
+
+  void _letGo() {
+    ref.read(socketProvider).insideRooms.remove(arg.id);
+    _alive?.close();
+    _alive = null;
+  }
+
+  /// The place as it was last seen, from the pages kept on the phone.
+  SpaceState? _kept() {
+    final space = _api.seen(path);
+    if (space is! Map) return null;
+    final s = Space(arg.kind, asJson(space));
+    if (!s.joined) return null;
+    final page = _api.seen('$path/messages', {'limit': 40});
+    if (page is! Map) return null;
+    try {
+      final data = asJson(page);
+      return SpaceState(
+        space: s,
+        log: const MessageLog.empty().merge(
+          mapList(data['items'], Message.fromSpace),
+          hasOlder: data['hasMore'] as bool,
+        ),
+      );
+    } catch (_) {
+      return null; // kept by an older version
+    }
   }
 
   Future<SpaceState> _fetch() async {
@@ -210,10 +248,10 @@ class SpaceController
     final socket = ref.read(socketProvider);
     if (!was && now) {
       socket.ask('space:enter', {'kind': arg.kind, 'id': arg.id}).ignore();
-      if (arg.kind == 'room') socket.insideRooms.add(arg.id);
+      if (arg.kind == 'room') _stayInside(socket);
     }
     // Left, removed or banned: out for real.
-    if (was && !now) socket.insideRooms.remove(arg.id);
+    if (was && !now) _letGo();
     ref.invalidate(mySpacesProvider(arg.kind));
     return answer;
   }
@@ -272,7 +310,7 @@ class SpaceController
   /// Goes out of the room. My place stays; messages from before are gone for me when I come back.
   Future<void> exit() async {
     await _api.post('$path/exit');
-    ref.read(socketProvider).insideRooms.remove(arg.id);
+    _letGo();
     ref.invalidate(mySpacesProvider(arg.kind));
   }
 
@@ -329,10 +367,7 @@ class SpaceController
             space: Space(arg.kind, {...s.space.json, 'here': d['count']}),
           ),
         );
-      case 'room:presence' when mine:
-        final user = asJson(d['user']);
-        if (user['id'] == ref.read(myIdProvider)) return;
-        _set((s) => s.copyWith(log: s.log.merge([_presenceLine(s, d, user)])));
+      // "… came in / went out" now comes as a stored line from the room itself (room:message:new).
       case 'room:boosted' when mine:
         _set((s) => s.copyWith(boost: () => d));
         _later(
@@ -356,34 +391,6 @@ class SpaceController
         _later('reload', const Duration(milliseconds: 400), reload);
     }
   }
-}
-
-int _presenceNumber = 0;
-
-/// "… came in" or "… went out": a line for the people inside now, never stored on the server. It stands after
-/// the newest message, so it never moves older ones.
-Message _presenceLine(SpaceState s, Json d, Json user) {
-  final now = DateTime.now();
-  final id = 'here:${_presenceNumber += 1}';
-  return Message.fromSpace({
-    'id': id,
-    'spaceId': d['id'],
-    'seq': s.log.lastSeq,
-    'clientId': id,
-    'sender': null,
-    'type': 'system',
-    'text': '',
-    'system': {
-      'key': d['in'] == true ? 'here_in' : 'here_out',
-      'targetId': user['id'],
-      'targetName': user['displayName'],
-    },
-    'pinned': false,
-    'edited': false,
-    'deleted': false,
-    'reactions': const <String, int>{},
-    'createdAt': now.toUtc().toIso8601String(),
-  });
 }
 
 final spaceProvider = AsyncNotifierProvider.autoDispose

@@ -164,6 +164,12 @@ final _myCardProvider = FutureProvider.family<UserCard, String>(
       UserCard.fromJson(asJson(await ref.read(apiProvider).get('/users/$id'))),
 );
 
+/// My own card as others see it: name, picture and look. Null until it has come once.
+final myCardProvider = Provider<UserCard?>((ref) {
+  final id = ref.watch(myIdProvider);
+  return id.isEmpty ? null : ref.watch(_myCardProvider(id)).valueOrNull;
+});
+
 /// Call after wearing or removing an item.
 void refreshMyLook(WidgetRef ref) =>
     ref.invalidate(_myCardProvider(ref.read(myIdProvider)));

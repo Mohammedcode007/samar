@@ -21,7 +21,7 @@ import 'luxury.dart';
 
 final storeHomeProvider = FutureProvider.autoDispose<Json>((ref) async {
   ref.watch(myIdProvider);
-  return asJson(await ref.read(apiProvider).get('/store/home'));
+  return asJson(await cachedGet(ref, '/store/home'));
 });
 
 /// How an item will look, drawn from its store data. A kind this version does not know shows its picture.
@@ -54,6 +54,7 @@ class ProductPreview extends StatelessWidget {
         ? Image.network(image, fit: BoxFit.cover)
         : switch (kind) {
             'frame' => Avatar(name: me, size: size * .68, frame: render),
+            'name_pet' => PetMark(render, size: size * .55),
             'name_color' || 'name_animation' => NameText(
               'Samar',
               style: context.text.titleLarge,

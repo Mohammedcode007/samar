@@ -51,7 +51,11 @@ async function tell(roomId, userId, inside) {
   if (inside === null || await User.exists({ _id: userId, roomPresence: false })) return;
   const card = (await publicCards([userId])).get(String(userId));
   if (card) emitTo(`room:${roomId}`, 'room:presence', { id: String(roomId), in: inside, user: card });
+  if (card) for (const step of presenceSteps) await step(roomId, userId, inside);
 }
+
+/** After someone really came in or went out: the room writes it down as a line from the system. */
+export const presenceSteps = [];
 
 // Each step reads and changes the set in one go, so two screens opening or closing together are told once.
 const ARRIVE = `

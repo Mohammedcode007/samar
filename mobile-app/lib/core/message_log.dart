@@ -117,7 +117,13 @@ class OutboxItem {
     'place': place,
   };
 
-  Message toMessage(String myId, Json? replyPreview) => Message(
+  /// [me] and [role]: in a room the waiting message already stands under my own name and picture.
+  Message toMessage(
+    String myId,
+    Json? replyPreview, {
+    UserCard? me,
+    String? role,
+  }) => Message(
     id: 'local:$clientId',
     conversationId: conversationId,
     clientId: clientId,
@@ -132,6 +138,8 @@ class OutboxItem {
     sticker: payload['_sticker'] as String?,
     state: failed == null ? SendState.sending : SendState.failed,
     error: failed,
+    sender: me,
+    role: role,
   );
 }
 
