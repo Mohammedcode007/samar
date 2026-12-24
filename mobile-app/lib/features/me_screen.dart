@@ -188,6 +188,7 @@ class MeScreen extends ConsumerWidget {
             Panel(
               children: [
                 link(Icons.shield_outlined, 'security', '/security'),
+                link(Icons.enhanced_encryption_outlined, 'e2eTitle', '/e2e'),
                 link(Icons.lock_outline, 'privacy', '/privacy'),
                 link(
                   Icons.notifications_outlined,

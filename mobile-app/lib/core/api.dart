@@ -86,6 +86,12 @@ class Identity {
     'name': Platform.isIOS ? 'iPhone' : 'Android',
   };
 
+  /// Other secrets of this phone, such as the keys of private chats.
+  Future<String?> secret(String name) => _storage.read(key: name);
+  Future<void> setSecret(String name, String? value) => value == null
+      ? _storage.delete(key: name)
+      : _storage.write(key: name, value: value);
+
   Future<String?> refreshToken() => _storage.read(key: _refreshKey);
   Future<void> saveRefreshToken(String? token) => token == null
       ? _storage.delete(key: _refreshKey)

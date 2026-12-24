@@ -12,6 +12,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../core/vault.dart';
 import '../fx/engine.dart';
 import '../shared/widgets.dart';
 import 'chat_state.dart';
@@ -635,6 +636,24 @@ class MessageBubble extends ConsumerWidget {
   }
 
   Future<void> _openOnce(BuildContext context, WidgetRef ref) async {
+    final local = message.media;
+    if (message.raw?['e2e'] is Map) {
+      // Encrypted: it is opened from this phone, then the phone and the server forget it.
+      if (local == null || local.url.isEmpty) {
+        toast(context, context.s('e2eFileComing'));
+        return;
+      }
+      await attempt(context, () async {
+        await ref
+            .read(apiProvider)
+            .post(
+              '/chats/${message.conversationId}/messages/${message.id}/viewed',
+            );
+        if (context.mounted) await showMedia(context, local);
+        await ref.read(vaultProvider).forgetFile(local.id);
+      });
+      return;
+    }
     await attempt(context, () async {
       final media = MediaFile.fromJson(
         asJson(
@@ -657,6 +676,17 @@ class MessageBubble extends ConsumerWidget {
     TextStyle body,
   ) {
     final m = message;
+    if (m.raw?['e2e'] is Map && (m.raw!['e2e'] as Map)['locked'] == true) {
+      return [
+        Text(
+          '🔒 ${context.s('e2eLocked')}',
+          style: context.text.bodyMedium?.copyWith(
+            color: soft,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      ];
+    }
     if (m.deleted) {
       return [
         Text(
@@ -895,8 +925,8 @@ class _Quote extends StatelessWidget {
   }
 }
 
-void showMedia(BuildContext context, MediaFile media) => Navigator.of(context)
-    .push(
+Future<void> showMedia(BuildContext context, MediaFile media) =>
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => media.kind == 'video'
             ? VideoScreen(media.url)
@@ -924,7 +954,11 @@ class Photo extends StatelessWidget {
         color: context.colors.dim,
       ),
     );
-    final shown = video ? media?.thumbUrl : media?.url;
+    var shown = video ? media?.thumbUrl : media?.url;
+    // An encrypted photo opened on this phone; an empty address means it is still arriving.
+    final file = shown != null && shown.startsWith('/') ? shown : null;
+    if (shown != null && (shown.isEmpty || file != null)) shown = null;
+    final arriving = media != null && media.url.isEmpty;
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
@@ -933,7 +967,19 @@ class Photo extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (shown != null)
+            if (file != null)
+              Image.file(
+                File(file),
+                fit: BoxFit.cover,
+                cacheWidth: 800,
+                errorBuilder: (_, __, ___) => broken,
+              )
+            else if (arriving)
+              ColoredBox(
+                color: context.colors.raised,
+                child: const Center(child: CircularProgressIndicator()),
+              )
+            else if (shown != null)
               CachedNetworkImage(
                 imageUrl: shown,
                 fit: BoxFit.cover,
@@ -952,9 +998,9 @@ class Photo extends StatelessWidget {
               )
             else
               broken,
-            if (video && media != null)
+            if (video && media != null && !arriving)
               const Icon(Icons.play_circle, color: Colors.white, size: 56),
-            if (media != null)
+            if (media != null && !arriving)
               Semantics(
                 button: true,
                 label: context.s(video ? 'video' : 'photo'),
@@ -988,7 +1034,9 @@ class PhotoViewer extends StatelessWidget {
     body: InteractiveViewer(
       maxScale: 5,
       child: SizedBox.expand(
-        child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
+        child: url.startsWith('/')
+            ? Image.file(File(url), fit: BoxFit.contain)
+            : CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
       ),
     ),
   );

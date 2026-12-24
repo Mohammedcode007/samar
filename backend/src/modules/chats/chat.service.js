@@ -17,6 +17,7 @@ import { createPoll, pollPlaces } from '../polls/polls.js';
 import { Conversation, Message } from './chat.models.js';
 import { assertMediaKind, stickerValue } from './content.js';
 import { toMessages } from './chat.dto.js';
+import { assertSealed } from './e2e.js';
 
 export const memberOf = (conv, userId) => conv.members.find((m) => sameId(m.user, userId));
 export const peerOf = (conv, userId) => conv.members.find((m) => !sameId(m.user, userId)).user;
@@ -103,9 +104,9 @@ async function deliver(user, conv, message) {
   if (peer.mutedUntil > new Date() || await isOnline(peerId)) return;
   const burst = await rateLimit(`push:${peerId}:${conv._id}`, 1, 4).then(() => false, () => true);
   if (burst) return; // the phone already rang for this chat a moment ago
-  const icon = { invite: '📩', image: '📷', video: '🎬', voice: '🎤', audio: '🎵', document: '📄', location: '📍', contact: '👤', poll: '📊', gift: '🎁' }[message.type];
+  const icon = { sealed: '🔒', invite: '📩', image: '📷', video: '🎬', voice: '🎤', audio: '🎵', document: '📄', location: '📍', contact: '👤', poll: '📊', gift: '🎁' }[message.type];
   await queuePush({
-    user: String(peerId), kind: 'message', actor: String(user._id), body: [icon ?? message.sticker?.slice(0, 8), message.text.slice(0, 160)].filter(Boolean).join(' '),
+    user: String(peerId), kind: 'message', actor: String(user._id), body: message.type === 'sealed' ? '🔒 رسالة جديدة' : [icon ?? message.sticker?.slice(0, 8), message.text.slice(0, 160)].filter(Boolean).join(' '),
     collapse: String(conv._id), data: { route: `/chats/${conv._id}` },
   });
 }
@@ -160,6 +161,7 @@ export async function sendMessage(user, conversationId, input, extra = {}) {
   const { messages } = await getSettings();
   if (input.text.length > messages.maxLength) throw new AppError('VALIDATION_ERROR', { issues: [{ path: 'text', message: `max ${messages.maxLength}` }] });
   await assertCanMessage(user, peerOf(conv, user._id));
+  if (input.sealed) await assertSealed(user, peerOf(conv, user._id), input.sealed);
   await rateLimit(`msg:${user._id}`, messages.perMinute, 60);
   if (input.replyTo) await findVisible(conv, user._id, input.replyTo);
   if (input.contactId && !await User.exists({ _id: input.contactId, status: 'active' })) throw new AppError('USER_NOT_FOUND');
@@ -173,7 +175,7 @@ export async function sendMessage(user, conversationId, input, extra = {}) {
     message = await persist(conv, user._id, {
       clientId: input.clientId, type: input.type, text: input.text.trim(), searchKey: foldText(input.text).slice(0, 2000),
       ...(input.style && { style: input.style }), ...(input.location && { location: input.location }),
-      media: media ?? null, contact: input.contactId ?? null, replyTo: input.replyTo ?? null, sticker, poll, viewOnce: input.viewOnce, ...extra,
+      media: media ?? null, contact: input.contactId ?? null, replyTo: input.replyTo ?? null, sticker, poll, viewOnce: input.viewOnce, sealed: input.sealed ?? null, ...extra,
     }, { claim: media });
   } catch (err) {
     if (isDuplicate(err)) return { message: await seen(), duplicate: true };
@@ -188,7 +190,7 @@ export async function sendMessage(user, conversationId, input, extra = {}) {
 /** Copies visible messages into other conversations. Deleted and system messages are skipped. */
 export async function forwardMessages(user, fromId, messageIds, toIds) {
   const from = await getConversation(user._id, fromId);
-  const rows = await Message.find({ _id: { $in: messageIds }, ...visible(from, user._id), deletedAt: null, viewOnce: false, type: { $nin: ['system', 'gift', 'poll', 'invite'] } }).sort({ seq: 1 }).lean();
+  const rows = await Message.find({ _id: { $in: messageIds }, ...visible(from, user._id), deletedAt: null, viewOnce: false, type: { $nin: ['system', 'gift', 'poll', 'invite', 'sealed'] } }).sort({ seq: 1 }).lean();
   if (!rows.length) throw new AppError('NOT_FOUND');
   const targets = [];
   for (const to of toIds) {
@@ -222,14 +224,19 @@ async function change(conv, filter, update) {
   return message;
 }
 
-export async function editMessage(user, conversationId, messageId, text) {
+export async function editMessage(user, conversationId, messageId, text, sealed = null) {
   const conv = await getConversation(user._id, conversationId);
   const message = await findVisible(conv, user._id, messageId);
-  if (!sameId(message.sender, user._id) || message.deletedAt || message.forwarded || !['text', 'image', 'video', 'document'].includes(message.type)) throw new AppError('FORBIDDEN');
+  if (!sameId(message.sender, user._id) || message.deletedAt || message.forwarded || !['text', 'image', 'video', 'document', 'sealed'].includes(message.type)) throw new AppError('FORBIDDEN');
+  if ((message.type === 'sealed') !== Boolean(sealed)) throw new AppError('VALIDATION_ERROR', { issues: [{ path: 'sealed', message: 'an encrypted message is edited with an encrypted text' }] });
   const { messages } = await getSettings();
   if (!withinMinutes(message, messages.editWindowMinutes)) throw new AppError('EDIT_WINDOW_PASSED');
   if (text.length > messages.maxLength) throw new AppError('VALIDATION_ERROR');
   await assertCanMessage(user, peerOf(conv, user._id));
+  if (sealed) {
+    await assertSealed(user, peerOf(conv, user._id), sealed);
+    return change(conv, { _id: messageId, deletedAt: null }, { sealed, editedAt: new Date() });
+  }
   return change(conv, { _id: messageId, deletedAt: null }, { text, searchKey: foldText(text).slice(0, 2000), editedAt: new Date() });
 }
 
@@ -251,7 +258,7 @@ export async function deleteMessages(user, conversationId, ids, scope) {
   const peerId = peerOf(conv, user._id);
   for (const m of rows) {
     const before = await Message.findOneAndUpdate({ _id: m._id, deletedAt: null }, {
-      $set: { deletedAt: new Date(), text: '', searchKey: '', media: null, contact: null, sticker: null, poll: null, reactions: [], pinnedAt: null }, $unset: { location: 1, style: 1 },
+      $set: { deletedAt: new Date(), text: '', searchKey: '', media: null, contact: null, sticker: null, poll: null, sealed: null, reactions: [], pinnedAt: null }, $unset: { location: 1, style: 1 },
     }).lean();
     if (!before) continue;
     if (before.media) await releaseMedia([before.media]);
@@ -260,7 +267,7 @@ export async function deleteMessages(user, conversationId, ids, scope) {
   await recount(conv._id, peerId);
 }
 
-const ERASED = { $set: { text: '', searchKey: '', media: null, contact: null, sticker: null, poll: null, reactions: [], pinnedAt: null }, $unset: { location: 1, style: 1 } };
+const ERASED = { $set: { text: '', searchKey: '', media: null, contact: null, sticker: null, poll: null, sealed: null, reactions: [], pinnedAt: null }, $unset: { location: 1, style: 1 } };
 async function eraseMine(conv, userId) {
   const mine = { conversation: conv._id, sender: oid(userId), deletedAt: null, type: { $nin: ['system', 'gift'] } };
   const files = await Message.find({ ...mine, media: { $ne: null } }).select('media').lean();
@@ -378,10 +385,19 @@ export async function purgeExpired(now = new Date()) {
   return rows.length;
 }
 
+/** An encrypted view-once photo was opened on the phone: the server forgets the file. */
+export async function markViewed(user, conversationId, messageId) {
+  const conv = await getConversation(user._id, conversationId);
+  const m = await Message.findOneAndUpdate({ _id: messageId, ...visible(conv, user._id), sender: { $ne: user._id }, type: 'sealed', viewOnce: true, viewedAt: null, deletedAt: null }, { viewedAt: new Date() }, { returnDocument: 'after' }).lean();
+  if (!m) throw new AppError('NOT_FOUND');
+  if (m.media) await releaseMedia([m.media]);
+  await broadcast(conv, 'message:update', m);
+}
+
 /** Gives the address of a view-once file one time, then forgets the file. */
 export async function openOnce(user, conversationId, messageId) {
   const conv = await getConversation(user._id, conversationId);
-  const m = await Message.findOneAndUpdate({ _id: messageId, ...visible(conv, user._id), sender: { $ne: user._id }, viewOnce: true, viewedAt: null, deletedAt: null }, { viewedAt: new Date() }, { returnDocument: 'after' }).lean();
+  const m = await Message.findOneAndUpdate({ _id: messageId, ...visible(conv, user._id), sender: { $ne: user._id }, type: { $ne: 'sealed' }, viewOnce: true, viewedAt: null, deletedAt: null }, { viewedAt: new Date() }, { returnDocument: 'after' }).lean();
   if (!m) throw new AppError('NOT_FOUND');
   const media = await Media.findById(m.media).lean();
   await releaseMedia([m.media]); // the cleanup job deletes it from storage

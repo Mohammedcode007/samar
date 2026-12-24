@@ -6,7 +6,7 @@ import { ownedPacks } from '../economy/store.js';
 /** Rules about what is inside a message; the same in private chats, rooms and groups. */
 export async function assertMediaKind(user, mediaId, type) {
   const file = await Media.findOne({ _id: mediaId, owner: user }).lean();
-  if (file?.kind !== (type === 'voice' ? 'audio' : type)) throw new AppError('MEDIA_INVALID');
+  if (file?.kind !== (type === 'voice' ? 'audio' : type)) throw new AppError('MEDIA_INVALID'); // `sealed` needs an encrypted file
 }
 
 /** The phone sends only a position in a pack; the server decides whether it may be used. */

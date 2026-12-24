@@ -5,6 +5,7 @@ import { Conversation, Message } from './chat.models.js';
 import { ConversationDto, MessageDto, SendInput, toConversations, toMessages } from './chat.dto.js';
 import { MediaDto, toMedia } from '../media/media.routes.js';
 import * as chat from './chat.service.js';
+import { Sealed } from './e2e.js';
 
 const api = createApi('Private Chats', '/api/v1/chats');
 export default api;
@@ -154,8 +155,8 @@ api.route({
 
 api.route({
   method: 'patch', path: '/:id/messages/:messageId', summary: 'Edit my message', params: byMessage,
-  body: z.object({ text: z.string().trim().min(1).max(20000) }), response: MessageDto,
-  handler: async ({ user, params, body }) => oneMessage(user, await chat.editMessage(user, params.id, params.messageId, body.text)),
+  body: z.union([z.strictObject({ text: z.string().trim().min(1).max(20000) }), z.strictObject({ sealed: Sealed })]), response: MessageDto,
+  handler: async ({ user, params, body }) => oneMessage(user, await chat.editMessage(user, params.id, params.messageId, body.text ?? '', body.sealed ?? null)),
 });
 
 api.route({
@@ -173,6 +174,11 @@ api.route({
 api.route({
   method: 'post', path: '/:id/messages/:messageId/open', summary: 'Open a view-once photo or video; works one time', params: byMessage, response: MediaDto,
   handler: async ({ user, params }) => toMedia(await chat.openOnce(user, params.id, params.messageId)),
+});
+
+api.route({
+  method: 'post', path: '/:id/messages/:messageId/viewed', summary: 'An encrypted view-once photo or video was opened on the phone', params: byMessage, response: ok,
+  handler: async ({ user, params }) => { await chat.markViewed(user, params.id, params.messageId); return OK; },
 });
 
 api.route({

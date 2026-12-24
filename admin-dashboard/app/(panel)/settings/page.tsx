@@ -22,7 +22,10 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
   { key: 'messages', title: 'الرسائل', fields: [
     { key: 'maxLength', label: 'أقصى طول للرسالة', kind: 'number', min: 100, max: 20000 }, { key: 'perMinute', label: 'رسائل في الدقيقة لكل مستخدم', kind: 'number', min: 5, max: 600 },
     { key: 'editWindowMinutes', label: 'مهلة التعديل بالدقائق', kind: 'number', min: 0, max: 10080 }, { key: 'deleteWindowMinutes', label: 'مهلة الحذف لدى الجميع بالدقائق', kind: 'number', min: 0, max: 43200 },
-    { key: 'maxPinned', label: 'رسائل مثبتة في المحادثة', kind: 'number', min: 1, max: 50 }] },
+    { key: 'maxPinned', label: 'رسائل مثبتة في المحادثة', kind: 'number', min: 1, max: 50 },
+    { key: 'keepDays', label: 'الرسائل الخاصة تتمسح من السيرفر بعد كام يوم (بتفضل على الموبايلات). 0 = تفضل على السيرفر', kind: 'number', min: 0, max: 3650 }] },
+  { key: 'e2e', title: 'النسخة الاحتياطية المتشفرة', fields: [
+    { key: 'backupMb', label: 'أقصى حجم لنسخة المستخدم (ميجابايت)', kind: 'number', min: 1, max: 100 }] },
   { key: 'uploads', title: 'حجم الملفات (ميجابايت)', fields: [
     { key: 'imageMb', label: 'الصور', kind: 'number', min: 1, max: 50 }, { key: 'videoMb', label: 'الفيديو', kind: 'number', min: 1, max: 500 },
     { key: 'audioMb', label: 'الصوت', kind: 'number', min: 1, max: 100 }, { key: 'documentMb', label: 'المستندات', kind: 'number', min: 1, max: 100 }] },

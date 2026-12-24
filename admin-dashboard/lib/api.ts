@@ -37,7 +37,7 @@ export type AdminUser = {
   status: string; suspendedUntil: string | null; statusReason: string | null; messagingRestrictedUntil: string | null; limits: { feature: string; until: string | null; reason: string }[]; online: boolean; lastSeenAt: string | null; createdAt: string;
 };
 export type Report = {
-  id: string; targetType: string; targetId: string; reason: string; details: string; snapshot: { text?: string; type?: string; displayName?: string; bio?: string } | null; status: string; note: string;
+  id: string; targetType: string; targetId: string; reason: string; details: string; snapshot: { text?: string; type?: string; displayName?: string; bio?: string; encrypted?: boolean; verified?: boolean } | null; status: string; note: string;
   reporter: { id: string; displayName: string; publicId: string } | null; reported: { id: string; displayName: string; publicId: string; status: string } | null; createdAt: string; resolvedAt: string | null;
 };
 export type Audit = { id: string; admin: string; action: string; targetType: string | null; targetId: string | null; before: unknown; after: unknown; reason: string | null; ip: string | null; createdAt: string };

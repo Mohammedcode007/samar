@@ -191,6 +191,7 @@ api.route({
     });
     await releaseNames(user._id);
     await releaseMedia([user.avatarMedia, user.coverMedia].filter(Boolean));
+    await (await import('../chats/e2e.js')).forgetE2e(user._id);
     return OK;
   },
 });

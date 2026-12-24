@@ -11,7 +11,7 @@ const { Schema } = mongoose;
 const mediaSchema = new Schema({
   owner: { type: Schema.Types.ObjectId, required: true, index: true },
   purpose: { type: String, required: true },
-  kind: { type: String, enum: ['image', 'video', 'audio', 'document', 'animation'], required: true },
+  kind: { type: String, enum: ['image', 'video', 'audio', 'document', 'animation', 'sealed'], required: true },
   publicId: { type: String, required: true, unique: true },
   resourceType: { type: String, required: true },
   status: { type: String, enum: ['pending', 'ready'], default: 'pending' },
@@ -23,7 +23,7 @@ const mediaSchema = new Schema({
 mediaSchema.index({ refs: 1, updatedAt: 1 });
 export const Media = mongoose.model('Media', mediaSchema);
 
-export const PURPOSES = { avatar: ['image'], cover: ['image'], chat: ['image', 'video', 'audio', 'document'], support: ['image', 'document'], space: ['image'], story: ['image', 'video'], tweet: ['image', 'video'], catalog: ['image', 'video', 'audio', 'animation'] };
+export const PURPOSES = { avatar: ['image'], cover: ['image'], chat: ['image', 'video', 'audio', 'document', 'sealed'], support: ['image', 'document'], space: ['image'], story: ['image', 'video'], tweet: ['image', 'video'], catalog: ['image', 'video', 'audio', 'animation'] };
 
 /** Allow-list by MIME type. The final format is read back from Cloudinary, not from the client. */
 const FORMATS = {
@@ -31,6 +31,7 @@ const FORMATS = {
   video: { 'video/mp4': ['mp4'], 'video/quicktime': ['mov'], 'video/webm': ['webm'] },
   audio: { 'audio/mpeg': ['mp3'], 'audio/mp4': ['m4a', 'mp4'], 'audio/x-m4a': ['m4a', 'mp4'], 'audio/mp3': ['mp3'], 'audio/x-wav': ['wav'], 'audio/wave': ['wav'], 'audio/x-aac': ['aac'], 'audio/aac': ['aac'], 'audio/ogg': ['ogg'], 'audio/wav': ['wav'] },
   animation: { 'application/json': ['json'] }, // Lottie, from administrators only
+  sealed: { 'application/octet-stream': ['bin'] }, // a photo, video or sound encrypted on the phone; private chats only
   document: {
     'application/pdf': ['pdf'], 'text/plain': ['txt'], 'application/zip': ['zip'],
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
@@ -39,7 +40,7 @@ const FORMATS = {
   },
 };
 // Cloudinary stores audio as "video" and arbitrary files as "raw".
-const RESOURCE = { image: 'image', video: 'video', audio: 'video', document: 'raw', animation: 'raw' };
+const RESOURCE = { image: 'image', video: 'video', audio: 'video', document: 'raw', animation: 'raw', sealed: 'raw' };
 
 /** Thin wrapper so tests can swap the network out. */
 export const provider = {
@@ -53,7 +54,13 @@ if (provider.configured()) {
   cloudinary.config({ cloud_name: env.CLOUDINARY_CLOUD_NAME, api_key: env.CLOUDINARY_API_KEY, api_secret: env.CLOUDINARY_API_SECRET });
 }
 
-const limitBytes = async (kind) => (kind === 'animation' ? 3 : (await getSettings()).uploads[`${kind}Mb`]) * 1024 * 1024;
+const limitBytes = async (kind) => {
+  if (kind === 'animation') return 3 * 1024 * 1024;
+  const { uploads } = await getSettings();
+  // The server cannot see what an encrypted file is, so it gets the largest of the limits for chats.
+  const mb = kind === 'sealed' ? Math.max(uploads.imageMb, uploads.videoMb, uploads.audioMb) : uploads[`${kind}Mb`];
+  return mb * 1024 * 1024;
+};
 
 export async function signUpload(userId, { purpose, mime, bytes, name }) {
   if (!provider.configured()) throw new AppError('MEDIA_NOT_CONFIGURED');
@@ -101,6 +108,7 @@ export async function confirmUpload(userId, mediaId) {
     audio: () => info.secure_url,
     document: () => info.secure_url,
     animation: () => info.secure_url,
+    sealed: () => info.secure_url,
   }[media.kind]();
   const thumbUrl = media.kind === 'image' ? provider.url(media.publicId, { transformation: [{ width: 320, height: 320, crop: 'limit', quality: 'auto', fetch_format: 'auto' }] })
     : media.kind === 'video' ? provider.url(media.publicId, { resource_type: 'video', format: 'jpg', transformation: [{ width: 320, crop: 'limit', start_offset: '0' }] }) : null;

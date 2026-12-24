@@ -20,18 +20,22 @@ Future<void> showReport(
   BuildContext context, {
   required String targetType,
   required String targetId,
+  String? messageKey,
 }) async {
   final sent = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _ReportSheet(targetType, targetId),
+    builder: (_) => _ReportSheet(targetType, targetId, messageKey),
   );
   if (sent == true && context.mounted) toast(context, context.s('reportSent'));
 }
 
 class _ReportSheet extends ConsumerStatefulWidget {
-  const _ReportSheet(this.targetType, this.targetId);
+  const _ReportSheet(this.targetType, this.targetId, this.messageKey);
   final String targetType, targetId;
+
+  /// An encrypted private message: its key goes with the report, so the team reads exactly what was sent.
+  final String? messageKey;
   @override
   ConsumerState<_ReportSheet> createState() => _ReportSheetState();
 }
@@ -54,6 +58,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         'targetId': widget.targetId,
         'reason': _reason,
         'details': _details.text.trim(),
+        if (widget.messageKey != null) 'messageKey': widget.messageKey,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {

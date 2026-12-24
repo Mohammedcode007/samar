@@ -54,6 +54,7 @@ import match from './modules/growth/match.js';
 import earnings, { adminEarnings } from './modules/growth/earnings.js';
 import help from './modules/growth/help.js';
 import calls, { adminCalls } from './modules/chats/calls.js';
+import e2e from './modules/chats/e2e.js';
 import { adminSite, sitePages } from './modules/site/site.js';
 import './modules/reports/targets.js';
 
@@ -64,7 +65,7 @@ system.route({
     app: z.object({ nameAr: z.string(), nameEn: z.string(), maintenance: z.boolean(), minAppVersion: z.string() }),
     registration: z.object({ enabled: z.boolean(), nameMin: z.number(), nameMax: z.number() }),
     messages: z.object({ maxLength: z.number(), editWindowMinutes: z.number(), deleteWindowMinutes: z.number() }),
-    features: z.object({ audio: z.boolean(), calls: z.boolean(), video: z.boolean(), stories: z.boolean(), translation: z.boolean(), games: z.boolean(), invite: z.boolean(), families: z.boolean(), match: z.boolean(), earnings: z.boolean(), watch: z.boolean(), meets: z.boolean(), bonds: z.boolean() }),
+    features: z.object({ e2e: z.boolean(), audio: z.boolean(), calls: z.boolean(), video: z.boolean(), stories: z.boolean(), translation: z.boolean(), games: z.boolean(), invite: z.boolean(), families: z.boolean(), match: z.boolean(), earnings: z.boolean(), watch: z.boolean(), meets: z.boolean(), bonds: z.boolean() }),
     uploads: z.object({ enabled: z.boolean(), imageMb: z.number(), videoMb: z.number(), audioMb: z.number(), documentMb: z.number() }),
   }),
   handler: async () => {
@@ -72,13 +73,13 @@ system.route({
     return {
       app, registration: { enabled: r.enabled, nameMin: r.nameMin, nameMax: r.nameMax },
       messages: { maxLength: m.maxLength, editWindowMinutes: m.editWindowMinutes, deleteWindowMinutes: m.deleteWindowMinutes },
-      features: { audio: a.enabled && livekit.configured(), calls: c.voice && livekit.configured(), video: c.voice && c.video && livekit.configured(), stories: s.enabled, translation: Boolean(env.TRANSLATE_URL), games: g.enabled, invite: i.enabled, families: f.enabled, match: v.enabled && livekit.configured(), earnings: e.enabled, ...t },
+      features: { e2e: true, audio: a.enabled && livekit.configured(), calls: c.voice && livekit.configured(), video: c.voice && c.video && livekit.configured(), stories: s.enabled, translation: Boolean(env.TRANSLATE_URL), games: g.enabled, invite: i.enabled, families: f.enabled, match: v.enabled && livekit.configured(), earnings: e.enabled, ...t },
       uploads: { enabled: provider.configured(), ...uploads },
     };
   },
 });
 
-export const modules = [system, auth, users, social, chats, calls, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, shareTweets, support, search, scheduled, tools, announcements, music,
+export const modules = [system, auth, users, social, chats, calls, e2e, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, shareTweets, support, search, scheduled, tools, announcements, music,
   games, battles, growth, referral, families, together, match, earnings, help, adminPlay, adminReferrals, adminFamilies, adminEarnings, adminCalls, adminSite,
   catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, broadcasts, platform, admin];
 

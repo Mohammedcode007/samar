@@ -1,11 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
+
+/// A file on this phone (an opened encrypted one) or an address on the internet.
+VideoPlayerController playerFor(String url) => url.startsWith('/')
+    ? VideoPlayerController.file(File(url))
+    : VideoPlayerController.networkUrl(Uri.parse(url));
 
 /// Full screen video.
 class VideoScreen extends StatefulWidget {
@@ -16,9 +23,7 @@ class VideoScreen extends StatefulWidget {
 }
 
 class _VideoScreenState extends State<VideoScreen> {
-  late final VideoPlayerController _c = VideoPlayerController.networkUrl(
-    Uri.parse(widget.url),
-  );
+  late final VideoPlayerController _c = playerFor(widget.url);
   Object? _error;
 
   @override
@@ -141,7 +146,8 @@ class _AudioTileState extends State<AudioTile>
     final c = _c;
     if (c != null) return c;
     setState(() => _loading = true);
-    final made = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    if (widget.url.isEmpty) return null; // still arriving
+    final made = playerFor(widget.url);
     try {
       await made.initialize();
       made.addListener(_changed);

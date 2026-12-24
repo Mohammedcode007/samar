@@ -6,6 +6,7 @@ import { isDuplicate, sameId } from '../../lib/infra.js';
 import { User } from '../users/user.model.js';
 import { Message } from '../chats/chat.models.js';
 import { getConversation, visible } from '../chats/chat.service.js';
+import { openWithKey } from '../chats/e2e.js';
 
 const { Schema } = mongoose;
 export const REASONS = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'impersonation', 'scam', 'other'];
@@ -37,7 +38,7 @@ export default api;
 
 api.route({
   method: 'post', path: '/', summary: 'Report a person, message, room, group, story, post or comment', limit: [20, 3600], status: 201, response: ok,
-  body: z.object({ targetType: z.enum(schema.path('targetType').enumValues), targetId: id, reason: z.enum(REASONS), details: z.string().trim().max(1000).default('') }),
+  body: z.object({ targetType: z.enum(schema.path('targetType').enumValues), targetId: id, reason: z.enum(REASONS), details: z.string().trim().max(1000).default(''), messageKey: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional().describe('Encrypted private message: its key, so the team can read exactly what was sent') }),
   handler: async ({ user, body }) => {
     let reportedUser = body.targetId;
     let snapshot = null;
@@ -48,6 +49,13 @@ api.route({
       if (!await Message.exists({ _id: message._id, ...visible(conv, user._id) })) throw new AppError('NOT_FOUND');
       reportedUser = message.sender;
       snapshot = { type: message.type, text: message.text, media: message.media, sentAt: message.createdAt };
+      if (message.type === 'sealed') {
+        // Opened with the key the reporter gave; it fails unless this is exactly what the sender stored.
+        const opened = body.messageKey && message.sealed ? openWithKey(message.sealed, body.messageKey) : null;
+        snapshot = opened
+          ? { type: opened.type ?? 'text', text: String(opened.text ?? '').slice(0, 20000), media: message.media, encrypted: true, verified: true, sentAt: message.createdAt }
+          : { type: 'sealed', text: '', media: message.media, encrypted: true, verified: false, sentAt: message.createdAt };
+      }
     } else if (reportTargets[body.targetType]) {
       const found = await reportTargets[body.targetType](user, body.targetId);
       reportedUser = found.owner;

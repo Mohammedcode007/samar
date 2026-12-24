@@ -1317,6 +1317,68 @@ const strings = <String, (String, String)>{
   'callCameraOn': ('شغّل الكاميرا', 'Camera on'),
   'callCameraOff': ('اقفل الكاميرا', 'Camera off'),
   'callFlip': ('اقلب الكاميرا', 'Flip'),
+  'e2eLocked': (
+    'الرسالة دي متشفرة لموبايل تاني ومش هتتفتح هنا',
+    'This message was encrypted for another phone',
+  ),
+  'e2eFileComing': ('لسه بيتحمّل، استنى ثانية', 'Still arriving, one moment'),
+  'e2eTitle': ('تشفير الرسايل والنسخة الاحتياطية', 'Encryption and backup'),
+  'e2eAbout': (
+    'الرسايل الخاصة بينك وبين أي حد متشفرة على الموبايلين: محدش غيركم يقدر يقراها، ولا إحنا. السيرفر بيشيلها مدة قصيرة لحد ما توصل، وبعدين بتفضل على موبايلك بس.',
+    'Private messages between you and anyone are encrypted on both phones: nobody else can read them, us included. The server keeps them a short time until they arrive; after that they stay on your phone only.',
+  ),
+  'backup': ('النسخة الاحتياطية', 'Backup'),
+  'backupNone': ('مفيش نسخة احتياطية لسه', 'No backup yet'),
+  'backupLast': (
+    'آخر نسخة: {when} ({mb} ميجا)',
+    'Last backup: {when} ({mb} MB)',
+  ),
+  'backupDaily': ('نسخة كل يوم لوحدها', 'Back up every day'),
+  'backupDailyBody': (
+    'متشفرة بكلمة سر محدش يعرفها غيرك',
+    'Encrypted with a password only you know',
+  ),
+  'backupNow': ('اعمل نسخة دلوقتي', 'Back up now'),
+  'backupChangePassword': ('غيّر كلمة سر النسخة', 'Change the backup password'),
+  'backupRestore': ('استرجع الرسايل', 'Restore messages'),
+  'backupRestoreBody': (
+    'يرجّع رسايلك من النسخة الاحتياطية للموبايل ده',
+    'Brings your messages back to this phone',
+  ),
+  'backupDelete': (
+    'امسح النسخة من السيرفر',
+    'Delete the backup from the server',
+  ),
+  'backupDeleteBody': (
+    'لو مسحتها ومسحت التطبيق أو غيّرت الموبايل، الرسايل مش هترجع.',
+    'If you delete it and then remove the app or change phones, the messages cannot come back.',
+  ),
+  'backupForgetWarn': (
+    'لو نسيت كلمة سر النسخة، مفيش أي حد يقدر يفتحها ولا يرجّع الرسايل، حتى إحنا.',
+    'If you forget the backup password, nobody can open it or bring the messages back, not even us.',
+  ),
+  'backupDone': ('النسخة الاحتياطية اتعملت', 'Backed up'),
+  'backupFound': (
+    'لقينا نسخة احتياطية لرسايلك',
+    'A backup of your messages was found',
+  ),
+  'backupFoundBody': (
+    'من {when}. استرجعها بكلمة السر علشان ترجع رسايلك القديمة على الموبايل ده.',
+    'From {when}. Restore it with its password to get your old messages on this phone.',
+  ),
+  'backupRestored': ('رجعت {n} رسالة', '{n} messages restored'),
+  'backupWrongPassword': ('كلمة السر غلط', 'Wrong password'),
+  'backupPassword': ('كلمة سر النسخة', 'Backup password'),
+  'backupPasswordNew': ('اختار كلمة سر للنسخة', 'Choose a backup password'),
+  'backupPasswordAgain': ('اكتبها تاني', 'Type it again'),
+  'backupPasswordWarn': (
+    'احفظها كويس: لو نسيتها الرسايل مش هترجع.',
+    'Keep it safe: if you forget it, the messages cannot come back.',
+  ),
+  'backupPasswordShort': ('8 حروف على الأقل', 'At least 8 characters'),
+  'backupPasswordMismatch': ('الاتنين مش زي بعض', 'They do not match'),
+  'notNow': ('مش دلوقتي', 'Not now'),
+  'sealed': ('🔒 رسالة متشفرة', '🔒 Encrypted message'),
   'callPeerNoCamera': ('الكاميرا عنده مقفولة', 'Their camera is off'),
   'cameraNeeded': (
     'محتاجين إذن الكاميرا عشان الفيديو',

@@ -361,7 +361,8 @@
                             "video",
                             "audio",
                             "document",
-                            "animation"
+                            "animation",
+                            "sealed"
                           ]
                         },
                         "url": {
@@ -440,6 +441,737 @@
           },
           "403": {
             "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/e2e/key": {
+      "put": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "This phone's public key for private chats",
+        "description": "Sent at every start. A new key means this phone cannot read messages made for the old one, unless a backup brought the old key back.\n\nRate limit: 20 requests per 3600 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 43,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  }
+                },
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "changed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "changed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/e2e/keys/{userId}": {
+      "get": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "Someone's public keys, newest last",
+        "description": "Rate limit: 600 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "current": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "current",
+                        "keys"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/e2e/backup": {
+      "get": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "My encrypted backup, if there is one",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "upload": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "upload",
+                        "parts",
+                        "bytes",
+                        "sha256",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "Delete my backup from the server",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/e2e/backup/parts/{n}": {
+      "put": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "One piece of a new backup (180 KB at most)",
+        "description": "Rate limit: 400 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2000
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upload": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,40}$"
+                  },
+                  "data": {
+                    "type": "string",
+                    "maxLength": 245760,
+                    "pattern": "^[A-Za-z0-9_-]+$"
+                  }
+                },
+                "required": [
+                  "upload",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "One piece of my backup",
+        "description": "Rate limit: 400 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2000
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/e2e/backup/commit": {
+      "post": {
+        "tags": [
+          "Encryption"
+        ],
+        "summary": "Make the uploaded pieces my backup; the old one is removed",
+        "description": "Rate limit: 30 requests per 3600 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upload": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,40}$"
+                  },
+                  "parts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "upload",
+                  "parts",
+                  "sha256"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "upload": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "type": "number"
+                        },
+                        "bytes": {
+                          "type": "number"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "upload",
+                        "parts",
+                        "bytes",
+                        "sha256",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -23198,7 +23930,8 @@
                                           "video",
                                           "audio",
                                           "document",
-                                          "animation"
+                                          "animation",
+                                          "sealed"
                                         ]
                                       },
                                       "url": {
@@ -23507,6 +24240,90 @@
                                   "gift": {},
                                   "invite": {},
                                   "tweet": {},
+                                  "sealed": {
+                                    "nullable": true,
+                                    "description": "the phones open it",
+                                    "type": "object",
+                                    "properties": {
+                                      "v": {
+                                        "type": "number",
+                                        "enum": [
+                                          1
+                                        ]
+                                      },
+                                      "s": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$",
+                                        "description": "the sender's key"
+                                      },
+                                      "e": {
+                                        "type": "string",
+                                        "minLength": 43,
+                                        "maxLength": 43,
+                                        "pattern": "^[A-Za-z0-9_-]+$",
+                                        "description": "one-time public key"
+                                      },
+                                      "n": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "c": {
+                                        "type": "string",
+                                        "minLength": 22,
+                                        "maxLength": 120000,
+                                        "pattern": "^[A-Za-z0-9_-]+$",
+                                        "description": "the message, encrypted"
+                                      },
+                                      "to": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "k": {
+                                              "type": "string",
+                                              "minLength": 16,
+                                              "maxLength": 16,
+                                              "pattern": "^[A-Za-z0-9_-]+$"
+                                            },
+                                            "n": {
+                                              "type": "string",
+                                              "minLength": 16,
+                                              "maxLength": 16,
+                                              "pattern": "^[A-Za-z0-9_-]+$"
+                                            },
+                                            "w": {
+                                              "type": "string",
+                                              "minLength": 64,
+                                              "maxLength": 64,
+                                              "pattern": "^[A-Za-z0-9_-]+$"
+                                            }
+                                          },
+                                          "required": [
+                                            "k",
+                                            "n",
+                                            "w"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "description": "the message key, once per reader"
+                                      }
+                                    },
+                                    "required": [
+                                      "v",
+                                      "s",
+                                      "e",
+                                      "n",
+                                      "c",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false
+                                  },
                                   "viewOnce": {
                                     "type": "boolean"
                                   },
@@ -23612,6 +24429,7 @@
                                   "gift",
                                   "invite",
                                   "tweet",
+                                  "sealed",
                                   "viewOnce",
                                   "viewed",
                                   "replyTo",
@@ -23987,7 +24805,8 @@
                                     "video",
                                     "audio",
                                     "document",
-                                    "animation"
+                                    "animation",
+                                    "sealed"
                                   ]
                                 },
                                 "url": {
@@ -24296,6 +25115,90 @@
                             "gift": {},
                             "invite": {},
                             "tweet": {},
+                            "sealed": {
+                              "nullable": true,
+                              "description": "the phones open it",
+                              "type": "object",
+                              "properties": {
+                                "v": {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                "s": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the sender's key"
+                                },
+                                "e": {
+                                  "type": "string",
+                                  "minLength": 43,
+                                  "maxLength": 43,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "one-time public key"
+                                },
+                                "n": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "c": {
+                                  "type": "string",
+                                  "minLength": 22,
+                                  "maxLength": 120000,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the message, encrypted"
+                                },
+                                "to": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "k": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "n": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "w": {
+                                        "type": "string",
+                                        "minLength": 64,
+                                        "maxLength": 64,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "k",
+                                      "n",
+                                      "w"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "the message key, once per reader"
+                                }
+                              },
+                              "required": [
+                                "v",
+                                "s",
+                                "e",
+                                "n",
+                                "c",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -24401,6 +25304,7 @@
                             "gift",
                             "invite",
                             "tweet",
+                            "sealed",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -24696,7 +25600,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -25005,6 +25910,90 @@
                               "gift": {},
                               "invite": {},
                               "tweet": {},
+                              "sealed": {
+                                "nullable": true,
+                                "description": "the phones open it",
+                                "type": "object",
+                                "properties": {
+                                  "v": {
+                                    "type": "number",
+                                    "enum": [
+                                      1
+                                    ]
+                                  },
+                                  "s": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the sender's key"
+                                  },
+                                  "e": {
+                                    "type": "string",
+                                    "minLength": 43,
+                                    "maxLength": 43,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "one-time public key"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "c": {
+                                    "type": "string",
+                                    "minLength": 22,
+                                    "maxLength": 120000,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the message, encrypted"
+                                  },
+                                  "to": {
+                                    "minItems": 1,
+                                    "maxItems": 4,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "k": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "n": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "w": {
+                                          "type": "string",
+                                          "minLength": 64,
+                                          "maxLength": 64,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        }
+                                      },
+                                      "required": [
+                                        "k",
+                                        "n",
+                                        "w"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "the message key, once per reader"
+                                  }
+                                },
+                                "required": [
+                                  "v",
+                                  "s",
+                                  "e",
+                                  "n",
+                                  "c",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -25110,6 +26099,7 @@
                               "gift",
                               "invite",
                               "tweet",
+                              "sealed",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -25445,7 +26435,8 @@
                                     "video",
                                     "audio",
                                     "document",
-                                    "animation"
+                                    "animation",
+                                    "sealed"
                                   ]
                                 },
                                 "url": {
@@ -25754,6 +26745,90 @@
                             "gift": {},
                             "invite": {},
                             "tweet": {},
+                            "sealed": {
+                              "nullable": true,
+                              "description": "the phones open it",
+                              "type": "object",
+                              "properties": {
+                                "v": {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                "s": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the sender's key"
+                                },
+                                "e": {
+                                  "type": "string",
+                                  "minLength": 43,
+                                  "maxLength": 43,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "one-time public key"
+                                },
+                                "n": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "c": {
+                                  "type": "string",
+                                  "minLength": 22,
+                                  "maxLength": 120000,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the message, encrypted"
+                                },
+                                "to": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "k": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "n": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "w": {
+                                        "type": "string",
+                                        "minLength": 64,
+                                        "maxLength": 64,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "k",
+                                      "n",
+                                      "w"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "the message key, once per reader"
+                                }
+                              },
+                              "required": [
+                                "v",
+                                "s",
+                                "e",
+                                "n",
+                                "c",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -25859,6 +26934,7 @@
                             "gift",
                             "invite",
                             "tweet",
+                            "sealed",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -26238,7 +27314,8 @@
                                     "video",
                                     "audio",
                                     "document",
-                                    "animation"
+                                    "animation",
+                                    "sealed"
                                   ]
                                 },
                                 "url": {
@@ -26547,6 +27624,90 @@
                             "gift": {},
                             "invite": {},
                             "tweet": {},
+                            "sealed": {
+                              "nullable": true,
+                              "description": "the phones open it",
+                              "type": "object",
+                              "properties": {
+                                "v": {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                "s": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the sender's key"
+                                },
+                                "e": {
+                                  "type": "string",
+                                  "minLength": 43,
+                                  "maxLength": 43,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "one-time public key"
+                                },
+                                "n": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "c": {
+                                  "type": "string",
+                                  "minLength": 22,
+                                  "maxLength": 120000,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the message, encrypted"
+                                },
+                                "to": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "k": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "n": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "w": {
+                                        "type": "string",
+                                        "minLength": 64,
+                                        "maxLength": 64,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "k",
+                                      "n",
+                                      "w"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "the message key, once per reader"
+                                }
+                              },
+                              "required": [
+                                "v",
+                                "s",
+                                "e",
+                                "n",
+                                "c",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -26652,6 +27813,7 @@
                             "gift",
                             "invite",
                             "tweet",
+                            "sealed",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -27138,7 +28300,8 @@
                                     "video",
                                     "audio",
                                     "document",
-                                    "animation"
+                                    "animation",
+                                    "sealed"
                                   ]
                                 },
                                 "url": {
@@ -27447,6 +28610,90 @@
                             "gift": {},
                             "invite": {},
                             "tweet": {},
+                            "sealed": {
+                              "nullable": true,
+                              "description": "the phones open it",
+                              "type": "object",
+                              "properties": {
+                                "v": {
+                                  "type": "number",
+                                  "enum": [
+                                    1
+                                  ]
+                                },
+                                "s": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the sender's key"
+                                },
+                                "e": {
+                                  "type": "string",
+                                  "minLength": 43,
+                                  "maxLength": 43,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "one-time public key"
+                                },
+                                "n": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "c": {
+                                  "type": "string",
+                                  "minLength": 22,
+                                  "maxLength": 120000,
+                                  "pattern": "^[A-Za-z0-9_-]+$",
+                                  "description": "the message, encrypted"
+                                },
+                                "to": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "k": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "n": {
+                                        "type": "string",
+                                        "minLength": 16,
+                                        "maxLength": 16,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "w": {
+                                        "type": "string",
+                                        "minLength": 64,
+                                        "maxLength": 64,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "k",
+                                      "n",
+                                      "w"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "the message key, once per reader"
+                                }
+                              },
+                              "required": [
+                                "v",
+                                "s",
+                                "e",
+                                "n",
+                                "c",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            },
                             "viewOnce": {
                               "type": "boolean"
                             },
@@ -27552,6 +28799,7 @@
                             "gift",
                             "invite",
                             "tweet",
+                            "sealed",
                             "viewOnce",
                             "viewed",
                             "replyTo",
@@ -27773,7 +29021,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -28082,6 +29331,90 @@
                               "gift": {},
                               "invite": {},
                               "tweet": {},
+                              "sealed": {
+                                "nullable": true,
+                                "description": "the phones open it",
+                                "type": "object",
+                                "properties": {
+                                  "v": {
+                                    "type": "number",
+                                    "enum": [
+                                      1
+                                    ]
+                                  },
+                                  "s": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the sender's key"
+                                  },
+                                  "e": {
+                                    "type": "string",
+                                    "minLength": 43,
+                                    "maxLength": 43,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "one-time public key"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "c": {
+                                    "type": "string",
+                                    "minLength": 22,
+                                    "maxLength": 120000,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the message, encrypted"
+                                  },
+                                  "to": {
+                                    "minItems": 1,
+                                    "maxItems": 4,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "k": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "n": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "w": {
+                                          "type": "string",
+                                          "minLength": 64,
+                                          "maxLength": 64,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        }
+                                      },
+                                      "required": [
+                                        "k",
+                                        "n",
+                                        "w"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "the message key, once per reader"
+                                  }
+                                },
+                                "required": [
+                                  "v",
+                                  "s",
+                                  "e",
+                                  "n",
+                                  "c",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -28187,6 +29520,7 @@
                               "gift",
                               "invite",
                               "tweet",
+                              "sealed",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -28292,8 +29626,10 @@
                       "location",
                       "contact",
                       "sticker",
-                      "poll"
-                    ]
+                      "poll",
+                      "sealed"
+                    ],
+                    "description": "sealed: encrypted on the phone; what it is, only the two phones know"
                   },
                   "text": {
                     "default": "",
@@ -28403,6 +29739,88 @@
                       "options"
                     ]
                   },
+                  "sealed": {
+                    "type": "object",
+                    "properties": {
+                      "v": {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      "s": {
+                        "type": "string",
+                        "minLength": 16,
+                        "maxLength": 16,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "the sender's key"
+                      },
+                      "e": {
+                        "type": "string",
+                        "minLength": 43,
+                        "maxLength": 43,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "one-time public key"
+                      },
+                      "n": {
+                        "type": "string",
+                        "minLength": 16,
+                        "maxLength": 16,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                      },
+                      "c": {
+                        "type": "string",
+                        "minLength": 22,
+                        "maxLength": 120000,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "the message, encrypted"
+                      },
+                      "to": {
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "k": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "n": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "w": {
+                              "type": "string",
+                              "minLength": 64,
+                              "maxLength": 64,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            }
+                          },
+                          "required": [
+                            "k",
+                            "n",
+                            "w"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "the message key, once per reader"
+                      }
+                    },
+                    "required": [
+                      "v",
+                      "s",
+                      "e",
+                      "n",
+                      "c",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
                   "viewOnce": {
                     "default": false,
                     "description": "Photos and videos only: the other person can open it one time",
@@ -28486,7 +29904,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -28795,6 +30214,90 @@
                         "gift": {},
                         "invite": {},
                         "tweet": {},
+                        "sealed": {
+                          "nullable": true,
+                          "description": "the phones open it",
+                          "type": "object",
+                          "properties": {
+                            "v": {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            "s": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the sender's key"
+                            },
+                            "e": {
+                              "type": "string",
+                              "minLength": 43,
+                              "maxLength": 43,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "one-time public key"
+                            },
+                            "n": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "c": {
+                              "type": "string",
+                              "minLength": 22,
+                              "maxLength": 120000,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the message, encrypted"
+                            },
+                            "to": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "k": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "w": {
+                                    "type": "string",
+                                    "minLength": 64,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  }
+                                },
+                                "required": [
+                                  "k",
+                                  "n",
+                                  "w"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "the message key, once per reader"
+                            }
+                          },
+                          "required": [
+                            "v",
+                            "s",
+                            "e",
+                            "n",
+                            "c",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -28900,6 +30403,7 @@
                         "gift",
                         "invite",
                         "tweet",
+                        "sealed",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -29042,7 +30546,8 @@
                                   "video",
                                   "audio",
                                   "document",
-                                  "animation"
+                                  "animation",
+                                  "sealed"
                                 ]
                               },
                               "url": {
@@ -29351,6 +30856,90 @@
                           "gift": {},
                           "invite": {},
                           "tweet": {},
+                          "sealed": {
+                            "nullable": true,
+                            "description": "the phones open it",
+                            "type": "object",
+                            "properties": {
+                              "v": {
+                                "type": "number",
+                                "enum": [
+                                  1
+                                ]
+                              },
+                              "s": {
+                                "type": "string",
+                                "minLength": 16,
+                                "maxLength": 16,
+                                "pattern": "^[A-Za-z0-9_-]+$",
+                                "description": "the sender's key"
+                              },
+                              "e": {
+                                "type": "string",
+                                "minLength": 43,
+                                "maxLength": 43,
+                                "pattern": "^[A-Za-z0-9_-]+$",
+                                "description": "one-time public key"
+                              },
+                              "n": {
+                                "type": "string",
+                                "minLength": 16,
+                                "maxLength": 16,
+                                "pattern": "^[A-Za-z0-9_-]+$"
+                              },
+                              "c": {
+                                "type": "string",
+                                "minLength": 22,
+                                "maxLength": 120000,
+                                "pattern": "^[A-Za-z0-9_-]+$",
+                                "description": "the message, encrypted"
+                              },
+                              "to": {
+                                "minItems": 1,
+                                "maxItems": 4,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "k": {
+                                      "type": "string",
+                                      "minLength": 16,
+                                      "maxLength": 16,
+                                      "pattern": "^[A-Za-z0-9_-]+$"
+                                    },
+                                    "n": {
+                                      "type": "string",
+                                      "minLength": 16,
+                                      "maxLength": 16,
+                                      "pattern": "^[A-Za-z0-9_-]+$"
+                                    },
+                                    "w": {
+                                      "type": "string",
+                                      "minLength": 64,
+                                      "maxLength": 64,
+                                      "pattern": "^[A-Za-z0-9_-]+$"
+                                    }
+                                  },
+                                  "required": [
+                                    "k",
+                                    "n",
+                                    "w"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "the message key, once per reader"
+                              }
+                            },
+                            "required": [
+                              "v",
+                              "s",
+                              "e",
+                              "n",
+                              "c",
+                              "to"
+                            ],
+                            "additionalProperties": false
+                          },
                           "viewOnce": {
                             "type": "boolean"
                           },
@@ -29456,6 +31045,7 @@
                           "gift",
                           "invite",
                           "tweet",
+                          "sealed",
                           "viewOnce",
                           "viewed",
                           "replyTo",
@@ -29637,7 +31227,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -29946,6 +31537,90 @@
                               "gift": {},
                               "invite": {},
                               "tweet": {},
+                              "sealed": {
+                                "nullable": true,
+                                "description": "the phones open it",
+                                "type": "object",
+                                "properties": {
+                                  "v": {
+                                    "type": "number",
+                                    "enum": [
+                                      1
+                                    ]
+                                  },
+                                  "s": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the sender's key"
+                                  },
+                                  "e": {
+                                    "type": "string",
+                                    "minLength": 43,
+                                    "maxLength": 43,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "one-time public key"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "c": {
+                                    "type": "string",
+                                    "minLength": 22,
+                                    "maxLength": 120000,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "the message, encrypted"
+                                  },
+                                  "to": {
+                                    "minItems": 1,
+                                    "maxItems": 4,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "k": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "n": {
+                                          "type": "string",
+                                          "minLength": 16,
+                                          "maxLength": 16,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "w": {
+                                          "type": "string",
+                                          "minLength": 64,
+                                          "maxLength": 64,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        }
+                                      },
+                                      "required": [
+                                        "k",
+                                        "n",
+                                        "w"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "the message key, once per reader"
+                                  }
+                                },
+                                "required": [
+                                  "v",
+                                  "s",
+                                  "e",
+                                  "n",
+                                  "c",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
                               "viewOnce": {
                                 "type": "boolean"
                               },
@@ -30051,6 +31726,7 @@
                               "gift",
                               "invite",
                               "tweet",
+                              "sealed",
                               "viewOnce",
                               "viewed",
                               "replyTo",
@@ -30395,16 +32071,112 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 20000
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20000
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sealed": {
+                        "type": "object",
+                        "properties": {
+                          "v": {
+                            "type": "number",
+                            "enum": [
+                              1
+                            ]
+                          },
+                          "s": {
+                            "type": "string",
+                            "minLength": 16,
+                            "maxLength": 16,
+                            "pattern": "^[A-Za-z0-9_-]+$",
+                            "description": "the sender's key"
+                          },
+                          "e": {
+                            "type": "string",
+                            "minLength": 43,
+                            "maxLength": 43,
+                            "pattern": "^[A-Za-z0-9_-]+$",
+                            "description": "one-time public key"
+                          },
+                          "n": {
+                            "type": "string",
+                            "minLength": 16,
+                            "maxLength": 16,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          },
+                          "c": {
+                            "type": "string",
+                            "minLength": 22,
+                            "maxLength": 120000,
+                            "pattern": "^[A-Za-z0-9_-]+$",
+                            "description": "the message, encrypted"
+                          },
+                          "to": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "k": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "n": {
+                                  "type": "string",
+                                  "minLength": 16,
+                                  "maxLength": 16,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "w": {
+                                  "type": "string",
+                                  "minLength": 64,
+                                  "maxLength": 64,
+                                  "pattern": "^[A-Za-z0-9_-]+$"
+                                }
+                              },
+                              "required": [
+                                "k",
+                                "n",
+                                "w"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "the message key, once per reader"
+                          }
+                        },
+                        "required": [
+                          "v",
+                          "s",
+                          "e",
+                          "n",
+                          "c",
+                          "to"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "sealed"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "text"
                 ]
               }
             }
@@ -30478,7 +32250,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -30787,6 +32560,90 @@
                         "gift": {},
                         "invite": {},
                         "tweet": {},
+                        "sealed": {
+                          "nullable": true,
+                          "description": "the phones open it",
+                          "type": "object",
+                          "properties": {
+                            "v": {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            "s": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the sender's key"
+                            },
+                            "e": {
+                              "type": "string",
+                              "minLength": 43,
+                              "maxLength": 43,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "one-time public key"
+                            },
+                            "n": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "c": {
+                              "type": "string",
+                              "minLength": 22,
+                              "maxLength": 120000,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the message, encrypted"
+                            },
+                            "to": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "k": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "w": {
+                                    "type": "string",
+                                    "minLength": 64,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  }
+                                },
+                                "required": [
+                                  "k",
+                                  "n",
+                                  "w"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "the message key, once per reader"
+                            }
+                          },
+                          "required": [
+                            "v",
+                            "s",
+                            "e",
+                            "n",
+                            "c",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -30892,6 +32749,7 @@
                         "gift",
                         "invite",
                         "tweet",
+                        "sealed",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -31062,7 +32920,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -31371,6 +33230,90 @@
                         "gift": {},
                         "invite": {},
                         "tweet": {},
+                        "sealed": {
+                          "nullable": true,
+                          "description": "the phones open it",
+                          "type": "object",
+                          "properties": {
+                            "v": {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            "s": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the sender's key"
+                            },
+                            "e": {
+                              "type": "string",
+                              "minLength": 43,
+                              "maxLength": 43,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "one-time public key"
+                            },
+                            "n": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "c": {
+                              "type": "string",
+                              "minLength": 22,
+                              "maxLength": 120000,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the message, encrypted"
+                            },
+                            "to": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "k": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "w": {
+                                    "type": "string",
+                                    "minLength": 64,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  }
+                                },
+                                "required": [
+                                  "k",
+                                  "n",
+                                  "w"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "the message key, once per reader"
+                            }
+                          },
+                          "required": [
+                            "v",
+                            "s",
+                            "e",
+                            "n",
+                            "c",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -31476,6 +33419,7 @@
                         "gift",
                         "invite",
                         "tweet",
+                        "sealed",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -31643,7 +33587,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -31952,6 +33897,90 @@
                         "gift": {},
                         "invite": {},
                         "tweet": {},
+                        "sealed": {
+                          "nullable": true,
+                          "description": "the phones open it",
+                          "type": "object",
+                          "properties": {
+                            "v": {
+                              "type": "number",
+                              "enum": [
+                                1
+                              ]
+                            },
+                            "s": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the sender's key"
+                            },
+                            "e": {
+                              "type": "string",
+                              "minLength": 43,
+                              "maxLength": 43,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "one-time public key"
+                            },
+                            "n": {
+                              "type": "string",
+                              "minLength": 16,
+                              "maxLength": 16,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "c": {
+                              "type": "string",
+                              "minLength": 22,
+                              "maxLength": 120000,
+                              "pattern": "^[A-Za-z0-9_-]+$",
+                              "description": "the message, encrypted"
+                            },
+                            "to": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "k": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "n": {
+                                    "type": "string",
+                                    "minLength": 16,
+                                    "maxLength": 16,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "w": {
+                                    "type": "string",
+                                    "minLength": 64,
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  }
+                                },
+                                "required": [
+                                  "k",
+                                  "n",
+                                  "w"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "the message key, once per reader"
+                            }
+                          },
+                          "required": [
+                            "v",
+                            "s",
+                            "e",
+                            "n",
+                            "c",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        },
                         "viewOnce": {
                           "type": "boolean"
                         },
@@ -32057,6 +34086,7 @@
                         "gift",
                         "invite",
                         "tweet",
+                        "sealed",
                         "viewOnce",
                         "viewed",
                         "replyTo",
@@ -32164,7 +34194,8 @@
                             "video",
                             "audio",
                             "document",
-                            "animation"
+                            "animation",
+                            "sealed"
                           ]
                         },
                         "url": {
@@ -32210,6 +34241,101 @@
                         "width",
                         "height",
                         "duration"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chats/{id}/messages/{messageId}/viewed": {
+      "post": {
+        "tags": [
+          "Private Chats"
+        ],
+        "summary": "An encrypted view-once photo or video was opened on the phone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
                       ],
                       "additionalProperties": false
                     }
@@ -32410,6 +34536,11 @@
                     "default": "",
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "messageKey": {
+                    "description": "Encrypted private message: its key, so the team can read exactly what was sent",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
                   }
                 },
                 "required": [
@@ -40386,7 +42517,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -41309,7 +43441,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -42102,7 +44235,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -42907,7 +45041,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -43716,7 +45851,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -44514,7 +46650,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -45411,7 +47548,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -46195,7 +48333,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -53193,7 +55332,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -54116,7 +56256,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -54909,7 +57050,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -55714,7 +57856,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -56523,7 +58666,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -57321,7 +59465,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -58218,7 +60363,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -59002,7 +61148,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -64258,7 +66405,8 @@
                                         "video",
                                         "audio",
                                         "document",
-                                        "animation"
+                                        "animation",
+                                        "sealed"
                                       ]
                                     },
                                     "url": {
@@ -64565,7 +66713,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -65409,7 +67558,8 @@
                                 "video",
                                 "audio",
                                 "document",
-                                "animation"
+                                "animation",
+                                "sealed"
                               ]
                             },
                             "url": {
@@ -65712,7 +67862,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -65928,7 +68079,8 @@
                                   "video",
                                   "audio",
                                   "document",
-                                  "animation"
+                                  "animation",
+                                  "sealed"
                                 ]
                               },
                               "url": {
@@ -66896,7 +69048,8 @@
                                         "video",
                                         "audio",
                                         "document",
-                                        "animation"
+                                        "animation",
+                                        "sealed"
                                       ]
                                     },
                                     "url": {
@@ -67243,7 +69396,8 @@
                                             "video",
                                             "audio",
                                             "document",
-                                            "animation"
+                                            "animation",
+                                            "sealed"
                                           ]
                                         },
                                         "url": {
@@ -67613,7 +69767,8 @@
                                             "video",
                                             "audio",
                                             "document",
-                                            "animation"
+                                            "animation",
+                                            "sealed"
                                           ]
                                         },
                                         "url": {
@@ -68249,7 +70404,8 @@
                                   "video",
                                   "audio",
                                   "document",
-                                  "animation"
+                                  "animation",
+                                  "sealed"
                                 ]
                               },
                               "url": {
@@ -68596,7 +70752,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -68966,7 +71123,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -69446,7 +71604,8 @@
                                   "video",
                                   "audio",
                                   "document",
-                                  "animation"
+                                  "animation",
+                                  "sealed"
                                 ]
                               },
                               "url": {
@@ -69793,7 +71952,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -70163,7 +72323,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -70657,7 +72818,8 @@
                                   "video",
                                   "audio",
                                   "document",
-                                  "animation"
+                                  "animation",
+                                  "sealed"
                                 ]
                               },
                               "url": {
@@ -71004,7 +73166,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -71374,7 +73537,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -73769,7 +75933,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -74079,7 +76244,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -74399,7 +76565,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -75335,7 +77502,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -75860,7 +78028,8 @@
                                       "video",
                                       "audio",
                                       "document",
-                                      "animation"
+                                      "animation",
+                                      "sealed"
                                     ]
                                   },
                                   "url": {
@@ -77055,7 +79224,8 @@
                                         "video",
                                         "audio",
                                         "document",
-                                        "animation"
+                                        "animation",
+                                        "sealed"
                                       ]
                                     },
                                     "url": {
@@ -77402,7 +79572,8 @@
                                             "video",
                                             "audio",
                                             "document",
-                                            "animation"
+                                            "animation",
+                                            "sealed"
                                           ]
                                         },
                                         "url": {
@@ -77772,7 +79943,8 @@
                                             "video",
                                             "audio",
                                             "document",
-                                            "animation"
+                                            "animation",
+                                            "sealed"
                                           ]
                                         },
                                         "url": {
@@ -79572,7 +81744,8 @@
                             "video",
                             "audio",
                             "document",
-                            "animation"
+                            "animation",
+                            "sealed"
                           ]
                         },
                         "url": {
@@ -107118,6 +109291,13 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 50
+                            },
+                            "keepDays": {
+                              "default": 30,
+                              "description": "Private messages leave the server after this many days; the phones keep them. 0 = keep on the server",
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3650
                             }
                           },
                           "required": [
@@ -107125,7 +109305,23 @@
                             "perMinute",
                             "editWindowMinutes",
                             "deleteWindowMinutes",
-                            "maxPinned"
+                            "maxPinned",
+                            "keepDays"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "e2e": {
+                          "type": "object",
+                          "properties": {
+                            "backupMb": {
+                              "default": 20,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "backupMb"
                           ],
                           "additionalProperties": false
                         },
@@ -107998,6 +110194,7 @@
                         "app",
                         "registration",
                         "messages",
+                        "e2e",
                         "uploads",
                         "social",
                         "rooms",
@@ -108169,6 +110366,22 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 50
+                      },
+                      "keepDays": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3650
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "e2e": {
+                    "type": "object",
+                    "properties": {
+                      "backupMb": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
                       }
                     },
                     "additionalProperties": false
@@ -108989,6 +111202,13 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 50
+                            },
+                            "keepDays": {
+                              "default": 30,
+                              "description": "Private messages leave the server after this many days; the phones keep them. 0 = keep on the server",
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3650
                             }
                           },
                           "required": [
@@ -108996,7 +111216,23 @@
                             "perMinute",
                             "editWindowMinutes",
                             "deleteWindowMinutes",
-                            "maxPinned"
+                            "maxPinned",
+                            "keepDays"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "e2e": {
+                          "type": "object",
+                          "properties": {
+                            "backupMb": {
+                              "default": 20,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "backupMb"
                           ],
                           "additionalProperties": false
                         },
@@ -109869,6 +112105,7 @@
                         "app",
                         "registration",
                         "messages",
+                        "e2e",
                         "uploads",
                         "social",
                         "rooms",
@@ -110549,6 +112786,9 @@
                         "features": {
                           "type": "object",
                           "properties": {
+                            "e2e": {
+                              "type": "boolean"
+                            },
                             "audio": {
                               "type": "boolean"
                             },
@@ -110590,6 +112830,7 @@
                             }
                           },
                           "required": [
+                            "e2e",
                             "audio",
                             "calls",
                             "video",
@@ -110734,6 +112975,9 @@
                   "CONTENT_RESTRICTED",
                   "CALL_NOT_ALLOWED",
                   "CALL_BUSY",
+                  "E2E_KEY_CHANGED",
+                  "E2E_NO_KEY",
+                  "BACKUP_TOO_LARGE",
                   "CALLS_OFF",
                   "VIDEO_OFF",
                   "VIDEO_NOT_ALLOWED",

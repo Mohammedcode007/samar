@@ -190,7 +190,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       case 'select':
         setState(() => _selected.add(m.id));
       case 'report':
-        await showReport(context, targetType: 'message', targetId: m.id);
+        final e2e = m.raw?['e2e'];
+        await showReport(
+          context,
+          targetType: 'message',
+          targetId: m.id,
+          messageKey: e2e is Map ? e2e['key'] as String? : null,
+        );
       case 'deleteMe':
         await attempt(context, () => _chat.remove([m.id], everyone: false));
       case 'deleteAll':
@@ -207,13 +213,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         (value: c.id, label: c.peer.displayName, icon: null),
     ], title: context.s('forwardTo'));
     if (to == null || !mounted) return;
-    final ok = await attempt(
-      context,
-      () => ref.read(apiProvider).post('/chats/${widget.id}/forward', {
-        'messageIds': ids,
-        'to': [to],
-      }),
-    );
+    // Encrypted messages are sent again from this phone, encrypted for the new reader.
+    final log =
+        ref.read(chatProvider(widget.id)).valueOrNull?.log.messages ?? const [];
+    final sealed = [
+      for (final m in log)
+        if (ids.contains(m.id) && m.raw?['e2e'] is Map && !m.deleted) m,
+    ];
+    final plain = ids.where((i) => !sealed.any((m) => m.id == i)).toList();
+    for (final m in sealed) {
+      final path = m.media?.url;
+      if (m.media != null && (path == null || !path.startsWith('/'))) continue;
+      ref
+          .read(outboxProvider.notifier)
+          .add(
+            OutboxItem(
+              conversationId: to,
+              createdAt: DateTime.now(),
+              localPath: m.media == null ? null : path,
+              payload: {
+                'clientId': newClientId(),
+                'type': m.type,
+                'text': m.text,
+                if (m.raw?['style'] != null) 'style': m.raw!['style'],
+              },
+            ),
+          );
+    }
+    final ok =
+        plain.isEmpty ||
+        await attempt(
+          context,
+          () => ref.read(apiProvider).post('/chats/${widget.id}/forward', {
+            'messageIds': plain,
+            'to': [to],
+          }),
+        );
     if (ok && mounted) {
       setState(_selected.clear);
       if (to != widget.id) context.push('/chats/$to');

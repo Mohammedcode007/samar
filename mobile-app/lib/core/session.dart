@@ -7,6 +7,7 @@ import 'models.dart';
 import 'push.dart';
 import 'socket.dart';
 import 'store.dart';
+import 'vault.dart';
 
 sealed class Session {
   const Session();
@@ -123,6 +124,11 @@ class SessionController extends Notifier<Session> {
 
   Future<void> deleteAccount() async {
     await _api.delete('/users/me', {'confirm': 'DELETE'});
+    try {
+      await ref.read(vaultProvider).wipe();
+    } catch (_) {
+      // The account is gone either way.
+    }
     await _forgetAccount();
   }
 

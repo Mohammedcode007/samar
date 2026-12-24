@@ -9,6 +9,9 @@ import '../core/settings.dart';
 import '../core/socket.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
+import '../core/vault.dart';
+import 'backup.dart';
+import 'local_lists.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
 import 'chat_state.dart';
@@ -32,6 +35,8 @@ String messagePreview(BuildContext context, Message m) {
     'song' => '🎵',
     'tweet' => '📝 ${context.s('sharedPost')}:',
     'poll' => '${context.s('poll')}: ${m.poll?['question'] ?? ''}',
+    _ when m.raw?['e2e'] is Map && (m.raw!['e2e'] as Map)['locked'] == true =>
+      context.s('sealed'),
     _ => typeLabel(context, m.type),
   };
   return [label, m.text].where((x) => x.isNotEmpty).join(' ');
@@ -178,6 +183,7 @@ class ChatsScreen extends ConsumerWidget {
           child: list.isEmpty
               ? CustomScrollView(
                   slivers: [
+                    const SliverToBoxAdapter(child: RestoreCard()),
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyState(
@@ -192,7 +198,11 @@ class ChatsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 96),
                   itemCount: list.length + 1 + (controller.hasMore ? 1 : 0),
                   itemBuilder: (context, at) {
-                    if (at == 0) return const _SearchPill();
+                    if (at == 0) {
+                      return const Column(
+                        children: [_SearchPill(), RestoreCard()],
+                      );
+                    }
                     final i = at - 1;
                     if (i == list.length) {
                       WidgetsBinding.instance.addPostFrameCallback(
@@ -269,6 +279,7 @@ Future<bool> deleteChat(
       'eraseMine': both,
     });
     await ref.read(storeProvider).write('chat:${chat.id}', null);
+    await ref.read(vaultProvider).local.clear(chat.id);
     ref.read(chatsProvider.notifier).removeLocal(chat.id);
   }, done: s('chatDeleted'));
 }
@@ -470,24 +481,13 @@ class _SearchMessagesScreenState extends State<SearchMessagesScreen> {
         onSubmitted: (v) => setState(() => _q = v.trim()),
       ),
     ),
+    // Private messages are kept on the phone, encrypted ones included: they are searched there.
     body: _q.length < 2
         ? const SizedBox.shrink()
-        : PagedList<Message>(
-            path: '/chats/search',
-            query: {
-              'q': _q,
-              if (widget.conversationId != null)
-                'conversationId': widget.conversationId,
-            },
-            parse: Message.fromJson,
-            empty: context.s('noResults'),
-            builder: (context, m, _) => ListTile(
-              title: Text(m.text, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text(context.when(m.createdAt)),
-              onTap: widget.conversationId != null
-                  ? null
-                  : () => context.push('/chats/${m.conversationId}'),
-            ),
+        : LocalSearchResults(
+            _q,
+            key: ValueKey(_q),
+            conversationId: widget.conversationId,
           ),
   );
 }

@@ -6,7 +6,7 @@ const api = createApi('Media', '/api/v1/media');
 export default api;
 
 export const MediaDto = z.object({
-  id: z.string(), kind: z.enum(['image', 'video', 'audio', 'document', 'animation']), url: z.string(), thumbUrl: z.string().nullable(),
+  id: z.string(), kind: z.enum(['image', 'video', 'audio', 'document', 'animation', 'sealed']), url: z.string(), thumbUrl: z.string().nullable(),
   name: z.string().nullable(), mime: z.string().nullable(), bytes: z.number().nullable(),
   width: z.number().nullable(), height: z.number().nullable(), duration: z.number().nullable(),
 });

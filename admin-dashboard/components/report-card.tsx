@@ -17,6 +17,13 @@ export function ReportCard({ report: r, canResolve }: { report: Report; canResol
       <blockquote className="mt-3 rounded-lg bg-raised px-4 py-3 text-sm">
         <bdi className="whitespace-pre-wrap">{r.targetType !== 'user' ? r.snapshot?.text || `محتوى من نوع ${r.snapshot?.type ?? r.targetType}` : `${r.snapshot?.displayName ?? ''}\n${r.snapshot?.bio ?? ''}`.trim()}</bdi>
       </blockquote>
+      {r.snapshot?.encrypted && (
+        <p className={`mt-2 text-sm ${r.snapshot.verified ? 'text-dim' : 'text-danger'}`}>
+          {r.snapshot.verified
+            ? '🔒 رسالة خاصة متشفرة: اتفتحت بمفتاح بعته المُبلِّغ، والسيرفر اتأكد إن ده بالظبط اللي اتبعت.'
+            : '🔒 رسالة خاصة متشفرة ومفيش مفتاح صحيح مع البلاغ، فمش ممكن نقرأها. بص على باقي تصرفات الحساب.'}
+        </p>
+      )}
       {r.details && <p className="mt-3 text-sm"><bdi>{r.details}</bdi></p>}
       <p className="mt-2 text-sm text-dim">أبلغ عنه <bdi>{r.reporter?.displayName ?? 'حساب محذوف'}</bdi></p>
       {r.status === 'open' && canResolve && (

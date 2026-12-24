@@ -28,6 +28,10 @@ export const settingsSchema = z.object({
     editWindowMinutes: z.number().int().min(0).max(10080).default(15),
     deleteWindowMinutes: z.number().int().min(0).max(43200).default(2880),
     maxPinned: z.number().int().min(1).max(50).default(5),
+    keepDays: z.number().int().min(0).max(3650).default(30).describe('Private messages leave the server after this many days; the phones keep them. 0 = keep on the server'),
+  }).prefault({}),
+  e2e: z.object({
+    backupMb: z.number().int().min(1).max(100).default(20),
   }).prefault({}),
   uploads: z.object({
     imageMb: z.number().min(1).max(50).default(10),

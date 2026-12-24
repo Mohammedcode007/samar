@@ -25,6 +25,7 @@ import 'gifts.dart';
 import 'report_sheet.dart';
 import 'spaces_screens.dart';
 import 'spaces_state.dart';
+import 'local_lists.dart';
 import 'together.dart';
 import 'unseen.dart';
 import '../games/game_panel.dart';
@@ -1410,45 +1411,48 @@ class SharedMediaScreen extends StatelessWidget {
         body: TabBarView(
           children: [
             for (final kind in const ['visual', 'audio', 'document'])
-              PagedList<Message>(
-                path: '$path/media',
-                query: {'kind': kind},
-                parse: parse,
-                empty: s('noResults'),
-                builder: (context, m, _) {
-                  final media = m.media;
-                  if (media == null) return const SizedBox.shrink();
-                  final thumb = media.thumbUrl;
-                  return ListTile(
-                    leading: thumb != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              thumb,
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
+              if (path.startsWith('/chats/'))
+                LocalMediaList(path.substring('/chats/'.length), kind)
+              else
+                PagedList<Message>(
+                  path: '$path/media',
+                  query: {'kind': kind},
+                  parse: parse,
+                  empty: s('noResults'),
+                  builder: (context, m, _) {
+                    final media = m.media;
+                    if (media == null) return const SizedBox.shrink();
+                    final thumb = media.thumbUrl;
+                    return ListTile(
+                      leading: thumb != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                thumb,
+                                width: 56,
+                                height: 56,
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Icon(
+                              kind == 'audio'
+                                  ? Icons.audiotrack
+                                  : Icons.description_outlined,
                             ),
-                          )
-                        : Icon(
-                            kind == 'audio'
-                                ? Icons.audiotrack
-                                : Icons.description_outlined,
-                          ),
-                    title: Text(
-                      media.name?.isNotEmpty == true
-                          ? media.name!
-                          : typeLabel(context, m.type),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(context.when(m.createdAt)),
-                    onTap: () => kind == 'visual'
-                        ? showMedia(context, media)
-                        : openLink(context, media.url),
-                  );
-                },
-              ),
+                      title: Text(
+                        media.name?.isNotEmpty == true
+                            ? media.name!
+                            : typeLabel(context, m.type),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(context.when(m.createdAt)),
+                      onTap: () => kind == 'visual'
+                          ? showMedia(context, media)
+                          : openLink(context, media.url),
+                    );
+                  },
+                ),
           ],
         ),
       ),

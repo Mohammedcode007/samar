@@ -14,6 +14,7 @@ import { startMeets } from '../modules/growth/together.js';
 import { expireCalls } from '../modules/chats/calls.js';
 import { advanceSongs } from '../modules/growth/music.js';
 import { cleanupMedia } from '../modules/media/media.service.js';
+import { purgeOldPrivate } from '../modules/chats/e2e.js';
 
 const JOBS = {
   'scheduled-messages': { every: 10_000, run: () => sendScheduled() },
@@ -30,6 +31,7 @@ const JOBS = {
   'purge-expired-messages': { every: 60_000, run: () => purgeExpired() },
   'purge-group-messages': { every: 3_600_000, run: () => purgeGroupMessages() },
   'cleanup-media': { every: 3_600_000, run: () => cleanupMedia() },
+  'purge-old-private': { every: 3_600_000, run: () => purgeOldPrivate() },
 };
 
 /** Schedules live in Redis, so each job runs once per period however many servers are up. */

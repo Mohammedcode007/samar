@@ -20,6 +20,7 @@ import '../features/leaving.dart';
 import '../features/invite_card.dart';
 import '../features/look_settings.dart';
 import '../features/me_screen.dart';
+import '../features/backup.dart';
 import '../features/luxury.dart';
 import '../features/more.dart';
 import '../features/people.dart';
@@ -247,6 +248,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/privacy', (_) => const PrivacyScreen()),
       page('/invite-blocks', (_) => const InviteBlocksScreen()),
       page('/security', (_) => const SecurityScreen()),
+      page('/e2e', (_) => const BackupScreen()),
       page('/notification-settings', (_) => const NotificationSettingsScreen()),
     ],
   );

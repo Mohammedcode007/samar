@@ -23,6 +23,14 @@ export const LEGAL = {
 ## المكالمات والصوت المباشر
 المكالمات الصوتية ومكالمات الفيديو والصوت في الغرف تمر عبر خادم الصوت الخاص بنا، ولا يتم تسجيلها أو حفظها. نحفظ فقط من اتصل بمن، ومتى، وكم استمرت المكالمة.
 
+## الرسائل الخاصة
+- الرسائل الخاصة بين شخصين (النص والصور والفيديو والصوت) **مشفّرة من طرف إلى طرف**: تُشفَّر على موبايل المرسل ولا تُفتح إلا على موبايل المرسل والمستقبل. نحن لا نستطيع قراءتها.
+- الخادم يحمل الرسالة المشفّرة حتى تصل، ويحتفظ بالرسائل الخاصة مدة أقصاها 30 يومًا ثم يحذفها، وتبقى نسختك على موبايلك.
+- نرى فقط ما يلزم لتوصيل الرسالة: من أرسل لمن، ومتى، وحجمها.
+- النسخة الاحتياطية اختيارية، وتُشفَّر على موبايلك بكلمة سر تختارها أنت ولا نعرفها. إذا نسيتها لا يمكن لأحد استرجاع الرسائل.
+- عند الإبلاغ عن رسالة خاصة، يرسل موبايلك مفتاح تلك الرسالة وحدها مع البلاغ، فيستطيع فريق المراجعة قراءتها هي فقط والتأكد أنها بالضبط ما أُرسل.
+- رسائل الغرف والمجموعات عامة بطبيعتها، وليست مشفّرة من طرف إلى طرف.
+
 ## كيف نستخدم البيانات
 - تشغيل التطبيق: الحساب، والمحادثات، والغرف، والإشعارات، والمشتريات.
 - الأمان: منع الحسابات المزيفة والاحتيال والإساءة، ومراجعة البلاغات.
@@ -43,13 +51,13 @@ export const LEGAL = {
 اسمك الظاهر وصورتك وما تنشره في الغرف العامة يراه الآخرون. تتحكم من إعدادات الخصوصية في من يرى ملفك، ومن يراسلك، ومن يتصل بك، ومن يرى ظهورك أونلاين.
 
 ## مدة الاحتفاظ
-نحتفظ ببيانات الحساب طالما الحساب موجود. الرسائل التي تنتهي صلاحيتها تُحذف تلقائيًا. سجلات الأمان تُحفظ لفترة محدودة.
+نحتفظ ببيانات الحساب طالما الحساب موجود. الرسائل الخاصة تُحذف من الخادم بعد 30 يومًا على الأكثر. الرسائل التي تنتهي صلاحيتها تُحذف تلقائيًا. سجلات الأمان تُحفظ لفترة محدودة.
 
 ## حذف الحساب
 يمكنك حذف حسابك في أي وقت من داخل التطبيق: أنا ← الأمان ← حذف الحساب، أو من صفحة {site}/delete-account. عند الحذف تُمسح بيانات ملفك الشخصي وعلاقاتك وأجهزتك فورًا، وتظهر رسائلك التي أرسلتها من قبل باسم "حساب محذوف". قد نحتفظ بسجل العمليات المالية للمدة التي يفرضها القانون.
 
 ## الأمان
-نستخدم اتصالًا مشفّرًا (HTTPS)، وكلمات المرور محفوظة مشفّرة، والصلاحيات داخل الفريق محدودة ومسجّلة.
+نستخدم اتصالًا مشفّرًا (HTTPS)، والرسائل الخاصة مشفّرة من طرف إلى طرف، وكلمات المرور محفوظة مشفّرة، والصلاحيات داخل الفريق محدودة ومسجّلة.
 
 ## الأطفال
 التطبيق مخصص لمن عمرهم 18 سنة فأكثر. لا نجمع عن قصد بيانات من هم أصغر من ذلك، وإذا علمنا بحساب لطفل نحذفه.
@@ -79,6 +87,14 @@ This notice explains how the {app} app and its website collect, use and protect 
 ## Calls and live voice
 Voice calls, video calls and live voice in rooms pass through our own voice server and are never recorded or stored. We keep only who called whom, when, and for how long.
 
+## Private messages
+- Private messages between two people (text, photos, videos and voice) are **end-to-end encrypted**: they are encrypted on the sender's phone and open only on the sender's and the receiver's phones. We cannot read them.
+- The server carries an encrypted message until it arrives, keeps private messages for 30 days at most, then deletes them; your copy stays on your phone.
+- We see only what is needed to deliver it: who sent to whom, when, and its size.
+- The backup is optional and is encrypted on your phone with a password you choose and we never learn. If you forget it, nobody can bring the messages back.
+- When you report a private message, your phone sends the key of that one message with the report, so the review team can read that message only and check it is exactly what was sent.
+- Room and group messages are public by nature and are not end-to-end encrypted.
+
 ## How we use data
 - To run the app: your account, chats, rooms, notifications and purchases.
 - To keep it safe: stopping fake accounts, fraud and abuse, and reviewing reports.
@@ -99,13 +115,13 @@ We may disclose data when the law or a competent authority requires it, or to pr
 Your display name, picture and what you post in public rooms are seen by others. In the privacy settings you choose who sees your profile, who may message or call you, and who sees you online.
 
 ## How long we keep it
-Account data is kept while the account exists. Messages set to expire are deleted by themselves. Security logs are kept for a limited time.
+Account data is kept while the account exists. Private messages leave the server after 30 days at most. Messages set to expire are deleted by themselves. Security logs are kept for a limited time.
 
 ## Deleting your account
 You can delete your account at any time in the app: Me → Security → Delete account, or from {site}/delete-account. Your profile, connections and devices are erased at once; messages you sent earlier stay under "deleted account". Records of payments may be kept as long as the law requires.
 
 ## Security
-Connections are encrypted (HTTPS), passwords are stored hashed, and team access is limited and logged.
+Connections are encrypted (HTTPS), private messages are end-to-end encrypted, passwords are stored hashed, and team access is limited and logged.
 
 ## Children
 The app is for people aged 18 and over. We do not knowingly collect data from younger people, and we delete an account when we learn it belongs to a child.
