@@ -28,6 +28,9 @@ services:
       ADMIN_BASE_URL: https://${ADMIN_DOMAIN}
       CORS_ORIGINS: https://${ADMIN_DOMAIN}
       WEB_DOMAIN: ${WEB_DOMAIN:-}
+      # Translation runs on this server (the "translate" service below); no text leaves it.
+      TRANSLATE_URL: http://translate:5000
+      TRANSLATE_LANGUAGES: ${TRANSLATE_LANGUAGES:-ar,en}
     # The file is read by Node itself, so a "$" in a password keeps its meaning.
     command: ["node", "--env-file=.env", "src/server.js"]
     volumes:
@@ -41,10 +44,21 @@ services:
     restart: unless-stopped
     environment: { API_BASE_URL: "http://backend:4000" }
     depends_on: [backend]
+  # Free translation on our own server (LibreTranslate): Arabic and English. Each language takes about 200 MB of memory;
+  # TRANSLATE_LANGUAGES in /opt/samar/.env changes the list. The first start downloads them (a few minutes).
+  translate:
+    image: libretranslate/libretranslate:latest
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: ${TRANSLATE_LANGUAGES:-ar,en}
+      LT_THREADS: "2"
+      LT_DISABLE_WEB_UI: "true"
+    volumes: ["translate:/home/libretranslate/.local"]
+    mem_limit: 2g
   redis:
     image: redis:7
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
     volumes: ["redis:/data"]
-volumes: { caddy: {}, redis: {} }
+volumes: { caddy: {}, redis: {}, translate: {} }

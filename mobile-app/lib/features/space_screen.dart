@@ -92,7 +92,11 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
         'translate',
         'translate',
         Icons.translate,
-        m.text.isNotEmpty && !mine && translationOn(ref),
+        // Translation lives in private chats and rooms, not in groups.
+        space.kind == 'room' &&
+            m.text.isNotEmpty &&
+            !mine &&
+            translationOn(ref),
       ),
       ('edit', 'edit', Icons.edit_outlined, mine && m.type == 'text' && open),
       (
@@ -373,6 +377,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                       controller: _scroll,
                       myId: myId,
                       onActions: (m) => _actions(space, m),
+                      autoTranslate: space.kind == 'room',
                       header: space.welcome.isEmpty
                           ? null
                           : Note(space.welcome),

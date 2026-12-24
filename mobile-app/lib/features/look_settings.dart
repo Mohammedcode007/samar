@@ -7,6 +7,7 @@ import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../core/translate.dart';
+import 'growth.dart' show featuresProvider;
 import '../shared/widgets.dart';
 
 /// How big the writing is in chats and rooms, tried on a sample, with a way back to the phone's size.
@@ -258,7 +259,13 @@ class TranslateScreen extends ConsumerWidget {
             onChanged: (on) => set(auto: on),
           ),
           Section(s('translateTo')),
-          for (final code in ['', ...translateLanguages])
+          for (final code in [
+            '',
+            ...(ref.watch(featuresProvider).valueOrNull?['translateLanguages']
+                        as List?)
+                    ?.cast<String>() ??
+                fallbackLanguages,
+          ])
             ListTile(
               title: Text(
                 code.isEmpty

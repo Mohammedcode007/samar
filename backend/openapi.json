@@ -65817,7 +65817,7 @@
           "Links and translation"
         ],
         "summary": "Translate a text",
-        "description": "The text goes to the translation service set in TRANSLATE_URL, only when a person asks for it.\n\nRate limit: 30 requests per 60 seconds.",
+        "description": "The text goes to the translation service on our own server (LibreTranslate, TRANSLATE_URL), only when a person asks for it. Nothing is stored but a short-lived cache of the result, under a hash.\n\nRate limit: 60 requests per 60 seconds.",
         "requestBody": {
           "required": true,
           "content": {
@@ -65832,10 +65832,7 @@
                   },
                   "to": {
                     "type": "string",
-                    "enum": [
-                      "ar",
-                      "en"
-                    ]
+                    "pattern": "^[a-z]{2,3}$"
                   }
                 },
                 "required": [
@@ -65864,10 +65861,16 @@
                       "properties": {
                         "text": {
                           "type": "string"
+                        },
+                        "from": {
+                          "nullable": true,
+                          "description": "the language it was in; the same as `to` means nothing to translate",
+                          "type": "string"
                         }
                       },
                       "required": [
-                        "text"
+                        "text",
+                        "from"
                       ],
                       "additionalProperties": false
                     }
@@ -113131,6 +113134,12 @@
                         "features": {
                           "type": "object",
                           "properties": {
+                            "translateLanguages": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "send": {
                               "type": "object",
                               "additionalProperties": {
@@ -113201,6 +113210,7 @@
                             }
                           },
                           "required": [
+                            "translateLanguages",
                             "send",
                             "tweets",
                             "e2e",
@@ -113348,6 +113358,8 @@
                   "CONTENT_RESTRICTED",
                   "CALL_NOT_ALLOWED",
                   "CALL_BUSY",
+                  "TRANSLATE_BUSY",
+                  "TRANSLATE_LANGUAGE",
                   "SEND_OFF",
                   "TWEETS_OFF",
                   "TWEET_WAIT",

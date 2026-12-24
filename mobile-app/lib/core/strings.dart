@@ -1384,21 +1384,17 @@ const strings = <String, (String, String)>{
     'الرسالة دي بلغتك أصلًا',
     'This message is already in your language',
   ),
-  'translateNoLanguage': (
-    'اللغة دي مش متاحة للترجمة على الموبايل',
-    'This language cannot be translated on the phone',
-  ),
-  'translateFailed': (
-    'الترجمة منفعتش. أول مرة لكل لغة محتاجة نت علشان تتحمّل.',
-    'Translation failed. Each language needs internet the first time, to download.',
-  ),
   'translateAbout': (
-    'الترجمة بتحصل على موبايلك نفسه، والكلام مش بيخرج منه لأي سيرفر، فالرسايل المتشفرة بتفضل متشفرة. أول مرة لكل لغة بيتحمّل ملف صغير.',
-    'Translation happens on your phone itself; no words leave it, so encrypted messages stay encrypted. Each language downloads a small file the first time.',
+    'الترجمة مجانية وبتشتغل على سيرفر سمر نفسه، من غير أي شركة تانية. الكلام بيتبعت للترجمة بس لما تطلبها، ومش بيتحفظ.',
+    'Translation is free and runs on Samar\'s own server, with no other company in between. Words are sent only when you ask, and are not kept.',
+  ),
+  'translatePrivateNote': (
+    'رسايل الخاص متشفرة. لما تترجم رسالة، الموبايل بيبعت كلامها لسيرفر سمر علشان يتترجم، والسيرفر مش بيحفظه. نكمّل؟',
+    'Private messages are encrypted. To translate one, your phone sends its words to Samar\'s server, which does not keep them. Continue?',
   ),
   'translateAuto': (
-    'ترجم الرسايل اللي مش بلغتي لوحدها',
-    'Translate other languages by themselves',
+    'ترجم رسايل الغرف اللي مش بلغتي لوحدها',
+    'Translate room messages in other languages by themselves',
   ),
   'translateAutoBody': (
     'الترجمة بتظهر تحت الرسالة الأصلية',

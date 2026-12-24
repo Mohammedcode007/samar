@@ -35,6 +35,7 @@ const schema = z.object({
   WEB_CHECKOUT_URL: optional,
   TRANSLATE_URL: optional,
   TRANSLATE_API_KEY: optional,
+  TRANSLATE_LANGUAGES: z.string().default('ar,en'),
 }).refine(
   (e) => new Set([e.JWT_ACCESS_SECRET, e.JWT_REFRESH_SECRET, e.JWT_ADMIN_SECRET]).size === 3,
   { message: 'JWT secrets must all be different', path: ['JWT_ACCESS_SECRET'] },

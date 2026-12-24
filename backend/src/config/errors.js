@@ -67,6 +67,8 @@ export const ERRORS = {
   CONTENT_RESTRICTED: [403, 'This kind of message is not allowed here.', 'هذا النوع من الرسائل غير مسموح هنا.'],
   CALL_NOT_ALLOWED: [403, 'This person accepts calls only from some people.', 'هذا الشخص لا يستقبل مكالمات منك.'],
   CALL_BUSY: [409, 'This person is in another call.', 'هذا الشخص في مكالمة أخرى.'],
+  TRANSLATE_BUSY: [503, 'Translation is starting or busy. Try again in a moment.', 'الترجمة بتبدأ أو مشغولة. جرّب تاني بعد شوية.'],
+  TRANSLATE_LANGUAGE: [400, 'This language cannot be translated.', 'اللغة دي مش متاحة للترجمة.'],
   SEND_OFF: [403, 'This kind of message is turned off here.', 'النوع ده من الرسايل مقفول هنا.'],
   TWEETS_OFF: [403, 'Posting is turned off for now.', 'النشر مقفول دلوقتي.'],
   TWEET_WAIT: [429, 'Please wait a little before posting again.', 'استنى شوية قبل ما تنشر تاني.'],

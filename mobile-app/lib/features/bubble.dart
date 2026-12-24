@@ -42,6 +42,7 @@ class MessageList extends StatelessWidget {
     this.selected = const {},
     this.onToggle,
     this.header,
+    this.autoTranslate = false,
   });
 
   final List<Message> messages;
@@ -50,6 +51,9 @@ class MessageList extends StatelessWidget {
   final String myId;
   final void Function(Message) onActions;
   final Conversation? chat;
+
+  /// Rooms only: messages in the other language translate by themselves, when the person turned it on.
+  final bool autoTranslate;
   final Set<String> selected;
 
   /// Not null while several messages are being selected.
@@ -92,6 +96,7 @@ class MessageList extends StatelessWidget {
                 MessageBubble(
                   message: m,
                   chat: chat,
+                  autoTranslate: autoTranslate,
                   mine: m.senderId == myId,
                   tight:
                       !newDay &&
@@ -290,24 +295,32 @@ bool translationOn(WidgetRef ref) =>
 Future<void> translateMessage(
   BuildContext context,
   WidgetRef ref,
-  Message m,
-) async {
+  Message m, {
+  bool private = false,
+}) async {
   final notes = ref.read(translationsProvider.notifier);
   final to = ref.read(translateTargetProvider);
   if (ref.read(translationsProvider).containsKey('${m.id}:$to')) {
     notes.hide(m.id);
     return;
   }
+  // A private message is encrypted: say once that translating sends its words to our server.
+  if (private && !ref.read(translateChoiceProvider).privateOk) {
+    final s = context.s;
+    if (!await confirm(context, s('translation'), s('translatePrivateNote'))) {
+      return;
+    }
+    ref.read(translateChoiceProvider.notifier).set(privateOk: true);
+  }
+  if (!context.mounted) return;
   toast(context, context.s('translating'));
   try {
     final out = await notes.of(m.id, m.text);
-    if (out == null && context.mounted)
+    if (out == null && context.mounted) {
       toast(context, context.s('translateSame'));
-  } on NotTranslatable {
-    if (context.mounted) toast(context, context.s('translateNoLanguage'));
-  } catch (_) {
-    // Usually the first download of a language without internet.
-    if (context.mounted) toast(context, context.s('translateFailed'));
+    }
+  } catch (e) {
+    if (context.mounted) toast(context, errorText(context, e));
   }
 }
 
@@ -414,13 +427,14 @@ class MessageBubble extends ConsumerWidget {
     this.selected = false,
     this.onTap,
     this.onLongPress,
+    this.autoTranslate = false,
   });
 
   final Message message;
 
   /// Set in private chats only: receipts and the other person's name come from it.
   final Conversation? chat;
-  final bool mine, tight, selected;
+  final bool mine, tight, selected, autoTranslate;
   final VoidCallback? onTap, onLongPress;
 
   @override
@@ -731,6 +745,7 @@ class MessageBubble extends ConsumerWidget {
     if (original != null &&
         translated == null &&
         !mine &&
+        autoTranslate && // automatic only in rooms; a private message only when asked
         m.state == SendState.sent &&
         ref.watch(translateChoiceProvider).auto &&
         translationOn(ref)) {

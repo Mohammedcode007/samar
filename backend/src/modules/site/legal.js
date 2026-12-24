@@ -30,6 +30,7 @@ export const LEGAL = {
 - النسخة الاحتياطية اختيارية، وتُشفَّر على موبايلك بكلمة سر تختارها أنت ولا نعرفها. إذا نسيتها لا يمكن لأحد استرجاع الرسائل.
 - عند الإبلاغ عن رسالة خاصة، يرسل موبايلك مفتاح تلك الرسالة وحدها مع البلاغ، فيستطيع فريق المراجعة قراءتها هي فقط والتأكد أنها بالضبط ما أُرسل.
 - رسائل الغرف والمجموعات عامة بطبيعتها، وليست مشفّرة من طرف إلى طرف.
+- الترجمة اختيارية وتعمل على خادمنا نفسه دون أي شركة أخرى. إذا طلبت ترجمة رسالة خاصة، يرسل موبايلك نصها إلى خادمنا ليُترجم ثم يُحذف (يبقى ناتج الترجمة في ذاكرة مؤقتة بضع ساعات فقط).
 
 ## كيف نستخدم البيانات
 - تشغيل التطبيق: الحساب، والمحادثات، والغرف، والإشعارات، والمشتريات.
@@ -94,6 +95,7 @@ Voice calls, video calls and live voice in rooms pass through our own voice serv
 - The backup is optional and is encrypted on your phone with a password you choose and we never learn. If you forget it, nobody can bring the messages back.
 - When you report a private message, your phone sends the key of that one message with the report, so the review team can read that message only and check it is exactly what was sent.
 - Room and group messages are public by nature and are not end-to-end encrypted.
+- Translation is optional and runs on our own server, with no other company. When you translate a private message, your phone sends its text to our server to be translated, then it is dropped (the result stays in a temporary cache for a few hours only).
 
 ## How we use data
 - To run the app: your account, chats, rooms, notifications and purchases.

@@ -99,3 +99,40 @@ describe('uploaded frames, entrances and name charms', () => {
     expect(await look()).toMatchObject({ art: 'https://res.cloudinary.com/x/image/upload/fire2.webp', sound: 'https://res.cloudinary.com/x/video/upload/whoosh.m4a' });
   });
 });
+
+describe('translation on our own server', () => {
+  it('asks the translation service, keeps a short cache, and says when there is nothing to do', async () => {
+    const http = await import('node:http');
+    let asked = 0;
+    const fake = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => {
+        asked += 1;
+        const { q, target } = JSON.parse(body);
+        const from = /[a-z]/i.test(q) ? 'en' : 'ar';
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ translatedText: `[${target}] ${q}`, detectedLanguage: { language: from, confidence: 90 } }));
+      });
+    });
+    await new Promise((r) => { fake.listen(0, r); });
+    const { env } = await import('../src/config/env.js');
+    const before = env.TRANSLATE_URL;
+    env.TRANSLATE_URL = `http://127.0.0.1:${fake.address().port}`;
+    try {
+      const a = await newUser('مترجم');
+      expect((await a.as('get', '/config')).data.features).toMatchObject({ translation: true, translateLanguages: expect.arrayContaining(['ar', 'en']) });
+      expect((await a.as('post', '/tools/translate', { text: 'hello', to: 'ar' })).data).toEqual({ text: '[ar] hello', from: 'en' });
+      await a.as('post', '/tools/translate', { text: 'hello', to: 'ar' });
+      expect(asked).toBe(1); // the second time came from the cache
+      expect((await a.as('post', '/tools/translate', { text: 'أهلًا', to: 'ar' })).data).toEqual({ text: 'أهلًا', from: 'ar' });
+      expect((await a.as('post', '/tools/translate', { text: 'x', to: 'zz' })).error.code).toBe('VALIDATION_ERROR');
+      await updateSettings({ translation: { enabled: false } });
+      expect((await a.as('post', '/tools/translate', { text: 'hi', to: 'ar' })).error.code).toBe('TRANSLATE_NOT_CONFIGURED');
+      expect((await a.as('get', '/config')).data.features.translation).toBe(false);
+    } finally {
+      env.TRANSLATE_URL = before;
+      fake.close();
+    }
+  });
+});

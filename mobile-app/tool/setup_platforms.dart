@@ -218,14 +218,6 @@ void main() {
       'minSdk = maxOf(24, flutter.minSdkVersion)',
     ),
   );
-  // The translation plugins (Google ML Kit) are built against Android 36.
-  change(
-    '$app/build.gradle.kts',
-    (s) => s.replaceFirst(
-      'compileSdk = flutter.compileSdkVersion',
-      'compileSdk = maxOf(36, flutter.compileSdkVersion)',
-    ),
-  );
   change('$app/build.gradle.kts', (s) {
     // A block written by an older version of this tool is replaced by the current one.
     const mark = '// Added by tool/setup_platforms.dart';

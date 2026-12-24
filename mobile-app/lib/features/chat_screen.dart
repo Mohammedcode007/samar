@@ -182,7 +182,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         await Clipboard.setData(ClipboardData(text: m.text));
         if (mounted) toast(context, s('copied'));
       case 'translate':
-        await translateMessage(context, ref, m);
+        await translateMessage(context, ref, m, private: true);
       case 'edit':
         setState(() {
           _replyTo = null;

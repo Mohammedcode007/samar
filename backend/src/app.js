@@ -32,7 +32,7 @@ import polls from './modules/polls/polls.js';
 import { rooms } from './modules/spaces/rooms.js';
 import { groups } from './modules/spaces/groups.js';
 import audio, { livekit, livekitWebhook } from './modules/spaces/audio.js';
-import tools, { scheduled } from './modules/extras/extras.js';
+import tools, { scheduled, translateLanguages } from './modules/extras/extras.js';
 import stories from './modules/stories/stories.js';
 import tweets from './modules/tweets/tweets.js';
 import shareTweets from './modules/tweets/share.js';
@@ -65,7 +65,7 @@ system.route({
     app: z.object({ nameAr: z.string(), nameEn: z.string(), maintenance: z.boolean(), minAppVersion: z.string() }),
     registration: z.object({ enabled: z.boolean(), nameMin: z.number(), nameMax: z.number() }),
     messages: z.object({ maxLength: z.number(), editWindowMinutes: z.number(), deleteWindowMinutes: z.number() }),
-    features: z.object({ send: z.record(z.string(), z.record(z.string(), z.boolean())).describe('place → kind → allowed'), tweets: z.object({ enabled: z.boolean(), cooldownMinutes: z.number() }), e2e: z.boolean(), audio: z.boolean(), calls: z.boolean(), video: z.boolean(), stories: z.boolean(), translation: z.boolean(), games: z.boolean(), invite: z.boolean(), families: z.boolean(), match: z.boolean(), earnings: z.boolean(), watch: z.boolean(), meets: z.boolean(), bonds: z.boolean() }),
+    features: z.object({ translateLanguages: z.array(z.string()), send: z.record(z.string(), z.record(z.string(), z.boolean())).describe('place → kind → allowed'), tweets: z.object({ enabled: z.boolean(), cooldownMinutes: z.number() }), e2e: z.boolean(), audio: z.boolean(), calls: z.boolean(), video: z.boolean(), stories: z.boolean(), translation: z.boolean(), games: z.boolean(), invite: z.boolean(), families: z.boolean(), match: z.boolean(), earnings: z.boolean(), watch: z.boolean(), meets: z.boolean(), bonds: z.boolean() }),
     uploads: z.object({ enabled: z.boolean(), imageMb: z.number(), videoMb: z.number(), audioMb: z.number(), documentMb: z.number() }),
   }),
   handler: async () => {
@@ -73,7 +73,7 @@ system.route({
     return {
       app, registration: { enabled: r.enabled, nameMin: r.nameMin, nameMax: r.nameMax },
       messages: { maxLength: m.maxLength, editWindowMinutes: m.editWindowMinutes, deleteWindowMinutes: m.deleteWindowMinutes },
-      features: { send: Object.fromEntries(SEND_PLACES.map((p) => [p, Object.fromEntries(SEND_KINDS.map((k) => [k, send[`${p}${k[0].toUpperCase()}${k.slice(1)}`]]))])), tweets: { enabled: tw.enabled, cooldownMinutes: tw.cooldownMinutes }, e2e: true, audio: a.enabled && livekit.configured(), calls: c.voice && livekit.configured(), video: c.voice && c.video && livekit.configured(), stories: s.enabled, translation: tr.enabled, games: g.enabled, invite: i.enabled, families: f.enabled, match: v.enabled && livekit.configured(), earnings: e.enabled, ...t },
+      features: { translateLanguages: translateLanguages(), send: Object.fromEntries(SEND_PLACES.map((p) => [p, Object.fromEntries(SEND_KINDS.map((k) => [k, send[`${p}${k[0].toUpperCase()}${k.slice(1)}`]]))])), tweets: { enabled: tw.enabled, cooldownMinutes: tw.cooldownMinutes }, e2e: true, audio: a.enabled && livekit.configured(), calls: c.voice && livekit.configured(), video: c.voice && c.video && livekit.configured(), stories: s.enabled, translation: tr.enabled && Boolean(env.TRANSLATE_URL), games: g.enabled, invite: i.enabled, families: f.enabled, match: v.enabled && livekit.configured(), earnings: e.enabled, ...t },
       uploads: { enabled: provider.configured(), ...uploads },
     };
   },

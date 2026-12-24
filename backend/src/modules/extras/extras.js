@@ -79,13 +79,33 @@ links.route({
     return result;
   },
 });
+/** The languages the translation service on this server has loaded (deploy/docker-compose.yml). */
+export const translateLanguages = () => env.TRANSLATE_LANGUAGES.split(',').map((l) => l.trim()).filter(Boolean);
+
 links.route({
-  method: 'post', path: '/translate', summary: 'Translate a text', description: 'The text goes to the translation service set in TRANSLATE_URL, only when a person asks for it.', limit: [30, 60], body: z.object({ text: z.string().trim().min(1).max(4000), to: z.enum(['ar', 'en']) }), response: z.object({ text: z.string() }),
+  method: 'post', path: '/translate', summary: 'Translate a text',
+  description: 'The text goes to the translation service on our own server (LibreTranslate, TRANSLATE_URL), only when a person asks for it. Nothing is stored but a short-lived cache of the result, under a hash.',
+  limit: [60, 60], body: z.object({ text: z.string().trim().min(1).max(4000), to: z.string().regex(/^[a-z]{2,3}$/) }),
+  response: z.object({ text: z.string(), from: z.string().nullable().describe('the language it was in; the same as `to` means nothing to translate') }),
   handler: async ({ body }) => {
-    if (!env.TRANSLATE_URL) throw new AppError('TRANSLATE_NOT_CONFIGURED');
-    const res = await fetch(`${env.TRANSLATE_URL.replace(/\/$/, '')}/translate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10_000), body: JSON.stringify({ q: body.text, source: 'auto', target: body.to, format: 'text', api_key: env.TRANSLATE_API_KEY }) });
-    if (!res.ok) throw new AppError('INTERNAL_ERROR');
-    return { text: (await res.json()).translatedText };
+    const { translation } = await (await import('../settings/settings.js')).getSettings();
+    if (!env.TRANSLATE_URL || !translation.enabled) throw new AppError('TRANSLATE_NOT_CONFIGURED');
+    if (!translateLanguages().includes(body.to)) throw new AppError('VALIDATION_ERROR', { issues: [{ path: 'to', message: 'not loaded on this server' }] });
+    const key = `tr:${crypto.createHash('sha256').update(`${body.to}\u0000${body.text}`).digest('base64url')}`;
+    const kept = await redis.get(key);
+    if (kept) return JSON.parse(kept);
+    let res;
+    try {
+      res = await fetch(`${env.TRANSLATE_URL.replace(/\/$/, '')}/translate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20_000), body: JSON.stringify({ q: body.text, source: 'auto', target: body.to, format: 'text', api_key: env.TRANSLATE_API_KEY }) });
+    } catch {
+      throw new AppError('TRANSLATE_BUSY'); // starting up (it downloads its languages the first time) or too busy
+    }
+    if (!res.ok) throw new AppError(res.status === 400 ? 'TRANSLATE_LANGUAGE' : 'TRANSLATE_BUSY');
+    const answer = await res.json();
+    const from = answer.detectedLanguage?.language ?? null;
+    const out = { text: from === body.to ? body.text : String(answer.translatedText ?? ''), from };
+    await redis.set(key, JSON.stringify(out), 'EX', 6 * 3600);
+    return out;
   },
 });
 
