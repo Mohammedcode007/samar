@@ -18,9 +18,15 @@ class SplashScreen extends StatelessWidget {
 }
 
 /// The same rule as the server, so a mistake shows before anything is sent.
+/// A username as the server keeps it: small letters, and Arabic or Persian digits made plain.
+String cleanUsername(String name) => name.trim().toLowerCase().replaceAllMapped(
+  RegExp('[٠-٩۰-۹]'),
+  (m) => '${(m[0]!.codeUnitAt(0) & 0xF) % 10}',
+);
+
 bool validUsername(String name) =>
     RegExp(r'^[a-z](?:[a-z0-9]|[._](?=[a-z0-9])){2,19}$')
-        .hasMatch(name.trim().toLowerCase());
+        .hasMatch(cleanUsername(name));
 
 class PasswordField extends StatefulWidget {
   const PasswordField(
@@ -104,7 +110,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Keyboards and password managers can fill a field without typing in it, so the button
+    // follows the fields themselves.
+    _username.addListener(_filled);
+    _password.addListener(_filled);
     _guess();
+  }
+
+  void _filled() {
+    if (mounted) setState(() {});
   }
 
   /// Whoever came from the link of a friend finds its code written already, and may remove it.
@@ -122,10 +136,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_ready || _busy) return;
+    if (_busy) return;
+    if (!_ready) {
+      // Say what is missing instead of leaving a button that does nothing.
+      final s = context.s;
+      setState(
+        () => _error = _isNew && !validUsername(_username.text)
+            ? s('usernameBad')
+            : _isNew
+            ? s('passwordHint')
+            : s('fillBoth'),
+      );
+      return;
+    }
     _busy = true;
     final session = ref.read(sessionProvider.notifier);
-    final username = _username.text.trim().toLowerCase();
+    final username = cleanUsername(_username.text);
     try {
       _isNew
           ? await session.register(
@@ -271,7 +297,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         const SizedBox(height: 18),
                         BusyButton(
                           label: s(_isNew ? 'register' : 'login'),
-                          onPressed: _ready ? _submit : null,
+                          onPressed: _submit,
                         ),
                       ],
                       if (error != null)

@@ -570,10 +570,9 @@ class MessageBubble extends ConsumerWidget {
                         if (mine && m.state != SendState.failed)
                           chat != null
                               ? Ticks(m, chat!, color: soft, lit: c.accentText)
+                              // In rooms a message on its way already looks sent: no clock.
                               : Icon(
-                                  m.state == SendState.sending
-                                      ? Icons.schedule
-                                      : Icons.done,
+                                  Icons.done,
                                   size: 14,
                                   color: bare ? c.dim : soft,
                                 ),
@@ -639,7 +638,7 @@ class MessageBubble extends ConsumerWidget {
                   children: [
                     if (mine) Flexible(child: bubble),
                     SizedBox(
-                      width: 42,
+                      width: 52,
                       child: showSender
                           ? InkWell(
                               onTap: () => context.push('/users/${sender.id}'),
@@ -647,9 +646,10 @@ class MessageBubble extends ConsumerWidget {
                                 alignment: mine
                                     ? AlignmentDirectional.topEnd
                                     : AlignmentDirectional.topStart,
+                                // Bigger in rooms, where faces matter more than in a private chat.
                                 child: Avatar.of(
                                   sender,
-                                  size: 32,
+                                  size: 42,
                                   role: m.role,
                                 ),
                               ),

@@ -83,6 +83,9 @@ class SpaceState {
 }
 
 /// One open room or group. The server decides everything; this only shows it and asks.
+/// What the list knew about a place, kept when it is tapped, so the place opens at once.
+final spaceHints = <String, Json>{};
+
 class SpaceController
     extends AutoDisposeFamilyAsyncNotifier<SpaceState, SpaceKey> {
   Api get _api => ref.read(apiProvider);
@@ -138,14 +141,24 @@ class SpaceController
     _alive = null;
   }
 
-  /// The place as it was last seen, from the pages kept on the phone.
+  /// The place as it was last seen, from the pages kept on the phone, or from the list it was opened from.
   SpaceState? _kept() {
-    final space = _api.seen(path);
+    final space = _api.seen(path) ?? spaceHints[path];
     if (space is! Map) return null;
     final s = Space(arg.kind, asJson(space));
     if (!s.joined) return null;
-    final page = _api.seen('$path/messages', {'limit': 40});
-    if (page is! Map) return null;
+    // A room I went out of starts clean when I come back (the server drops what was said before),
+    // so old messages are not shown for a moment and then taken away.
+    final inside = ref.read(socketProvider).insideRooms.contains(arg.id);
+    final page = arg.kind == 'room' && !inside
+        ? null
+        : _api.seen('$path/messages', {'limit': 40});
+    if (page is! Map) {
+      return SpaceState(
+        space: s,
+        log: const MessageLog.empty().merge(const [], hasOlder: false),
+      );
+    }
     try {
       final data = asJson(page);
       return SpaceState(

@@ -1378,6 +1378,10 @@ const strings = <String, (String, String)>{
   'backupPasswordShort': ('8 حروف على الأقل', 'At least 8 characters'),
   'backupPasswordMismatch': ('الاتنين مش زي بعض', 'They do not match'),
   'notNow': ('مش دلوقتي', 'Not now'),
+  'fillBoth': (
+    'اكتب اسم المستخدم وكلمة السر',
+    'Type the username and the password',
+  ),
   'translated': ('مترجمة', 'Translated'),
   'translating': ('بيترجم…', 'Translating…'),
   'translateSame': (

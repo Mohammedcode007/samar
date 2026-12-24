@@ -247,7 +247,10 @@ class SpaceTile extends StatelessWidget {
       ),
       // The flag stands at the far end of the row, facing the name.
       trailing: _end(context, flag),
-      onTap: () => context.push(space.path),
+      onTap: () {
+        spaceHints[space.path] = space.json;
+        context.push(space.path);
+      },
     );
     final framed = space.frame == null
         ? tile

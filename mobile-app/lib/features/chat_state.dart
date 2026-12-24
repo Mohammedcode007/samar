@@ -608,9 +608,11 @@ class ChatController extends AutoDisposeFamilyAsyncNotifier<ChatState, String> {
         now == null
             ? fresh
             : fresh.copyWith(
+                // The server says whether anything is older than its newest page; what this
+                // phone kept is already on screen, so nothing more is waiting to load.
                 log: now.log.merge(
                   fresh.log.messages,
-                  hasOlder: now.log.hasOlder || fresh.log.hasOlder,
+                  hasOlder: fresh.log.hasOlder,
                 ),
               ),
       );
