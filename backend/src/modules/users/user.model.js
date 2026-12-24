@@ -75,7 +75,9 @@ const userSchema = new Schema({
   renameCount: { type: Number, default: 0 },
   // Accounts the server runs: 'helper' is the bot people write to; 'member' fills a room for its creator.
   nameMark: { type: String, default: null }, // what stands beside the name: auto (null), none, pet, status, family, vip or badge:<id>
-  botRole: { type: String, enum: [null, 'helper', 'member'], default: null },
+  botRole: { type: String, enum: [null, 'helper', 'member', 'desk'], default: null },
+  rank: { type: Schema.Types.ObjectId, default: null }, // from the dashboard (ranks); shown on the profile
+  transferPinHash: { type: String, default: null, select: false }, // the code a transfer rank types in «إدارة سمر»
   botOwner: { type: Schema.Types.ObjectId, default: null },
   botRoom: { type: Schema.Types.ObjectId, default: null, index: true },
   lastSeenAt: { type: Date, default: Date.now, index: true },

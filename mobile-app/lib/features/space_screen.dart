@@ -450,7 +450,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                                 ? 'askToJoin'
                                 : 'join',
                           ),
-                          onPressed: () => _space.act('POST', '/join'),
+                          onPressed: () => joinOrUnlock(context, _space.act),
                         ),
                 ),
               ),
@@ -849,6 +849,18 @@ class SpaceInfoScreen extends ConsumerWidget {
             link(Icons.image_outlined, 'changePhoto', () => image('image')),
             link(Icons.panorama_outlined, 'changeCover', () => image('cover')),
             toggle('lock', space.locked, 'locked'),
+            if (space.isRoom && space.creatorId == ref.watch(myIdProvider))
+              ListTile(
+                leading: Icon(
+                  space.hasPassword ? Icons.lock : Icons.lock_open_outlined,
+                  color: space.hasPassword ? context.colors.warm : null,
+                ),
+                title: Text(s('roomPassword')),
+                subtitle: Text(
+                  s(space.hasPassword ? 'roomPasswordOn' : 'roomPasswordOff'),
+                ),
+                onTap: () => setRoomPassword(context, space, act),
+              ),
             toggle('readOnly', space.readOnly, 'readOnly'),
             toggle('blockLinks', space.blockLinks, 'blockLinks'),
             SwitchListTile(
@@ -1122,6 +1134,22 @@ class _SpaceMembersState extends ConsumerState<SpaceMembersScreen> {
     },
   );
 
+  Future<void> _addByName(Space space) async {
+    final initial = _state == 'banned'
+        ? 'banned'
+        : switch (widget.list) {
+            'owners' => 'super_admin',
+            'admins' => 'admin',
+            _ => 'member',
+          };
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _RosterDialog(space: space, path: _path, initial: initial),
+    );
+    if (done == true && mounted) setState(() => _version++);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -1138,7 +1166,17 @@ class _SpaceMembersState extends ConsumerState<SpaceMembersScreen> {
             if (space.can('ban')) 'banned',
           ];
     final roles = _roles[widget.list];
+    final canAdd = _state == 'banned'
+        ? space.can('ban')
+        : _state == 'active' && space.can('assignRoles');
     return Scaffold(
+      floatingActionButton: canAdd
+          ? FloatingActionButton.extended(
+              onPressed: () => _addByName(space),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(s('addByName')),
+            )
+          : null,
       appBar: AppBar(
         title: Text(
           s(widget.list == null ? 'membersTitle' : 'list.${widget.list}'),
@@ -1954,4 +1992,296 @@ class _BoostBannerState extends State<BoostBanner>
       ),
     );
   }
+}
+
+/// Puts anyone on a list by username: a rank below mine, or a ban. They need not be in the room.
+class _RosterDialog extends ConsumerStatefulWidget {
+  const _RosterDialog({
+    required this.space,
+    required this.path,
+    required this.initial,
+  });
+  final Space space;
+  final String path, initial;
+  @override
+  ConsumerState<_RosterDialog> createState() => _RosterDialogState();
+}
+
+class _RosterDialogState extends ConsumerState<_RosterDialog> {
+  final _name = TextEditingController();
+  late String _role = widget.initial;
+  int _hours = 0;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  List<String> get _choices => [
+    if (widget.space.can('assignRoles'))
+      for (final e in placeRanks[widget.space.kind]!.entries)
+        if (e.value < widget.space.rank) e.key,
+    if (widget.space.can('ban')) 'banned',
+  ];
+
+  Future<void> _save() async {
+    final name = _name.text.trim().replaceFirst('@', '');
+    if (name.length < 2) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(apiProvider).post('${widget.path}/roster', {
+        'username': name,
+        'role': _role,
+        if (_role == 'banned') 'hours': _hours,
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final choices = _choices;
+    if (!choices.contains(_role) && choices.isNotEmpty) _role = choices.first;
+    return AlertDialog(
+      title: Text(s('addByName')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s('addByNameBody'), style: context.text.bodySmall),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            autofocus: true,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: s('username'),
+              prefixText: '@',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final r in choices)
+                ChoiceChip(
+                  label: Text(s(r == 'banned' ? 'rosterBan' : 'role.$r')),
+                  selected: _role == r,
+                  onSelected: (_) => setState(() => _role = r),
+                ),
+            ],
+          ),
+          if (_role == 'banned') ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final h in const [0, 1, 24, 168])
+                  ChoiceChip(
+                    label: Text(
+                      h == 0
+                          ? s('forever')
+                          : s('hours', {'n': context.number(h)}),
+                    ),
+                    selected: _hours == h,
+                    onSelected: (_) => setState(() => _hours = h),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(s('cancel')),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _save,
+          child: _busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(s('add')),
+        ),
+      ],
+    );
+  }
+}
+
+/// Joins; a room closed with a password asks for it first.
+Future<void> joinOrUnlock(
+  BuildContext context,
+  Future<dynamic> Function(String method, String tail, [Object? body]) act,
+) async {
+  try {
+    await act('POST', '/join');
+  } on ApiException catch (e) {
+    if (e.code != 'ROOM_PASSWORD' || !context.mounted) rethrow;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _PasswordDialog(
+        unlock: (p) => act('POST', '/unlock', {'password': p}),
+      ),
+    );
+  }
+}
+
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog({required this.unlock});
+  final Future<dynamic> Function(String password) unlock;
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _text = TextEditingController();
+  String? _error;
+  bool _busy = false, _hide = true;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    if (_text.text.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.unlock(_text.text);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(context, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final warm = context.colors.warm;
+    return AlertDialog(
+      icon: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: warm.withValues(alpha: .14),
+        ),
+        child: Icon(Icons.lock_rounded, color: warm, size: 30),
+      ),
+      title: Text(s('roomLocked')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            s('roomLockedBody'),
+            textAlign: TextAlign.center,
+            style: context.text.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _text,
+            autofocus: true,
+            obscureText: _hide,
+            textAlign: TextAlign.center,
+            onSubmitted: (_) => _go(),
+            decoration: InputDecoration(
+              hintText: s('password'),
+              errorText: _error,
+              suffixIcon: IconButton(
+                icon: Icon(_hide ? Icons.visibility : Icons.visibility_off),
+                onPressed: () => setState(() => _hide = !_hide),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s('cancel')),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _go,
+          child: _busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(s('enter')),
+        ),
+      ],
+    );
+  }
+}
+
+/// The creator closes the room with a password, changes it, or opens it again.
+Future<void> setRoomPassword(
+  BuildContext context,
+  Space space,
+  Future<dynamic> Function(String method, String tail, [Object? body]) act,
+) async {
+  final s = context.s;
+  final text = TextEditingController();
+  final pick = await showDialog<String?>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(s('roomPassword')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(s('roomPasswordBody'), style: c.text.bodySmall),
+          const SizedBox(height: 12),
+          TextField(
+            controller: text,
+            autofocus: true,
+            maxLength: 32,
+            decoration: InputDecoration(hintText: s('roomPasswordNew')),
+          ),
+        ],
+      ),
+      actions: [
+        if (space.hasPassword)
+          TextButton(
+            onPressed: () => Navigator.pop(c, ''),
+            child: Text(s('roomPasswordRemove')),
+          ),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(s('cancel'))),
+        FilledButton(
+          onPressed: () {
+            if (text.text.trim().length >= 4)
+              Navigator.pop(c, text.text.trim());
+          },
+          child: Text(s('save')),
+        ),
+      ],
+    ),
+  );
+  text.dispose();
+  if (pick == null || !context.mounted) return;
+  await attempt(
+    context,
+    () => act('PUT', '/password', {'password': pick.isEmpty ? null : pick}),
+    done: s(pick.isEmpty ? 'roomPasswordRemoved' : 'roomPasswordSaved'),
+  );
 }

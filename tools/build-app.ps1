@@ -71,8 +71,16 @@ if (-not $NoInstall) {
 
 if (-not $NoUpload) {
   Step 'الرفع على رابط التحميل'
-  scp $apk "${Server}:/opt/samar/backend/downloads/samar.apk"
-  if ($LASTEXITCODE) { Fail 'الرفع فشل.' }
-  ssh $Server 'chmod 644 /opt/samar/backend/downloads/samar.apk'
+  # Up to three tries, to a side name first: a cut connection never leaves a broken file on the link.
+  $keep = @('-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8')
+  $sent = $false
+  for ($try = 1; $try -le 3 -and -not $sent; $try++) {
+    if ($try -gt 1) { Write-Host "الاتصال اتقطع. محاولة $try من 3..." -ForegroundColor Yellow }
+    scp @keep $apk "${Server}:/opt/samar/backend/downloads/samar.apk.part"
+    $sent = ($LASTEXITCODE -eq 0)
+  }
+  if (-not $sent) { Fail 'الرفع فشل 3 مرات. النسخة القديمة لسه على الرابط زي ما هي. جرّب تاني بعد شوية.' }
+  # One command: the new file takes the old one's place in one step.
+  ssh @keep $Server 'cd /opt/samar/backend/downloads && chmod 644 samar.apk.part && mv -f samar.apk.part samar.apk'
   Write-Host 'الرابط: https://api.2-24-75-147.sslip.io/download/samar.apk' -ForegroundColor Green
 }

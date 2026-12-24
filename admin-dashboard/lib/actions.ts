@@ -143,6 +143,11 @@ export async function grantPlan(_: State, f: FormData): Promise<State> { return 
 export async function setPublishing(_: State, f: FormData): Promise<State> { const tier = str(f, 'tier'); return run('تم حفظ صلاحية النشر.', () => api('/admin/subscriptions/publishing', { method: 'POST', body: { userId: str(f, 'userId'), tier: tier && tier !== 'suspended' ? tier : null, suspended: tier === 'suspended', days: Number(str(f, 'days') || 0), reason: str(f, 'reason') } })); }
 export async function assignBadge(_: State, f: FormData): Promise<State> { const revoke = str(f, 'mode') === 'revoke'; return run(revoke ? 'تم سحب الشارة.' : 'تم منح الشارة.', () => api(`/admin/user-badges${revoke ? '/revoke' : ''}`, { method: 'POST', body: { userId: str(f, 'userId'), badgeId: str(f, 'badgeId'), reason: str(f, 'reason') } })); }
 
+export async function setRank(_: State, f: FormData): Promise<State> {
+  const pin = str(f, 'pin');
+  return run('تم حفظ الرتبة.', () => api(`/admin/ranks/users/${str(f, 'userId')}`, { method: 'PUT', body: { rankId: str(f, 'rankId') || null, ...(pin && { pin }) } }));
+}
+
 export async function chargeCoins(_: State, f: FormData): Promise<State> {
   let shown = '';
   const state = await run('', async () => {

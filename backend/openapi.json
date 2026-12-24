@@ -7118,6 +7118,7 @@
                       "profile_music",
                       "entrance",
                       "visit_effect",
+                      "rank_badge",
                       "bubble",
                       "message_font",
                       "chat_theme",
@@ -7506,6 +7507,7 @@
                       "profile_music",
                       "entrance",
                       "visit_effect",
+                      "rank_badge",
                       "bubble",
                       "message_font",
                       "chat_theme",
@@ -16437,6 +16439,1011 @@
         }
       }
     },
+    "/api/v1/admin/catalog/ranks": {
+      "get": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "List ranks, with the form description",
+        "description": "Admin permission: `catalog.read`.\n\nCursor pagination: send `nextCursor` from the previous page as `cursor`; `null` means the end.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        },
+                        "nextCursor": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "form": {}
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor",
+                        "label",
+                        "form"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Add to ranks",
+        "description": "Admin permission: `catalog.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{2,40}$",
+                    "description": "اسم قصير بالإنجليزي، مثلًا merchant أو support"
+                  },
+                  "nameAr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "nameEn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "animationUrl": {
+                    "default": "",
+                    "description": "رمز الرتبة المتحرك (Lottie JSON)، يظهر في البروفايل",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "imageUrl": {
+                    "default": "",
+                    "description": "أو صورة (PNG/WebP/GIF)",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "default": "#F5AD4B",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "transferCoins": {
+                    "default": false,
+                    "description": "صاحب الرتبة يقدر يحوّل كوينز لأي حد من شات «إدارة سمر» بكوده السري",
+                    "type": "boolean"
+                  },
+                  "dailyLimit": {
+                    "default": 0,
+                    "description": "أقصى كوينز يحوّلها في اليوم (٠ = مفيش تحويل)",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "active": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "key",
+                  "nameAr",
+                  "nameEn"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/ranks/{id}": {
+      "patch": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Change one of ranks",
+        "description": "Admin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{2,40}$",
+                    "description": "اسم قصير بالإنجليزي، مثلًا merchant أو support"
+                  },
+                  "nameAr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "nameEn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "animationUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "imageUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "transferCoins": {
+                    "type": "boolean"
+                  },
+                  "dailyLimit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Remove one of ranks",
+        "description": "Archived, not erased: people who own it keep it.\n\nAdmin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/ranking-art": {
+      "get": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "List ranking-art, with the form description",
+        "description": "Admin permission: `catalog.read`.\n\nCursor pagination: send `nextCursor` from the previous page as `cursor`; `null` means the end.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        },
+                        "nextCursor": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "form": {}
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor",
+                        "label",
+                        "form"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Add to ranking-art",
+        "description": "Admin permission: `catalog.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "place": {
+                    "type": "string",
+                    "enum": [
+                      "first",
+                      "second",
+                      "third",
+                      "header"
+                    ],
+                    "description": "الأول، التاني، التالت، أو فوق الصفحة"
+                  },
+                  "animationUrl": {
+                    "default": "",
+                    "description": "Lottie JSON أو صورة متحركة",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "active": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "place"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/ranking-art/{id}": {
+      "patch": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Change one of ranking-art",
+        "description": "Admin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "place": {
+                    "type": "string",
+                    "enum": [
+                      "first",
+                      "second",
+                      "third",
+                      "header"
+                    ],
+                    "description": "الأول، التاني، التالت، أو فوق الصفحة"
+                  },
+                  "animationUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Remove one of ranking-art",
+        "description": "Archived, not erased: people who own it keep it.\n\nAdmin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/saved-replies": {
       "get": {
         "tags": [
@@ -18832,6 +19839,7 @@
                 "profile_music",
                 "entrance",
                 "visit_effect",
+                "rank_badge",
                 "bubble",
                 "message_font",
                 "chat_theme",
@@ -19430,6 +20438,7 @@
                 "profile_music",
                 "entrance",
                 "visit_effect",
+                "rank_badge",
                 "bubble",
                 "message_font",
                 "chat_theme",
@@ -23656,6 +24665,869 @@
                       },
                       "required": [
                         "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ranks/top-art": {
+      "get": {
+        "tags": [
+          "Ranks"
+        ],
+        "summary": "The moving art of the leaderboard page: first, second, third and the header",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "place": {
+                                "type": "string"
+                              },
+                              "animationUrl": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "place",
+                              "animationUrl"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ranks/agents/top": {
+      "get": {
+        "tags": [
+          "Ranks"
+        ],
+        "summary": "Agents by coins transferred",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "user": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "publicId": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "avatarUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "deleted": {
+                                    "type": "boolean"
+                                  },
+                                  "online": {
+                                    "nullable": true,
+                                    "type": "boolean"
+                                  },
+                                  "lastSeenAt": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "look": {
+                                    "type": "object",
+                                    "properties": {
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": {},
+                                        "description": "slot → render data of the equipped item"
+                                      },
+                                      "badges": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "nameAr": {
+                                              "type": "string"
+                                            },
+                                            "nameEn": {
+                                              "type": "string"
+                                            },
+                                            "icon": {
+                                              "type": "string"
+                                            },
+                                            "imageUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "animationUrl": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "color": {
+                                              "type": "string"
+                                            },
+                                            "rarity": {
+                                              "type": "string"
+                                            },
+                                            "emblem": {
+                                              "type": "string"
+                                            },
+                                            "colors": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "nameAr",
+                                            "nameEn",
+                                            "icon",
+                                            "imageUrl",
+                                            "animationUrl",
+                                            "color",
+                                            "rarity",
+                                            "emblem",
+                                            "colors"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "vip": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "level": {
+                                        "type": "number"
+                                      },
+                                      "family": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "tag": {
+                                            "type": "string"
+                                          },
+                                          "emblem": {
+                                            "type": "string"
+                                          },
+                                          "colors": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "tag",
+                                          "emblem",
+                                          "colors"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "mark": {
+                                        "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
+                                      }
+                                    },
+                                    "required": [
+                                      "items",
+                                      "badges",
+                                      "vip",
+                                      "level",
+                                      "family",
+                                      "mark"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "bot": {
+                                    "type": "boolean",
+                                    "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "publicId",
+                                  "username",
+                                  "displayName",
+                                  "avatarUrl",
+                                  "verified",
+                                  "deleted",
+                                  "online",
+                                  "lastSeenAt",
+                                  "look",
+                                  "bot"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "total": {
+                                "type": "number"
+                              },
+                              "count": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "user",
+                              "total",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ranks/users/{userId}": {
+      "put": {
+        "tags": [
+          "Admin ranks"
+        ],
+        "summary": "Give a rank (or null to take it away), and the transfer code",
+        "description": "Admin permission: `wallet.adjust`.\n\nRate limit: 60 requests per 60 seconds.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rankId": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "pin": {
+                    "description": "the code the agent types; leave it out to keep the old one",
+                    "type": "string",
+                    "pattern": "^\\d{4,8}$"
+                  }
+                },
+                "required": [
+                  "rankId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rank": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "nameAr": {
+                              "type": "string"
+                            },
+                            "nameEn": {
+                              "type": "string"
+                            },
+                            "animationUrl": {
+                              "type": "string"
+                            },
+                            "imageUrl": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "nameAr",
+                            "nameEn",
+                            "animationUrl",
+                            "imageUrl",
+                            "color"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hasPin": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "rank",
+                        "hasPin"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin ranks"
+        ],
+        "summary": "A user's rank",
+        "description": "Admin permission: `users.read`.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rank": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "nameAr": {
+                              "type": "string"
+                            },
+                            "nameEn": {
+                              "type": "string"
+                            },
+                            "animationUrl": {
+                              "type": "string"
+                            },
+                            "imageUrl": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "nameAr",
+                            "nameEn",
+                            "animationUrl",
+                            "imageUrl",
+                            "color"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hasPin": {
+                          "type": "boolean"
+                        },
+                        "today": {
+                          "type": "object",
+                          "properties": {
+                            "coins": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "coins",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "rank",
+                        "hasPin",
+                        "today"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ranks/transfers": {
+      "get": {
+        "tags": [
+          "Admin ranks"
+        ],
+        "summary": "Agent transfers, newest first, with totals",
+        "description": "Admin permission: `wallet.read`.",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "coins": {
+                                "type": "number"
+                              },
+                              "rankName": {
+                                "type": "string"
+                              },
+                              "ref": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "agent": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "displayName"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "receiver": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "displayName"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "coins",
+                              "rankName",
+                              "ref",
+                              "createdAt",
+                              "agent",
+                              "receiver"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "total": {
+                          "type": "object",
+                          "properties": {
+                            "coins": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "coins",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "agents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "coins": {
+                                "type": "number"
+                              },
+                              "count": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username",
+                              "coins",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "agents"
                       ],
                       "additionalProperties": false
                     }
@@ -35871,6 +37743,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -36016,6 +37892,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "category",
                               "country",
@@ -36114,6 +37991,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -36259,6 +38140,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "category",
                               "country",
@@ -36604,6 +38486,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -36749,6 +38635,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "category",
                               "country",
@@ -36987,6 +38874,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -37132,6 +39023,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -37304,6 +39196,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -37449,6 +39345,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -37723,6 +39620,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -37868,6 +39769,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -38155,6 +40057,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -38300,6 +40206,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -38482,6 +40389,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -38627,6 +40538,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -40427,6 +42339,545 @@
         }
       }
     },
+    "/api/v1/rooms/{id}/roster": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Put an account on a list by its username: a role, or a ban",
+        "description": "Rate limit: 60 requests per 600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "super_admin",
+                      "admin",
+                      "moderator",
+                      "member",
+                      "banned"
+                    ]
+                  },
+                  "hours": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8760
+                  },
+                  "reason": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "username",
+                  "role"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "avatarUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            },
+                            "deleted": {
+                              "type": "boolean"
+                            },
+                            "online": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lastSeenAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "look": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": {},
+                                  "description": "slot → render data of the equipped item"
+                                },
+                                "badges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "nameAr": {
+                                        "type": "string"
+                                      },
+                                      "nameEn": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "type": "string"
+                                      },
+                                      "imageUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "animationUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string"
+                                      },
+                                      "emblem": {
+                                        "type": "string"
+                                      },
+                                      "colors": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nameAr",
+                                      "nameEn",
+                                      "icon",
+                                      "imageUrl",
+                                      "animationUrl",
+                                      "color",
+                                      "rarity",
+                                      "emblem",
+                                      "colors"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "vip": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "type": "number"
+                                },
+                                "family": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "tag": {
+                                      "type": "string"
+                                    },
+                                    "emblem": {
+                                      "type": "string"
+                                    },
+                                    "colors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "tag",
+                                    "emblem",
+                                    "colors"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
+                                }
+                              },
+                              "required": [
+                                "items",
+                                "badges",
+                                "vip",
+                                "level",
+                                "family",
+                                "mark"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "publicId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "verified",
+                            "deleted",
+                            "online",
+                            "lastSeenAt",
+                            "look",
+                            "bot"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "role": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "user",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/password": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Close with a password, change it, or open again (null); creator only",
+        "description": "The creator always enters without it. A new password asks everyone else again.\n\nRate limit: 20 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/unlock": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Type the password once; joins too when needed",
+        "description": "Rate limit: 10 requests per 600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "pending"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rooms/{id}/members/{userId}/mute": {
       "post": {
         "tags": [
@@ -42026,6 +44477,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -42171,6 +44626,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -50226,6 +52682,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -50371,6 +52831,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "category",
                         "country",
@@ -50564,6 +53025,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -50633,6 +53098,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "keepDays"
                             ],
@@ -50824,6 +53290,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -50893,6 +53363,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -51047,6 +53518,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -51116,6 +53591,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -51343,6 +53819,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -51412,6 +53892,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -51681,6 +54162,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -51750,6 +54235,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -51914,6 +54400,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -51983,6 +54473,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -53335,6 +55826,544 @@
           },
           "403": {
             "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{id}/roster": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Put an account on a list by its username: a role, or a ban",
+        "description": "Rate limit: 60 requests per 600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "moderator",
+                      "member",
+                      "banned"
+                    ]
+                  },
+                  "hours": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8760
+                  },
+                  "reason": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "username",
+                  "role"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "avatarUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            },
+                            "deleted": {
+                              "type": "boolean"
+                            },
+                            "online": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lastSeenAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "look": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": {},
+                                  "description": "slot → render data of the equipped item"
+                                },
+                                "badges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "nameAr": {
+                                        "type": "string"
+                                      },
+                                      "nameEn": {
+                                        "type": "string"
+                                      },
+                                      "icon": {
+                                        "type": "string"
+                                      },
+                                      "imageUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "animationUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string"
+                                      },
+                                      "emblem": {
+                                        "type": "string"
+                                      },
+                                      "colors": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nameAr",
+                                      "nameEn",
+                                      "icon",
+                                      "imageUrl",
+                                      "animationUrl",
+                                      "color",
+                                      "rarity",
+                                      "emblem",
+                                      "colors"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "vip": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "type": "number"
+                                },
+                                "family": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "tag": {
+                                      "type": "string"
+                                    },
+                                    "emblem": {
+                                      "type": "string"
+                                    },
+                                    "colors": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "tag",
+                                    "emblem",
+                                    "colors"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mark": {
+                                  "description": "the one thing shown beside the name: { type: pet|badge|status|family|vip, … } or null"
+                                }
+                              },
+                              "required": [
+                                "items",
+                                "badges",
+                                "vip",
+                                "level",
+                                "family",
+                                "mark"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "bot": {
+                              "type": "boolean",
+                              "description": "an account the server runs; shown with 🤖 unless the team turned that off"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "publicId",
+                            "username",
+                            "displayName",
+                            "avatarUrl",
+                            "verified",
+                            "deleted",
+                            "online",
+                            "lastSeenAt",
+                            "look",
+                            "bot"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "role": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "user",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{id}/password": {
+      "put": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Close with a password, change it, or open again (null); creator only",
+        "description": "The creator always enters without it. A new password asks everyone else again.\n\nRate limit: 20 requests per 3600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{id}/unlock": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Type the password once; joins too when needed",
+        "description": "Rate limit: 10 requests per 600 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "pending"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -54945,6 +57974,10 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "hasPassword": {
+                          "type": "boolean",
+                          "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                        },
                         "me": {
                           "type": "object",
                           "properties": {
@@ -55014,6 +58047,7 @@
                         "blockedTypes",
                         "blockLinks",
                         "createdAt",
+                        "hasPassword",
                         "me",
                         "keepDays"
                       ],
@@ -78810,6 +81844,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -78955,6 +81993,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "category",
                               "country",
@@ -79049,6 +82088,10 @@
                               "createdAt": {
                                 "type": "string"
                               },
+                              "hasPassword": {
+                                "type": "boolean",
+                                "description": "Closed with a password: the creator enters freely, everyone else types it once"
+                              },
                               "me": {
                                 "type": "object",
                                 "properties": {
@@ -79118,6 +82161,7 @@
                               "blockedTypes",
                               "blockLinks",
                               "createdAt",
+                              "hasPassword",
                               "me",
                               "keepDays"
                             ],
@@ -106341,6 +109385,44 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "rank": {
+                          "nullable": true,
+                          "description": "given by the team; shown with its moving symbol",
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "nameAr": {
+                              "type": "string"
+                            },
+                            "nameEn": {
+                              "type": "string"
+                            },
+                            "animationUrl": {
+                              "type": "string"
+                            },
+                            "imageUrl": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "nameAr",
+                            "nameEn",
+                            "animationUrl",
+                            "imageUrl",
+                            "color"
+                          ],
+                          "additionalProperties": false
+                        },
                         "stats": {
                           "nullable": true,
                           "type": "object",
@@ -106388,6 +109470,7 @@
                         "city",
                         "gender",
                         "joinedAt",
+                        "rank",
                         "stats"
                       ],
                       "additionalProperties": false
@@ -113350,6 +116433,9 @@
                   "NOT_MEMBER",
                   "SPACE_BANNED",
                   "NOT_IN_ROOM",
+                  "ROOM_PASSWORD",
+                  "ROOM_PASSWORD_WRONG",
+                  "RANK_NO_TRANSFER",
                   "CREATOR_ONLY",
                   "SPACE_MUTED",
                   "READ_ONLY",

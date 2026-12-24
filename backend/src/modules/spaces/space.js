@@ -58,6 +58,8 @@ export function defineSpace(cfg) {
     locked: { type: Boolean, default: false }, readOnly: { type: Boolean, default: false }, slowSeconds: { type: Number, default: 0 },
     blockedTypes: { type: [String], default: [] }, blockLinks: { type: Boolean, default: false },
     permissions: { type: Schema.Types.Mixed, default: {} },
+    // A password the creator sets: everyone else types it once; a new password asks everyone again.
+    passwordHash: { type: String, default: null }, passKey: { type: String, default: null },
     guard: { type: Schema.Types.Mixed, default: {} }, // the automatic moderator; what is missing takes its default
     status: { type: String, enum: ['active', 'removed'], default: 'active' },
     ...cfg.extra,
@@ -72,6 +74,7 @@ export function defineSpace(cfg) {
     clearedSeq: { type: Number, default: 0 }, // what came before my last exit is gone for me
     invitedBy: Schema.Types.ObjectId, mutedUntil: { type: Date, default: null }, bannedUntil: { type: Date, default: null },
     readSeq: { type: Number, default: 0 }, silent: { type: Boolean, default: false }, joinedAt: { type: Date, default: Date.now },
+    passKey: { type: String, default: null }, // matches the space's while the password I typed is still the one
   }, { timestamps: true, collection: `${kind}_members` });
   memberSchema.index({ space: 1, user: 1 }, { unique: true });
   memberSchema.index({ user: 1, state: 1, _id: -1 });
@@ -134,6 +137,7 @@ export function defineSpace(cfg) {
       // A private group must not even confirm that it exists.
       throw new AppError(cfg.guestRead(space) ? 'NOT_MEMBER' : 'NOT_FOUND');
     }
+    if (space.passKey && !sameId(space.creator ?? space.owner, userId) && !member?.staff && member?.passKey !== space.passKey) throw new AppError('ROOM_PASSWORD');
     if (action && !can(space, member, action)) throw new AppError('FORBIDDEN');
     return { space, member };
   }
@@ -144,6 +148,7 @@ export function defineSpace(cfg) {
   const SpaceDto = z.object({
     id: z.string(), name: z.string(), description: z.string(), rules: z.string(), welcome: z.string(), imageUrl: z.string().nullable(), coverUrl: z.string().nullable(), ownerId: z.string(), creatorId: z.string(),
     joinMode: z.string(), maxMembers: z.number(), memberCount: z.number(), lastSeq: z.number(), lastMessageAt: z.string(), locked: z.boolean(), readOnly: z.boolean(), slowSeconds: z.number(), blockedTypes: z.array(z.string()), blockLinks: z.boolean(), createdAt: z.string(),
+    hasPassword: z.boolean().describe('Closed with a password: the creator enters freely, everyone else types it once'),
     me: z.object({ state: z.string().nullable(), role: z.string().nullable(), rank: z.number().describe('I can act on people whose rank is lower'), can: z.array(z.string()), unread: z.number(), silent: z.boolean(), mutedUntil: z.string().nullable() }),
     ...cfg.view,
   });
@@ -156,7 +161,7 @@ export function defineSpace(cfg) {
       const acting = team ? { staff: true } : m;
       return {
         id: s._id, name: s.name, description: s.description, rules: s.rules, welcome: s.welcome, imageUrl: s.imageUrl, coverUrl: s.coverUrl, ownerId: s.owner, creatorId: s.creator ?? s.owner, joinMode: s.joinMode, maxMembers: s.maxMembers, memberCount: s.memberCount,
-        lastSeq: s.lastSeq, lastMessageAt: s.lastMessageAt, locked: s.locked, readOnly: s.readOnly, slowSeconds: s.slowSeconds, blockedTypes: s.blockedTypes, blockLinks: s.blockLinks, createdAt: s.createdAt,
+        lastSeq: s.lastSeq, lastMessageAt: s.lastMessageAt, locked: s.locked, readOnly: s.readOnly, slowSeconds: s.slowSeconds, blockedTypes: s.blockedTypes, blockLinks: s.blockLinks, createdAt: s.createdAt, hasPassword: Boolean(s.passKey),
         me: { state: m?.state === 'left' ? null : m?.state ?? null, role: active ? m.role : null, rank: rank(acting), can: active || team ? [...ACTIONS.filter((a) => (a !== 'audio' && a !== 'boost') || kind === 'room').filter((a) => can(s, acting, a)), ...(rank(acting) >= cfg.guardRank ? ['guard'] : [])] : [], unread: active ? Math.max(0, s.lastSeq - m.readSeq) : 0, silent: m?.silent ?? false, mutedUntil: m?.mutedUntil ?? null },
         ...extra(s),
       };
@@ -352,11 +357,12 @@ export function defineSpace(cfg) {
     await cfg.onLeave?.(space, userId);
     await redis.del(`entrance:${space._id}:${userId}`); // the next entrance is a real one
   }
-  async function join(user, spaceId, { invited = false } = {}) {
+  async function join(user, spaceId, { invited = false, passed = false } = {}) {
     const space = await getSpace(spaceId);
     const m = await getMember(spaceId, user._id);
     if (m?.state === 'active') return 'active';
     const team = cfg.teamManages && await managesRooms(user._id);
+    if (space.passKey && !passed && !team && !sameId(space.creator ?? space.owner, user._id)) throw new AppError('ROOM_PASSWORD');
     if (m?.state === 'banned' && !team) throw new AppError('SPACE_BANNED', { until: m.bannedUntil });
     const welcome = invited || team || m?.state === 'invited';
     if (!welcome && space.joinMode === 'invite') throw new AppError(cfg.guestRead(space) ? 'FORBIDDEN' : 'NOT_FOUND');
@@ -704,6 +710,76 @@ export function defineSpace(cfg) {
       return OK;
     },
   });
+  // ---------- Lists by hand ----------
+  // Anyone can be put on a list by username, inside the place or not: as a member, with a role below
+  // mine, or banned. Taking them off is the usual remove, role and unban.
+  const LIST_ROLES = Object.keys(roles).filter((r) => r !== 'owner');
+  api.route({
+    method: 'post', path: '/:id/roster', summary: 'Put an account on a list by its username: a role, or a ban', limit: [60, 600], params: byId,
+    body: z.object({ username: z.string().trim().min(2).max(40), role: z.enum([...LIST_ROLES, 'banned']), hours: z.number().int().min(0).max(8760).default(0), reason }),
+    response: z.object({ user: UserCard, role: z.string() }),
+    handler: async ({ user, params, body }) => {
+      const name = body.username.replace(/^@/, '').toLowerCase();
+      const target = await User.findOne({ $or: [{ username: name }, { publicId: name }], status: 'active' }).select('_id botRole').lean();
+      if (!target || target.botRole) throw new AppError('USER_NOT_FOUND');
+      const ban = body.role === 'banned';
+      const { space, member, target: there } = await over(user, { id: params.id, userId: target._id }, ban ? 'ban' : 'assignRoles');
+      if (ban) {
+        await dropMember(space, target._id, { state: 'banned', role: 'member', bannedUntil: body.hours ? new Date(Date.now() + body.hours * 36e5) : null });
+        await log(space, user._id, 'ban', target._id, { hours: body.hours, byHand: true }, body.reason);
+        await announce(space, user._id, 'ban', target._id, body.hours);
+      } else {
+        if (roles[body.role] >= rank(member)) throw new AppError('FORBIDDEN');
+        if (there?.state === 'banned') await Member.deleteOne({ _id: there._id });
+        if (there?.state !== 'active') {
+          await activateMember(space, target._id, body.role);
+          // Put there by the team: the password does not stop them.
+          if (space.passKey) await Member.updateOne({ space: space._id, user: target._id }, { passKey: space.passKey });
+        } else await Member.updateOne({ _id: there._id }, { role: body.role });
+        await log(space, user._id, 'role', target._id, { from: there?.state === 'active' ? there.role : null, to: body.role, byHand: true });
+        if (body.role !== 'member') await announce(space, user._id, 'role', target._id, body.role);
+        tellMember(space, target._id, 'active');
+        await notify({ user: target._id, kind, data: { event: 'space_role', route: `/${plural}/${space._id}`, name: space.name } });
+      }
+      return { user: (await publicCards([target._id])).get(String(target._id)), role: body.role };
+    },
+  });
+
+  // ---------- Password ----------
+  const hashPassword = (password, salt = crypto.randomBytes(16).toString('base64url')) => `${salt}:${crypto.scryptSync(password, salt, 32).toString('base64url')}`;
+  const samePassword = (password, stored) => {
+    const [salt, hash] = String(stored).split(':');
+    const made = Buffer.from(hashPassword(password, salt).split(':')[1]);
+    const kept = Buffer.from(hash ?? '');
+    return made.length === kept.length && crypto.timingSafeEqual(made, kept);
+  };
+  api.route({
+    method: 'put', path: '/:id/password', summary: 'Close with a password, change it, or open again (null); creator only', limit: [20, 3600], params: byId,
+    description: 'The creator always enters without it. A new password asks everyone else again.',
+    body: z.object({ password: z.string().min(4).max(32).nullable() }), response: ok,
+    handler: async ({ user, params, body }) => {
+      const space = await getSpace(params.id);
+      if (!sameId(space.creator ?? space.owner, user._id)) throw new AppError('CREATOR_ONLY');
+      await Space.updateOne({ _id: space._id }, body.password ? { passwordHash: hashPassword(body.password), passKey: crypto.randomBytes(12).toString('base64url') } : { passwordHash: null, passKey: null });
+      await log(space, user._id, body.password ? 'password_on' : 'password_off', null);
+      emitTo(channel(space._id), `${kind}:update`, { id: String(space._id) });
+      return OK;
+    },
+  });
+  api.route({
+    method: 'post', path: '/:id/unlock', summary: 'Type the password once; joins too when needed', limit: [10, 600], params: byId,
+    body: z.object({ password: z.string().min(1).max(32) }), response: z.object({ state: z.enum(['active', 'pending']) }),
+    handler: async ({ user, params, body }) => {
+      const space = await getSpace(params.id);
+      if (!space.passKey) return { state: (await getMember(space._id, user._id))?.state === 'active' ? 'active' : await join(user, params.id) };
+      if (!samePassword(body.password, space.passwordHash)) throw new AppError('ROOM_PASSWORD_WRONG');
+      const m = await getMember(space._id, user._id);
+      const state = m?.state === 'active' ? 'active' : await join(user, params.id, { passed: true });
+      await Member.updateOne({ space: space._id, user: user._id }, { passKey: space.passKey });
+      return { state };
+    },
+  });
+
   api.route({
     method: 'post', path: '/:id/members/:userId/mute', summary: 'Mute for some minutes (0 lifts it)', params: byUser, body: z.object({ minutes: z.number().int().min(0).max(525600), reason }), response: ok,
     handler: async ({ user, params, body }) => {

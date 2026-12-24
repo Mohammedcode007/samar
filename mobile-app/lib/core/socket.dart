@@ -123,6 +123,9 @@ class SocketService {
   final insideRooms = <String>{};
   Set<String> _asked = {};
 
+  /// Signed in and meant to be connected (the reconnect bar shows only then).
+  bool get wanted => _wanted;
+
   void start() {
     if (_wanted) return;
     _wanted = true;

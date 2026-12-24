@@ -25,6 +25,7 @@ export const SLOTS = {
   name_color: 'name_color', message_color: 'message_color', name_animation: 'name_animation', name_style: 'name_style', name_decoration: 'name_decoration',
   frame: 'frame', cover: 'cover', background: 'background', profile_theme: 'profile_theme', profile_effect: 'profile_effect', profile_layout: 'profile_layout',
   status_icon: 'status_icon', name_pet: 'name_pet', profile_music: 'profile_music', entrance: 'entrance', visit_effect: 'visit_effect',
+  rank_badge: 'rank_badge', // a VIP crest bought in the store, shown big on the profile
   bubble: 'bubble', message_font: 'message_font', chat_theme: 'chat_theme', wallpaper: 'wallpaper', send_animation: 'send_animation', receive_animation: 'receive_animation',
   read_indicator: 'read_indicator', typing_indicator: 'typing_indicator', audio_effect: 'audio_effect',
   room_theme: 'room:theme', room_decoration: 'room:decoration', room_frame: 'room:frame', room_name: 'room:name', room_badge: 'room:badge',
@@ -127,6 +128,20 @@ export const RESOURCES = {
   'season-rewards': { model: 'SeasonReward', collection: 'season_rewards', label: 'جوائز المواسم', schema: z.object({ season: id, ...name, icon: text(16), points: z.number().int().min(1).max(10_000_000).describe('نقاط الموسم المطلوبة'), coins: coins.default(0), badge: id.nullable().default(null), product: id.nullable().default(null), ...order }), check: async (r) => (await Catalog.seasons.exists({ _id: r.season }) ? null : 'season') },
   'help-topics': { model: 'HelpTopic', collection: 'help_topics', label: 'شرح help في حساب المارشنت', unique: 'key', schema: z.object({ key: z.string().regex(/^[a-z0-9_]{2,40}$/), ...name, icon: text(16), section: z.enum(['app', 'games']).default('app'), textAr: z.string().trim().min(3).max(3000), textEn: z.string().trim().min(3).max(3000), keywords: z.array(z.string().trim().min(1).max(40)).max(30).default([]).describe('كلمات يكتبها المستخدم فيصله هذا الشرح، كلمة في كل سطر'), ...order }) },
   announcements: { model: 'Announcement', collection: 'announcements', label: 'الإعلانات', schema: z.object({ titleAr: z.string().min(1).max(120), titleEn: z.string().min(1).max(120), bodyAr: text(1000), bodyEn: text(1000), imageUrl: url, link: text(300), ...window, ...order }) },
+  ranks: {
+    model: 'Rank', collection: 'ranks', label: 'الرتب', unique: 'key',
+    schema: z.object({
+      key: z.string().regex(/^[a-z0-9_]{2,40}$/).describe('اسم قصير بالإنجليزي، مثلًا merchant أو support'), ...name,
+      animationUrl: url.describe('رمز الرتبة المتحرك (Lottie JSON)، يظهر في البروفايل'), imageUrl: url.describe('أو صورة (PNG/WebP/GIF)'), color,
+      transferCoins: z.boolean().default(false).describe('صاحب الرتبة يقدر يحوّل كوينز لأي حد من شات «إدارة سمر» بكوده السري'),
+      dailyLimit: z.number().int().min(0).max(100_000_000).default(0).describe('أقصى كوينز يحوّلها في اليوم (٠ = مفيش تحويل)'),
+      ...order,
+    }),
+  },
+  'ranking-art': {
+    model: 'RankingArt', collection: 'ranking_art', label: 'زينة صفحة الترتيب', unique: 'place',
+    schema: z.object({ place: z.enum(['first', 'second', 'third', 'header']).describe('الأول، التاني، التالت، أو فوق الصفحة'), animationUrl: url.describe('Lottie JSON أو صورة متحركة'), ...order }),
+  },
   'saved-replies': { model: 'SavedReply', collection: 'saved_replies', label: 'ردود الدعم الجاهزة', schema: z.object({ title: z.string().min(1).max(80), text: z.string().min(1).max(2000), ...order }) },
   'support-categories': { model: 'SupportCategory', collection: 'support_categories', label: 'أقسام الدعم', unique: 'key', schema: z.object({ key: z.string().regex(/^[a-z_]{2,40}$/), ...name, priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'), ...order }) },
 };

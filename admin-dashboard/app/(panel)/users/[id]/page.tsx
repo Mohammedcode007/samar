@@ -5,7 +5,7 @@ import { ChargeForm } from '@/components/charge-form';
 import { ActionForm } from '@/components/client';
 import { ReportCard } from '@/components/report-card';
 import { Avatar, StatusTag, Tabs } from '@/components/ui';
-import { adjustWallet, assignBadge, changeItem, changeRooms, eraseContent, fixProfile, freezeWallet, grantPlan, resetPassword, restrict, revokeDevice, revokeSessions, setLimits, setPublishing, setStatus, verify } from '@/lib/actions';
+import { setRank, adjustWallet, assignBadge, changeItem, changeRooms, eraseContent, fixProfile, freezeWallet, grantPlan, resetPassword, restrict, revokeDevice, revokeSessions, setLimits, setPublishing, setStatus, verify } from '@/lib/actions';
 import { ApiError, allowed, api, requirePermission, type AdminUser, type Audit, type Page, type Report } from '@/lib/api';
 import { ACTIONS, FEATURES, LEDGER, SPACE_ROLES, dateTime, num } from '@/lib/format';
 
@@ -22,6 +22,7 @@ type Belongings = {
 type Wallet = { balance: number; purchased: number; promo: number; spent: number; bought: number; frozen: boolean };
 type Entry = { id: string; type: string; amount: number; balanceAfter: number; note: string | null; createdAt: string };
 type Named = { items: { id: string; nameAr: string }[] };
+type RankInfo = { rank: { id: string; nameAr: string } | null; hasPin: boolean; today: { coins: number; count: number } };
 
 const Reason = () => <label className="block"><span className="label">السبب (يُحفظ في السجل)</span><input className="field" name="reason" required minLength={3} maxLength={300} /></label>;
 const Hours = ({ label, value = 0 }: { label: string; value?: number }) => <label className="block"><span className="label">{label}</span><input className="field" type="number" name="hours" min={0} defaultValue={value} /></label>;
@@ -66,6 +67,8 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   const plans = items && may('subscriptions.manage') && catalog ? (await api<Named>('/admin/catalog/plans?limit=50')).items : null;
   const badges = items && may('badges.assign') && catalog ? (await api<Named>('/admin/catalog/badges?limit=100')).items : null;
   const products = items && may('badges.assign') && catalog ? await allProducts() : null;
+  const ranks = items && may('wallet.adjust') && catalog ? (await api<Named>('/admin/catalog/ranks?limit=100')).items : null;
+  const rankInfo = items ? await api<RankInfo>(`/admin/ranks/users/${u.id}`).catch(() => null) : null;
 
   return (
     <>
@@ -135,6 +138,9 @@ export default async function UserPage({ params, searchParams }: { params: Promi
       {items && <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="الشارات">{b.badges.length ? <ul className="mb-4 divide-y divide-line text-sm">{b.badges.map((x) => <li key={x.id} className="flex justify-between gap-3 py-2"><span>{x.icon} {x.nameAr}</span><span className="text-dim">{SOURCES[x.source]}{x.expiresAt && `، حتى ${dateTime(x.expiresAt)}`}</span></li>)}</ul> : <p className="mb-4 text-sm text-dim">لا يملك شارات.</p>}
           {badges && <ActionForm action={assignBadge} submit="تطبيق" tone="plain">{uid}<label className="block"><span className="label">الشارة</span><select className="field" name="badgeId">{badges.map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}</select></label><select className="field" name="mode" aria-label="منح أو سحب"><option value="give">منح</option><option value="revoke">سحب</option></select><Reason /></ActionForm>}</Card>
+        {rankInfo && <Card title="الرتبة" note={rankInfo.rank ? `الآن: ${rankInfo.rank.nameAr}${rankInfo.hasPin ? '، وعنده كود تحويل' : ''}. حوّل النهارده ${num(rankInfo.today.coins)} كوينز في ${num(rankInfo.today.count)} تحويل.` : 'ملوش رتبة.'}>
+          {ranks && <ActionForm action={setRank} submit="حفظ" tone="plain">{uid}<label className="block"><span className="label">الرتبة</span><select className="field" name="rankId" defaultValue={rankInfo.rank?.id ?? ''}><option value="">بدون رتبة</option>{ranks.map((r) => <option key={r.id} value={r.id}>{r.nameAr}</option>)}</select></label>
+            <label className="block"><span className="label">كود التحويل (٤ إلى ٨ أرقام، فاضي = زي ما هو)</span><input className="field" name="pin" inputMode="numeric" pattern="[0-9]{4,8}" dir="ltr" autoComplete="off" /><span className="mt-1 block text-xs text-dim">الوكيل يكتبه في شات «إدارة سمر»: تحويل 500 @username الكود. ابعته له بنفسك، مش في الشات.</span></label></ActionForm>}</Card>}
         <Card title="منتجات المتجر">{b.items.length ? <ul className="mb-4 max-h-72 divide-y divide-line overflow-y-auto text-sm">{b.items.map((x) => <li key={x.id} className="flex justify-between gap-3 py-2"><span>{x.nameAr}{x.quantity > 1 && ` ×${num(x.quantity)}`}</span><span className="text-dim">{x.expiresAt ? `حتى ${dateTime(x.expiresAt)}` : 'دائم'}</span></li>)}</ul> : <p className="mb-4 text-sm text-dim">لم يشترِ شيئًا.</p>}
           {products && <ActionForm action={changeItem} submit="تطبيق" tone="plain">{hidden}<label className="block"><span className="label">المنتج</span><select className="field" name="productId">{[...b.items.filter((x) => !products.some((p) => p.id === x.productId)).map((x) => ({ id: x.productId, nameAr: x.nameAr })), ...products].map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}</select></label><select className="field" name="mode" aria-label="منح أو سحب"><option value="give">منح مجانًا</option><option value="take">سحب</option></select><Reason /></ActionForm>}</Card>
         {plans && <Card title="الاشتراك" note={b.plan ? `${b.plan.nameAr}، حتى ${dateTime(b.plan.expiresAt)}` : 'لا يوجد اشتراك الآن.'}><ActionForm action={grantPlan} submit="تطبيق" tone="plain">{uid}<label className="block"><span className="label">الخطة</span><select className="field" name="planId"><option value="">إنهاء الاشتراك الحالي</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}</select></label><Reason /></ActionForm></Card>}

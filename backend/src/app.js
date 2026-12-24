@@ -1,4 +1,5 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
@@ -53,6 +54,7 @@ import together, { watchPages } from './modules/growth/together.js';
 import match from './modules/growth/match.js';
 import earnings, { adminEarnings } from './modules/growth/earnings.js';
 import help from './modules/growth/help.js';
+import ranks, { adminRanks } from './modules/growth/ranks.js';
 import calls, { adminCalls } from './modules/chats/calls.js';
 import e2e from './modules/chats/e2e.js';
 import { adminSite, sitePages } from './modules/site/site.js';
@@ -80,7 +82,7 @@ system.route({
 });
 
 export const modules = [system, auth, users, social, chats, calls, e2e, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, shareTweets, support, search, scheduled, tools, announcements, music,
-  games, battles, growth, referral, families, together, match, earnings, help, adminPlay, adminReferrals, adminFamilies, adminEarnings, adminCalls, adminSite,
+  games, battles, growth, referral, families, together, match, earnings, help, ranks, adminRanks, adminPlay, adminReferrals, adminFamilies, adminEarnings, adminCalls, adminSite,
   catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, broadcasts, platform, admin];
 
 export function createApp() {
@@ -106,6 +108,8 @@ export function createApp() {
   app.get('/docs.json', (_req, res) => res.json(spec));
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
 
+  // Moving symbols made for Samar (ranks, leaderboard). Phones and the dashboard load them from here.
+  app.use('/art', express.static(fileURLToPath(new URL('./art', import.meta.url)), { maxAge: '7d', setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin') }));
   app.use(publicPages, watchPages, sitePages);
   for (const m of modules) app.use(m.base, m.router);
   openToSocket(modules);

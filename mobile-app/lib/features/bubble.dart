@@ -538,7 +538,13 @@ class MessageBubble extends ConsumerWidget {
     final sender = m.sender;
     final me = ref.watch(meLookProvider);
     final look = mine ? me : sender?.look ?? chat?.peer.look;
-    final gradient = gradientOf(look?.item('bubble'));
+    final bubbleLook = look?.item('bubble');
+    final gradient = gradientOf(bubbleLook);
+    // VIP bubbles: a gold edge and a small moving shield on the corner.
+    final edge = gradient == null
+        ? null
+        : colorsOf([bubbleLook?['border']]).firstOrNull;
+    final ornament = gradient == null ? null : bubbleLook?['art'] as String?;
     // Store bubbles are dark by rule, so white text is always readable on them.
     final fg = gradient != null
         ? Colors.white
@@ -589,90 +595,100 @@ class MessageBubble extends ConsumerWidget {
               ],
             ),
           ),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth:
-                MediaQuery.sizeOf(context).width * (chat == null ? .8 : .76),
-          ),
-          child: DecoratedBox(
-            decoration: bare
-                ? const BoxDecoration()
-                : BoxDecoration(
-                    color: mine ? c.mine : c.panel,
-                    gradient: gradient,
-                    border: m.announcement
-                        ? Border.all(color: c.warm, width: 1.5)
-                        // Someone named me here: it stands out.
-                        : chat == null &&
-                              !mine &&
-                              (m.raw?['mentions'] as List?)?.contains(
-                                    ref.watch(myIdProvider),
-                                  ) ==
-                                  true
-                        ? Border.all(color: c.accent, width: 1.5)
-                        : null,
-                    borderRadius: BorderRadiusDirectional.only(
-                      topStart: round,
-                      topEnd: round,
-                      bottomStart: side ? round : point,
-                      bottomEnd: side ? point : round,
+        _Ornament(
+          art: ornament,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  MediaQuery.sizeOf(context).width * (chat == null ? .8 : .76),
+            ),
+            child: DecoratedBox(
+              decoration: bare
+                  ? const BoxDecoration()
+                  : BoxDecoration(
+                      color: mine ? c.mine : c.panel,
+                      gradient: gradient,
+                      border: m.announcement
+                          ? Border.all(color: c.warm, width: 1.5)
+                          // Someone named me here: it stands out.
+                          : chat == null &&
+                                !mine &&
+                                (m.raw?['mentions'] as List?)?.contains(
+                                      ref.watch(myIdProvider),
+                                    ) ==
+                                    true
+                          ? Border.all(color: c.accent, width: 1.5)
+                          : edge != null && !bare
+                          ? Border.all(color: edge, width: 1.4)
+                          : null,
+                      borderRadius: BorderRadiusDirectional.only(
+                        topStart: round,
+                        topEnd: round,
+                        bottomStart: side ? round : point,
+                        bottomEnd: side ? point : round,
+                      ),
                     ),
-                  ),
-            child: Padding(
-              padding: bare
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.fromLTRB(11, 6, 11, 4),
-              child: IntrinsicWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (m.forwarded && !m.deleted)
-                      Text(
-                        context.s('forwarded'),
-                        style: context.text.labelSmall?.copyWith(color: soft),
-                      ),
-                    if (m.announcement)
-                      Text(
-                        context.s('announcement'),
-                        style: context.text.labelSmall?.copyWith(color: soft),
-                      ),
-                    if (reply != null)
-                      _Quote(
-                        reply,
-                        color: fg,
-                        name:
-                            reply['senderName'] as String? ??
-                            (reply['senderId'] == chat?.peer.id
-                                ? chat!.peer.displayName
-                                : ref.watch(meProvider)?.displayName ?? ''),
-                      ),
-                    ..._content(context, ref, fg, soft, body),
-                    const SizedBox(height: 2),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (m.pinned)
-                          Icon(Icons.push_pin, size: 12, color: soft),
-                        if (m.expiresAt != null)
-                          Icon(Icons.timer_outlined, size: 12, color: soft),
+              child: Padding(
+                padding: bare
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.fromLTRB(11, 6, 11, 4),
+                child: IntrinsicWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (m.forwarded && !m.deleted)
                         Text(
-                          ' ${m.edited && !m.deleted ? '${context.s('edited')} ' : ''}${context.time(m.createdAt)} ',
-                          style: context.text.labelSmall?.copyWith(
-                            color: bare ? c.dim : soft,
-                          ),
+                          context.s('forwarded'),
+                          style: context.text.labelSmall?.copyWith(color: soft),
                         ),
-                        if (mine && m.state != SendState.failed)
-                          chat != null
-                              ? Ticks(m, chat!, color: soft, lit: c.accentText)
-                              // In rooms a message on its way already looks sent: no clock.
-                              : Icon(
-                                  Icons.done,
-                                  size: 14,
-                                  color: bare ? c.dim : soft,
-                                ),
-                      ],
-                    ),
-                  ],
+                      if (m.announcement)
+                        Text(
+                          context.s('announcement'),
+                          style: context.text.labelSmall?.copyWith(color: soft),
+                        ),
+                      if (reply != null)
+                        _Quote(
+                          reply,
+                          color: fg,
+                          name:
+                              reply['senderName'] as String? ??
+                              (reply['senderId'] == chat?.peer.id
+                                  ? chat!.peer.displayName
+                                  : ref.watch(meProvider)?.displayName ?? ''),
+                        ),
+                      ..._content(context, ref, fg, soft, body),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (m.pinned)
+                            Icon(Icons.push_pin, size: 12, color: soft),
+                          if (m.expiresAt != null)
+                            Icon(Icons.timer_outlined, size: 12, color: soft),
+                          Text(
+                            ' ${m.edited && !m.deleted ? '${context.s('edited')} ' : ''}${context.time(m.createdAt)} ',
+                            style: context.text.labelSmall?.copyWith(
+                              color: bare ? c.dim : soft,
+                            ),
+                          ),
+                          if (mine && m.state != SendState.failed)
+                            chat != null
+                                ? Ticks(
+                                    m,
+                                    chat!,
+                                    color: soft,
+                                    lit: c.accentText,
+                                  )
+                                // In rooms a message on its way already looks sent: no clock.
+                                : Icon(
+                                    Icons.done,
+                                    size: 14,
+                                    color: bare ? c.dim : soft,
+                                  ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1487,4 +1503,31 @@ class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
       ],
     ),
   );
+}
+
+/// The moving shield a VIP bubble wears on its top corner.
+class _Ornament extends StatelessWidget {
+  const _Ornament({required this.art, required this.child});
+  final String? art;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = art;
+    if (a == null || a.isEmpty) return child;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          PositionedDirectional(
+            top: -14,
+            end: -8,
+            child: IgnorePointer(child: ArtView(a, size: 28)),
+          ),
+        ],
+      ),
+    );
+  }
 }

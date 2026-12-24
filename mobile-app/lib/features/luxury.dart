@@ -319,6 +319,16 @@ class _EntryMessageState extends ConsumerState<EntryMessageScreen> {
 }
 
 /// Who spent the most, who bought the most, who gave and who received. Inside a room: its supporters.
+/// The moving art the team uploads for the leaderboard: first, second, third and header.
+final rankingArtProvider = FutureProvider<Map<String, String>>((ref) async {
+  final data = asJson(await ref.read(apiProvider).get('/ranks/top-art'));
+  return {
+    for (final a in mapList(data['items'], (j) => j))
+      if ((a['animationUrl'] as String? ?? '').isNotEmpty)
+        a['place'] as String: a['animationUrl'] as String,
+  };
+});
+
 class TopScreen extends ConsumerStatefulWidget {
   const TopScreen({super.key, this.roomId});
   final String? roomId;
@@ -339,6 +349,12 @@ class _TopScreenState extends ConsumerState<TopScreen> {
 
   Future<({List<Json> rows, Json? me})> _load() async {
     final api = ref.read(apiProvider);
+    if (_by == 'agents') {
+      final page = asJson(
+        await api.get('/ranks/agents/top', query: {'days': _days}),
+      );
+      return (rows: mapList(page['items'], (j) => j), me: null);
+    }
     if (_by == 'sent' || _by == 'received') {
       final rows = await api.get(
         '/gifts/leaderboard',
@@ -395,6 +411,7 @@ class _TopScreenState extends ConsumerState<TopScreen> {
                 ('all', 'top.all'),
                 ('store', 'top.store'),
               ],
+              if (widget.roomId == null) ('agents', 'agentsTop'),
               ...const [('sent', 'top.sent'), ('received', 'top.received')],
             ],
             _by,
@@ -422,6 +439,8 @@ class _TopScreenState extends ConsumerState<TopScreen> {
                 if (data == null) return loader;
                 if (data.rows.isEmpty) return EmptyState(s('nobodyYet'));
                 final rest = data.rows.skip(3).toList();
+                final art =
+                    ref.watch(rankingArtProvider).valueOrNull ?? const {};
                 return ListView(
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
@@ -429,22 +448,37 @@ class _TopScreenState extends ConsumerState<TopScreen> {
                       padding: const EdgeInsets.all(14),
                       child: Precious(
                         padding: const EdgeInsets.fromLTRB(8, 18, 8, 16),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        child: Column(
                           children: [
-                            for (final place in const [2, 1, 3])
-                              Expanded(
-                                child: place > data.rows.length
-                                    ? const SizedBox.shrink()
-                                    : Appear(
-                                        index: place * 3,
-                                        from: 40,
-                                        child: _Winner(
-                                          data.rows[place - 1],
-                                          place,
-                                        ),
-                                      ),
+                            if (art['header'] case final h?)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: SizedBox(height: 96, child: ArtView(h)),
                               ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (final place in const [2, 1, 3])
+                                  Expanded(
+                                    child: place > data.rows.length
+                                        ? const SizedBox.shrink()
+                                        : Appear(
+                                            index: place * 3,
+                                            from: 40,
+                                            child: _Winner(
+                                              data.rows[place - 1],
+                                              place,
+                                              art:
+                                                  art[const {
+                                                    1: 'first',
+                                                    2: 'second',
+                                                    3: 'third',
+                                                  }[place]],
+                                            ),
+                                          ),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -496,9 +530,12 @@ class _TopScreenState extends ConsumerState<TopScreen> {
 }
 
 class _Winner extends StatelessWidget {
-  const _Winner(this.row, this.place);
+  const _Winner(this.row, this.place, {this.art});
   final Json row;
   final int place;
+
+  /// From the dashboard: a moving crown, flames, wings… above the picture.
+  final String? art;
   @override
   Widget build(BuildContext context) {
     final u = UserCard.fromJson(asJson(row['user']));
@@ -516,11 +553,18 @@ class _Winner extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (art != null)
+              SizedBox.square(
+                dimension: place == 1 ? 62 : 48,
+                child: ArtView(art!),
+              ),
             Avatar(
               name: u.displayName,
               url: u.avatarUrl,
               size: size,
-              frame: {'style': place == 1 ? 'crown' : 'ring', 'colors': metal},
+              frame: art != null
+                  ? null
+                  : {'style': place == 1 ? 'crown' : 'ring', 'colors': metal},
             ),
             const SizedBox(height: 6),
             Text(

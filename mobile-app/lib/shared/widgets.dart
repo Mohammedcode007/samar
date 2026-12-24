@@ -21,8 +21,10 @@ class ArtView extends StatelessWidget {
     this.size,
     this.moving = true,
     this.fallback,
+    this.fit = BoxFit.contain,
   });
   final String url;
+  final BoxFit fit;
 
   /// Null: fills the box it is given.
   final double? size;
@@ -40,7 +42,7 @@ class ArtView extends StatelessWidget {
         url,
         width: size,
         height: size,
-        fit: BoxFit.contain,
+        fit: fit,
         animate: moving && !context.still,
         errorBuilder: (_, __, ___) => empty,
       );
@@ -49,7 +51,7 @@ class ArtView extends StatelessWidget {
       imageUrl: url,
       width: size,
       height: size,
-      fit: BoxFit.contain,
+      fit: fit,
       errorWidget: (_, __, ___) => empty,
     );
   }

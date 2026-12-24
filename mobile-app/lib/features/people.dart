@@ -764,6 +764,10 @@ class ProfileScreen extends ConsumerWidget {
     final effect =
         p.user.look.item('profile_effect')?['effect'] as String? ??
         p.user.look.item('visit_effect')?['effect'] as String?;
+    // A welcome drawn for VIP (falling stars, lights) plays instead of the built-in one.
+    final effectArt =
+        p.user.look.item('profile_effect')?['art'] as String? ??
+        p.user.look.item('visit_effect')?['art'] as String?;
     final page = Scaffold(
       appBar: AppBar(
         actions: [
@@ -801,6 +805,10 @@ class ProfileScreen extends ConsumerWidget {
               stats: p.stats,
               onStat: (k) => context.push('/users/$id/$k'),
             ),
+            if (p.user.look.item('rank_badge')?['art'] case final String crest
+                when crest.isNotEmpty)
+              VipCrest(crest),
+            if (p.rank != null) RankRibbon(p.rank!),
             if (!r.self && !r.blockedByMe)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -854,7 +862,11 @@ class ProfileScreen extends ConsumerWidget {
         : Stack(
             children: [
               page,
-              Positioned.fill(child: FxOnce(effect, seconds: 6)),
+              Positioned.fill(
+                child: effectArt != null && effectArt.isNotEmpty
+                    ? ArtOnce(effectArt, seconds: 6)
+                    : FxOnce(effect, seconds: 6),
+              ),
             ],
           );
   }
@@ -903,4 +915,128 @@ String? placeText(BuildContext context, String? city, String? country) {
     if (pair != null) context.s.arabic ? pair.$1 : pair.$2,
   ];
   return parts.isEmpty ? null : parts.join(context.s.arabic ? '، ' : ', ');
+}
+
+/// The rank the team gave, with its moving symbol.
+class RankRibbon extends StatelessWidget {
+  const RankRibbon(this.rank, {super.key});
+  final Json rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final hex = (rank['color'] as String? ?? '#F5AD4B').replaceFirst('#', '');
+    final tone = Color(int.tryParse('FF$hex', radix: 16) ?? 0xFFF5AD4B);
+    final art = (rank['animationUrl'] as String?)?.isNotEmpty == true
+        ? rank['animationUrl'] as String
+        : rank['imageUrl'] as String? ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 16, 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(40),
+            gradient: LinearGradient(
+              colors: [
+                tone.withValues(alpha: .26),
+                tone.withValues(alpha: .08),
+              ],
+            ),
+            border: Border.all(color: tone.withValues(alpha: .55)),
+            boxShadow: [
+              BoxShadow(color: tone.withValues(alpha: .25), blurRadius: 14),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 46,
+                child: art.isEmpty
+                    ? Icon(Icons.workspace_premium, color: tone, size: 30)
+                    : ArtView(art, size: 46),
+              ),
+              const SizedBox(width: 6),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s('rankTitle'),
+                    style: context.text.labelSmall?.copyWith(
+                      color: tone.withValues(alpha: .9),
+                    ),
+                  ),
+                  Text(
+                    localName(rank, s.arabic),
+                    style: context.text.titleSmall?.copyWith(
+                      color: tone,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A VIP crest bought in the store: big, moving, under the profile header.
+class VipCrest extends StatelessWidget {
+  const VipCrest(this.url, {super.key});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 2, bottom: 4),
+    child: Center(child: Appear(from: 24, child: ArtView(url, size: 150))),
+  );
+}
+
+/// A moving picture over the page for a few seconds, then it fades away.
+class ArtOnce extends StatefulWidget {
+  const ArtOnce(this.url, {super.key, this.seconds = 6});
+  final String url;
+  final double seconds;
+  @override
+  State<ArtOnce> createState() => _ArtOnceState();
+}
+
+class _ArtOnceState extends State<ArtOnce> {
+  bool _shown = true, _gone = false;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(Duration(milliseconds: (widget.seconds * 1000).round()), () {
+      if (!mounted) return;
+      setState(() => _shown = false);
+      _t = Timer(const Duration(milliseconds: 700), () {
+        if (mounted) setState(() => _gone = true);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_gone || context.still) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: _shown ? 1 : 0,
+        duration: const Duration(milliseconds: 700),
+        child: ArtView(widget.url, fit: BoxFit.cover),
+      ),
+    );
+  }
 }

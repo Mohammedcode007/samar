@@ -33,7 +33,14 @@ class InviteCard extends ConsumerWidget {
     final danger = Theme.of(context).colorScheme.error;
 
     Future<void> goIn() async {
-      final ok = await attempt(context, () => api.post('$path/join'));
+      // A room with a password opens anyway: its screen asks for the password.
+      final ok = await attempt(context, () async {
+        try {
+          await api.post('$path/join');
+        } on ApiException catch (e) {
+          if (e.code != 'ROOM_PASSWORD') rethrow;
+        }
+      });
       if (ok && context.mounted) context.push(path);
     }
 

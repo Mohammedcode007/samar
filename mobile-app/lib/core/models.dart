@@ -126,8 +126,12 @@ class Profile {
       country = j['country'] as String?,
       city = j['city'] as String?,
       joinedAt = _date(j['joinedAt']),
+      rank = j['rank'] == null ? null : asJson(j['rank']),
       stats = j['stats'] == null ? null : asJson(j['stats']);
   final UserCard user;
+
+  /// Given by the team: nameAr, nameEn, animationUrl (Lottie), imageUrl, color.
+  final Json? rank;
   final bool limited;
   final Relation relation;
   final String? coverUrl, country, city;
@@ -464,6 +468,9 @@ class Space {
       json['nameLook'] == null ? null : asJson(json['nameLook']);
   Json? get badge => json['badge'] == null ? null : asJson(json['badge']);
   String get creatorId => json['creatorId'] as String? ?? '';
+
+  /// Closed with a password: only the creator enters without it.
+  bool get hasPassword => json['hasPassword'] as bool? ?? false;
 }
 
 /// 'nameAr' or 'nameEn' of anything from the catalog.

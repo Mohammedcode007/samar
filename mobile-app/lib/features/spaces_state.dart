@@ -177,11 +177,22 @@ class SpaceController
     // Both at once: the answer about the messages is simply not used when this place is closed to me.
     final waiting = _api.get('$path/messages', query: {'limit': 40});
     waiting.ignore();
-    final space = Space(arg.kind, asJson(await _api.get(path)));
+    var space = Space(arg.kind, asJson(await _api.get(path)));
     if (!space.joined) {
       return SpaceState(space: space, log: const MessageLog.empty());
     }
-    final page = asJson(await waiting);
+    final Json page;
+    try {
+      page = asJson(await waiting);
+    } on ApiException catch (e) {
+      if (e.code != 'ROOM_PASSWORD') rethrow;
+      // The password changed since I typed it: shown as outside, so the join button asks for it.
+      space = Space(arg.kind, {
+        ...space.json,
+        'me': {...space.me, 'state': null, 'role': null},
+      });
+      return SpaceState(space: space, log: const MessageLog.empty());
+    }
     return SpaceState(
       space: space,
       log: const MessageLog.empty().merge(

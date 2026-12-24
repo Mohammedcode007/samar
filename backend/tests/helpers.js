@@ -36,6 +36,9 @@ export async function stop() {
   redis.disconnect();
 }
 
+/** A plain request to the server, outside /api/v1. */
+export const raw = (path) => request(server).get(path);
+
 /** Calls the API; resolves { status, body, data, error }. */
 export async function call(method, path, { token, body, ip, lang, query } = {}) {
   const req = request(server)[method](`/api/v1${path}`).set('X-Forwarded-For', ip ?? `10.0.0.${(ipCounter += 1) % 250}`);

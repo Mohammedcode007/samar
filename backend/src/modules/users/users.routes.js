@@ -16,6 +16,7 @@ import { ProfileVisit, User } from './user.model.js';
 import { claimNames, releaseNames } from './nameClaims.js';
 import { Me, NotificationPrefs, Privacy, UserCard, cardsByIds, toMe } from './users.dto.js';
 import { appearances, validMark } from '../engagement/appearance.js';
+import { RankView, rankOf } from '../growth/ranks.js';
 
 const api = createApi('Users', '/api/v1/users');
 export default api;
@@ -240,6 +241,7 @@ const Profile = UserCard.extend({
   limited: z.boolean().describe('true when privacy hides the details'),
   relation: Relation, coverUrl: z.string().nullable(), bio: z.string(), country: z.string().nullable(), city: z.string().nullable(),
   gender: z.string().nullable(), joinedAt: z.string().nullable(),
+  rank: RankView.nullable().describe('given by the team; shown with its moving symbol'),
   stats: z.object({ friends: z.number().nullable(), followers: z.number(), following: z.number(), visits: z.number() }).nullable(),
 });
 
@@ -253,10 +255,11 @@ api.route({
     // Someone who blocked you looks exactly like someone who does not exist.
     if (rel.blockedMe) throw new AppError('USER_NOT_FOUND');
     const [card] = await cardsByIds(user._id, [params.id]);
+    const rank = await rankOf(target._id);
     const { blockedMe, ...relation } = rel;
     relation.canMessage = !rel.self && allows(target, 'messages', rel);
     if (!allows(target, 'profile', rel)) {
-      return { ...card, limited: true, relation, coverUrl: null, bio: '', country: null, city: null, gender: null, joinedAt: null, stats: null };
+      return { ...card, limited: true, relation, rank, coverUrl: null, bio: '', country: null, city: null, gender: null, joinedAt: null, stats: null };
     }
     if (!rel.self) {
       // Re-opening a profile within ten minutes is one visit.
@@ -270,7 +273,7 @@ api.route({
       ProfileVisit.aggregate([{ $match: { owner: target._id } }, { $group: { _id: null, n: { $sum: '$count' } } }]),
     ]);
     return {
-      ...card, limited: false, relation, coverUrl: target.coverUrl, bio: target.bio, country: target.country, city: target.city,
+      ...card, limited: false, relation, rank, coverUrl: target.coverUrl, bio: target.bio, country: target.country, city: target.city,
       gender: allows(target, 'gender', rel) ? target.gender : null, joinedAt: target.createdAt,
       stats: { friends, followers, following, visits: visits[0]?.n ?? 0 },
     };

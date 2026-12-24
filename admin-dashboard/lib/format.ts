@@ -15,7 +15,7 @@ export const FEATURES: Record<string, [string, string]> = {
 export const SPACE_ROLES: Record<string, string> = { owner: 'المنشئ', super_admin: 'أونر', admin: 'أدمن', moderator: 'مشرف', member: 'عضو' };
 export const ACTIONS: Record<string, string> = {
   'game.stop': 'إيقاف لعبة', 'referral.accept': 'قبول دعوة', 'referral.reject': 'رفض دعوة', 'family.update': 'تعديل عائلة', 'family.remove': 'حل عائلة', 'payout.paid': 'تحويل أرباح', 'payout.reject': 'رفض تحويل أرباح',
-  'user.limits': 'إيقاف مميزات', 'user.device': 'إخراج جهاز', 'user.erase': 'حذف محتوى مستخدم', 'user.room_remove': 'إخراج من الغرف', 'user.room_ban': 'حظر من الغرف', 'user.room_unban': 'فك حظر من الغرف', 'item.give': 'منح منتج', 'item.take': 'سحب منتج', 'wallet.charge': 'شحن كوينز', 'network.open': 'فتح شبكة',
+  'user.limits': 'إيقاف مميزات', 'user.device': 'إخراج جهاز', 'user.erase': 'حذف محتوى مستخدم', 'user.room_remove': 'إخراج من الغرف', 'user.room_ban': 'حظر من الغرف', 'user.room_unban': 'فك حظر من الغرف', 'item.give': 'منح منتج', 'item.take': 'سحب منتج', 'wallet.charge': 'شحن كوينز', 'user.rank': 'تغيير رتبة', 'network.open': 'فتح شبكة',
   'admin.login': 'دخول مسؤول', 'admin.create': 'إضافة مسؤول', 'admin.update': 'تعديل مسؤول', 'user.ban': 'حظر مستخدم', 'user.suspend': 'إيقاف مستخدم',
   'user.reactivate': 'إعادة تفعيل مستخدم', 'user.restrict': 'منع من المراسلة', 'user.unrestrict': 'السماح بالمراسلة', 'user.verify': 'توثيق حساب', 'user.password': 'كلمة سر مؤقتة',
   'user.unverify': 'إلغاء توثيق', 'user.profile': 'تعديل ملف مستخدم', 'user.revoke_sessions': 'إنهاء جلسات مستخدم', 'report.actioned': 'إجراء على بلاغ',

@@ -10,6 +10,7 @@ import 'core/socket.dart';
 import 'core/store.dart';
 import 'core/theme.dart';
 import 'features/gifts.dart';
+import 'shared/connection_bar.dart';
 import 'features/growth.dart';
 
 Future<void> main() async {
@@ -62,7 +63,9 @@ class _SamarAppState extends ConsumerState<SamarApp>
     routerConfig: ref.watch(routerProvider),
     builder: (context, child) => GiftNews(
       onOpen: (id) => ref.read(routerProvider).push('/rooms/$id'),
-      child: GrowthNews(child: child ?? const SizedBox.shrink()),
+      child: ConnectionBar(
+        child: GrowthNews(child: child ?? const SizedBox.shrink()),
+      ),
     ),
   );
 }

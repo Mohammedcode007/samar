@@ -60,9 +60,21 @@ class ProductPreview extends StatelessWidget {
         : switch (kind) {
             'frame' => Avatar(name: me, size: size * .68, frame: render),
             'name_pet' => PetMark(render, size: size * .55),
-            'entrance' || 'visit_effect' || 'profile_effect'
-                when art.isNotEmpty =>
-              ArtView(art, size: size * .8, moving: moving),
+            'rank_badge' when art.isNotEmpty => ArtView(
+              art,
+              size: size * .95,
+              moving: moving,
+            ),
+            'entrance' when art.isNotEmpty => ArtView(
+              art,
+              size: size * 1.1,
+              moving: moving,
+            ),
+            'visit_effect' || 'profile_effect' when art.isNotEmpty => ArtView(
+              art,
+              size: size * .8,
+              moving: moving,
+            ),
             'name_color' || 'name_animation' => NameText(
               'Samar',
               style: context.text.titleLarge,
@@ -108,15 +120,32 @@ class ProductPreview extends StatelessWidget {
               product['icon'] as String,
               style: TextStyle(fontSize: size * .45),
             ),
-            'bubble' => DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text('أهلًا', style: TextStyle(color: Colors.white)),
-              ),
+            'bubble' => Stack(
+              clipBehavior: Clip.none,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: gradient,
+                    borderRadius: BorderRadius.circular(16),
+                    border: colorsOf([render['border']]).firstOrNull == null
+                        ? null
+                        : Border.all(
+                            color: colorsOf([render['border']]).first,
+                            width: 1.4,
+                          ),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text('أهلًا', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+                if (art.isNotEmpty)
+                  PositionedDirectional(
+                    top: -14,
+                    end: -10,
+                    child: ArtView(art, size: 26, moving: moving),
+                  ),
+              ],
             ),
             'room_frame' => RoomFrame(
               render,

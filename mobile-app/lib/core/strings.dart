@@ -1387,6 +1387,43 @@ const strings = <String, (String, String)>{
     'اكتب اسم المستخدم وكلمة السر',
     'Type the username and the password',
   ),
+  'addByName': ('إضافة بالاسم', 'Add by username'),
+  'addByNameBody': (
+    'اكتب اسم المستخدم، حتى لو مش موجود في الغرفة. تقدر تشيله بعدين من القائمة.',
+    'Type the username, even if they are not in the room. You can take them off the list later.',
+  ),
+  'add': ('إضافة', 'Add'),
+  'rosterBan': ('حظر', 'Ban'),
+  'roomPassword': ('كلمة سر الغرفة', 'Room password'),
+  'roomPasswordOn': (
+    'مقفولة بكلمة سر — إنت بس تدخل من غيرها',
+    'Locked with a password — only you enter without it',
+  ),
+  'roomPasswordOff': ('مفتوحة من غير كلمة سر', 'Open, no password'),
+  'roomPasswordBody': (
+    'أي حد غيرك هيكتبها مرة واحدة عشان يدخل. لو غيّرتها هيتسألوا تاني.',
+    'Everyone but you types it once to get in. Changing it asks everyone again.',
+  ),
+  'roomPasswordNew': (
+    'كلمة سر جديدة (٤ حروف على الأقل)',
+    'New password (4+ characters)',
+  ),
+  'roomPasswordRemove': ('شيل كلمة السر', 'Remove password'),
+  'roomPasswordSaved': (
+    'اتقفلت الغرفة بكلمة السر 🔒',
+    'Room locked with the password 🔒',
+  ),
+  'roomPasswordRemoved': ('الغرفة اتفتحت للكل', 'Room is open again'),
+  'roomLocked': ('الغرفة مقفولة', 'This room is locked'),
+  'roomLockedBody': (
+    'اكتب كلمة السر اللي إداهالك صاحب الغرفة',
+    'Type the password the room owner gave you',
+  ),
+  'reconnecting': ('جاري إعادة الاتصال…', 'Reconnecting…'),
+  'connectedAgain': ('رجع الاتصال', 'Back online'),
+  'retryNow': ('حاول دلوقتي', 'Retry'),
+  'rankTitle': ('الرتبة', 'Rank'),
+  'agentsTop': ('أكتر الوكلاء تحويل', 'Top agents'),
   'translated': ('مترجمة', 'Translated'),
   'translating': ('بيترجم…', 'Translating…'),
   'translateSame': (

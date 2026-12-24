@@ -9,6 +9,7 @@ import { startGames } from './modules/play/games.js';
 import { startMaintenance } from './jobs/maintenance.js';
 import { claimExistingNames, cleanHiddenInNames } from './modules/users/nameClaims.js';
 import { ensureBot } from './modules/growth/roomBots.js';
+import { ensureDesk, ensureRanks } from './modules/growth/ranks.js';
 
 const server = http.createServer(createApp());
 await connectDb();
@@ -18,6 +19,8 @@ const closeJobs = await startMaintenance();
 const closeGames = startGames();
 // Names from before the one-owner rule are claimed once, oldest account first.
 ensureBot().catch((err) => logger.error({ err }, 'making the bot account failed'));
+ensureDesk().catch((err) => logger.error({ err }, 'making the «إدارة سمر» account failed'));
+ensureRanks().then((n) => n && logger.info({ n }, 'ready-made ranks added'), (err) => logger.error({ err }, 'adding the ready-made ranks failed'));
 cleanHiddenInNames().then((n) => n && logger.info({ n }, 'hidden characters taken out of names'), (err) => logger.error({ err }, 'cleaning names failed'));
 claimExistingNames().then((n) => n && logger.info({ n }, 'names claimed'), (err) => logger.error({ err }, 'claiming names failed'));
 
