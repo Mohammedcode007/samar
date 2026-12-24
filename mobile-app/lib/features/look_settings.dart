@@ -224,16 +224,6 @@ class _NameMarkScreenState extends ConsumerState<NameMarkScreen> {
   }
 }
 
-/// Each language by its own name, so anyone finds theirs.
-const languageNames = <String, String>{
-  'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'tr': 'Türkçe', //
-  'es': 'Español', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português',
-  'ru': 'Русский', 'fa': 'فارسی', 'ur': 'اردو', 'hi': 'हिन्दी',
-  'id': 'Bahasa Indonesia', 'ms': 'Bahasa Melayu', 'bn': 'বাংলা', 'zh': '中文',
-  'ja': '日本語', 'ko': '한국어', 'nl': 'Nederlands', 'sv': 'Svenska',
-  'pl': 'Polski', 'uk': 'Українська', 'el': 'Ελληνικά', 'he': 'עברית',
-};
-
 /// Translation of messages, done on the phone.
 class TranslateScreen extends ConsumerWidget {
   const TranslateScreen({super.key});

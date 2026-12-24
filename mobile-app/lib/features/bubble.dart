@@ -292,6 +292,91 @@ bool translationOn(WidgetRef ref) =>
     ref.watch(featuresProvider).valueOrNull?['translation'] != false;
 
 /// Translates one message on this phone and shows it under the message. Tapped again, it hides it.
+/// The languages this server translates (dashboard: Arabic and English).
+List<String> translateLanguagesOf(WidgetRef ref) =>
+    (ref.read(featuresProvider).valueOrNull?['translateLanguages'] as List?)
+        ?.cast<String>() ??
+    fallbackLanguages;
+
+/// Asked once, nicely: which language should messages be translated into. Changed later in Me ← Translation.
+Future<String?> pickTranslateLanguage(BuildContext context, WidgetRef ref) {
+  final langs = translateLanguagesOf(ref);
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) {
+      final s = context.s;
+      final c = context.colors;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(Icons.translate_rounded, size: 34, color: c.accentText),
+              const SizedBox(height: 8),
+              Text(
+                s('translatePickTitle'),
+                textAlign: TextAlign.center,
+                style: context.text.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                s('translatePickBody'),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(color: c.dim),
+              ),
+              const SizedBox(height: 18),
+              for (final code in langs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: c.raised,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(context, code),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: c.accent.withAlpha(40),
+                              child: Text(
+                                code.toUpperCase(),
+                                style: context.text.labelMedium?.copyWith(
+                                  color: c.accentText,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                languageNames[code] ?? code,
+                                style: context.text.titleSmall,
+                              ),
+                            ),
+                            Icon(Icons.chevron_left, color: c.dim),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 Future<void> translateMessage(
   BuildContext context,
   WidgetRef ref,
@@ -299,10 +384,17 @@ Future<void> translateMessage(
   bool private = false,
 }) async {
   final notes = ref.read(translationsProvider.notifier);
-  final to = ref.read(translateTargetProvider);
-  if (ref.read(translationsProvider).containsKey('${m.id}:$to')) {
+  if (ref.read(translationsProvider).containsKey(m.id)) {
     notes.hide(m.id);
     return;
+  }
+  // The first time only: which language. After that every message translates in one tap.
+  var to = ref.read(translateChoiceProvider).to;
+  if (to.isEmpty) {
+    final picked = await pickTranslateLanguage(context, ref);
+    if (picked == null || !context.mounted) return;
+    ref.read(translateChoiceProvider.notifier).set(to: picked);
+    to = picked;
   }
   // A private message is encrypted: say once that translating sends its words to our server.
   if (private && !ref.read(translateChoiceProvider).privateOk) {
@@ -313,12 +405,14 @@ Future<void> translateMessage(
     ref.read(translateChoiceProvider.notifier).set(privateOk: true);
   }
   if (!context.mounted) return;
-  toast(context, context.s('translating'));
   try {
-    final out = await notes.of(m.id, m.text);
-    if (out == null && context.mounted) {
-      toast(context, context.s('translateSame'));
-    }
+    final done = await notes.translate(
+      m.id,
+      m.text,
+      to,
+      translateLanguagesOf(ref),
+    );
+    if (!done && context.mounted) toast(context, context.s('translateSame'));
   } catch (e) {
     if (context.mounted) toast(context, errorText(context, e));
   }
@@ -739,44 +833,41 @@ class MessageBubble extends ConsumerWidget {
             // Each message follows its own language, whatever the app language is.
             textDirection: directionOf(m.text),
           );
-    // A translation made on this phone stands under the words it translates.
-    final to = ref.watch(translateTargetProvider);
-    final translated = ref.watch(translationsProvider)['${m.id}:$to'];
+    // A translation stands under the words it translates, in a soft card of its own.
+    final note = ref.watch(translationsProvider)[m.id];
     if (original != null &&
-        translated == null &&
+        note == null &&
         !mine &&
         autoTranslate && // automatic only in rooms; a private message only when asked
         m.state == SendState.sent &&
         ref.watch(translateChoiceProvider).auto &&
         translationOn(ref)) {
+      final to = ref.read(translateTargetProvider);
+      final all = translateLanguagesOf(ref);
       Future.microtask(
-        () => ref.read(translationsProvider.notifier).auto(m.id, m.text),
+        () =>
+            ref.read(translationsProvider.notifier).auto(m.id, m.text, to, all),
       );
     }
-    final Widget? text = original == null || translated == null
+    final Widget? text = original == null || note == null
         ? original
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               original,
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  children: [
-                    Icon(Icons.translate, size: 13, color: soft),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.s('translated'),
-                      style: context.text.labelSmall?.copyWith(color: soft),
-                    ),
-                  ],
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                alignment: AlignmentDirectional.topStart,
+                child: TranslationCard(
+                  note,
+                  body: body,
+                  fg: fg,
+                  soft: soft,
+                  onClose: () =>
+                      ref.read(translationsProvider.notifier).hide(m.id),
                 ),
-              ),
-              Text(
-                translated,
-                style: body,
-                textDirection: directionOf(translated),
               ),
             ],
           );
@@ -1282,4 +1373,118 @@ class TeamNotice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A translation under its message: a soft card with the language, the words, and a way to close it.
+/// While it is on its way, three dots breathe in its place.
+class TranslationCard extends StatelessWidget {
+  const TranslationCard(
+    this.note, {
+    super.key,
+    required this.body,
+    required this.fg,
+    required this.soft,
+    required this.onClose,
+  });
+  final TranslationNote note;
+  final TextStyle? body;
+  final Color fg, soft;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.text.labelSmall?.copyWith(color: soft);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 4, 8),
+      decoration: BoxDecoration(
+        color: fg.withAlpha(16),
+        borderRadius: BorderRadius.circular(12),
+        border: BorderDirectional(
+          start: BorderSide(color: fg.withAlpha(90), width: 3),
+        ),
+      ),
+      child: note.loading
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.translate_rounded, size: 14, color: soft),
+                const SizedBox(width: 6),
+                Text(context.s('translating'), style: label),
+                const SizedBox(width: 6),
+                _Dots(color: soft),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.translate_rounded, size: 14, color: soft),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        '${context.s('translated')} · ${languageNames[note.to] ?? note.to}',
+                        style: label,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: onClose,
+                      customBorder: const CircleBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(Icons.close_rounded, size: 15, color: soft),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  note.text!,
+                  style: body,
+                  textDirection: directionOf(note.text!),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _Dots extends StatefulWidget {
+  const _Dots({required this.color});
+  final Color color;
+  @override
+  State<_Dots> createState() => _DotsState();
+}
+
+class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, __) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1.5),
+            child: Opacity(
+              opacity: 0.3 + 0.7 * ((((_c.value * 3) - i) % 3) < 1 ? 1 : 0),
+              child: CircleAvatar(radius: 2.5, backgroundColor: widget.color),
+            ),
+          ),
+      ],
+    ),
+  );
 }

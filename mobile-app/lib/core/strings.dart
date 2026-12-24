@@ -1378,6 +1378,11 @@ const strings = <String, (String, String)>{
   'backupPasswordShort': ('8 حروف على الأقل', 'At least 8 characters'),
   'backupPasswordMismatch': ('الاتنين مش زي بعض', 'They do not match'),
   'notNow': ('مش دلوقتي', 'Not now'),
+  'translatePickTitle': ('تترجم الرسايل لأي لغة؟', 'Translate messages into?'),
+  'translatePickBody': (
+    'بتختار مرة واحدة بس، وبعد كده الترجمة بلمسة. تقدر تغيّرها من أنا ← الترجمة.',
+    'You choose once; after that, one tap translates. Change it in Me ← Translation.',
+  ),
   'fillBoth': (
     'اكتب اسم المستخدم وكلمة السر',
     'Type the username and the password',
