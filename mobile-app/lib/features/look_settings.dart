@@ -6,6 +6,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../core/translate.dart';
 import '../shared/widgets.dart';
 
 /// How big the writing is in chats and rooms, tried on a sample, with a way back to the phone's size.
@@ -219,5 +220,58 @@ class _NameMarkScreenState extends ConsumerState<NameMarkScreen> {
       'vip' => 'VIP',
       _ => '',
     };
+  }
+}
+
+/// Each language by its own name, so anyone finds theirs.
+const languageNames = <String, String>{
+  'ar': 'العربية', 'en': 'English', 'fr': 'Français', 'tr': 'Türkçe', //
+  'es': 'Español', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português',
+  'ru': 'Русский', 'fa': 'فارسی', 'ur': 'اردو', 'hi': 'हिन्दी',
+  'id': 'Bahasa Indonesia', 'ms': 'Bahasa Melayu', 'bn': 'বাংলা', 'zh': '中文',
+  'ja': '日本語', 'ko': '한국어', 'nl': 'Nederlands', 'sv': 'Svenska',
+  'pl': 'Polski', 'uk': 'Українська', 'el': 'Ελληνικά', 'he': 'עברית',
+};
+
+/// Translation of messages, done on the phone.
+class TranslateScreen extends ConsumerWidget {
+  const TranslateScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.s;
+    final choice = ref.watch(translateChoiceProvider);
+    final set = ref.read(translateChoiceProvider.notifier).set;
+    return Scaffold(
+      appBar: AppBar(title: Text(s('translation'))),
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(s('translateAbout')),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.auto_awesome_outlined),
+            title: Text(s('translateAuto')),
+            subtitle: Text(s('translateAutoBody')),
+            value: choice.auto,
+            onChanged: (on) => set(auto: on),
+          ),
+          Section(s('translateTo')),
+          for (final code in ['', ...translateLanguages])
+            ListTile(
+              title: Text(
+                code.isEmpty
+                    ? s('translateAppLanguage')
+                    : languageNames[code] ?? code,
+              ),
+              trailing: choice.to == code
+                  ? Icon(Icons.check, color: context.colors.accentText)
+                  : null,
+              onTap: () => set(to: code),
+            ),
+        ],
+      ),
+    );
   }
 }

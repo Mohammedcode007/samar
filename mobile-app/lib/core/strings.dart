@@ -618,10 +618,10 @@ const strings = <String, (String, String)>{
   'nameMark.auto': ('تلقائي (أول حاجة عندي)', 'Automatic (the first I have)'),
   'nameMark.none': ('ولا حاجة', 'Nothing'),
   'nameMark.empty': (
-    'لسه معندكش حاجة تظهر جنب اسمك. هتلاقي حيوانات وشارات في المتجر.',
-    'Nothing to show yet. Find pets and badges in the store.',
+    'لسه معندكش حاجة تظهر جنب اسمك. هتلاقي زينة وشارات في المتجر.',
+    'Nothing to show yet. Find charms and badges in the store.',
   ),
-  'nameMark.pet': ('الحيوان اللي جنب الاسم', 'My pet'),
+  'nameMark.pet': ('الزينة اللي جنب الاسم', 'My name charm'),
   'nameMark.status': ('أيقونة الحالة', 'Status icon'),
   'nameMark.family': ('علامة العيلة', 'Family tag'),
   'creatorTools': ('أدوات منشئ الغرفة', 'Creator tools'),
@@ -1378,6 +1378,36 @@ const strings = <String, (String, String)>{
   'backupPasswordShort': ('8 حروف على الأقل', 'At least 8 characters'),
   'backupPasswordMismatch': ('الاتنين مش زي بعض', 'They do not match'),
   'notNow': ('مش دلوقتي', 'Not now'),
+  'translated': ('مترجمة', 'Translated'),
+  'translating': ('بيترجم…', 'Translating…'),
+  'translateSame': (
+    'الرسالة دي بلغتك أصلًا',
+    'This message is already in your language',
+  ),
+  'translateNoLanguage': (
+    'اللغة دي مش متاحة للترجمة على الموبايل',
+    'This language cannot be translated on the phone',
+  ),
+  'translateFailed': (
+    'الترجمة منفعتش. أول مرة لكل لغة محتاجة نت علشان تتحمّل.',
+    'Translation failed. Each language needs internet the first time, to download.',
+  ),
+  'translateAbout': (
+    'الترجمة بتحصل على موبايلك نفسه، والكلام مش بيخرج منه لأي سيرفر، فالرسايل المتشفرة بتفضل متشفرة. أول مرة لكل لغة بيتحمّل ملف صغير.',
+    'Translation happens on your phone itself; no words leave it, so encrypted messages stay encrypted. Each language downloads a small file the first time.',
+  ),
+  'translateAuto': (
+    'ترجم الرسايل اللي مش بلغتي لوحدها',
+    'Translate other languages by themselves',
+  ),
+  'translateAutoBody': (
+    'الترجمة بتظهر تحت الرسالة الأصلية',
+    'The translation appears under the original',
+  ),
+  'translateTo': ('ترجم لـ', 'Translate into'),
+  'translateAppLanguage': ('لغة التطبيق', 'The app language'),
+  'mention': ('منشن', 'Mention'),
+  'sendOff': ('النوع ده مقفول هنا', 'This is turned off here'),
   'sealed': ('🔒 رسالة متشفرة', '🔒 Encrypted message'),
   'callPeerNoCamera': ('الكاميرا عنده مقفولة', 'Their camera is off'),
   'cameraNeeded': (

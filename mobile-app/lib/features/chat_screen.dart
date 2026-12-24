@@ -134,7 +134,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     final pick = await messageSheet(context, m, [
       ('reply', 'reply', Icons.reply, open),
       ('copy', 'copy', Icons.copy, m.text.isNotEmpty),
-      ('translate', 'translate', Icons.translate, m.text.isNotEmpty && !mine),
+      (
+        'translate',
+        'translate',
+        Icons.translate,
+        m.text.isNotEmpty && !mine && translationOn(ref),
+      ),
       (
         'edit',
         'edit',
@@ -177,7 +182,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         await Clipboard.setData(ClipboardData(text: m.text));
         if (mounted) toast(context, s('copied'));
       case 'translate':
-        await translateMessage(context, ref, m.text);
+        await translateMessage(context, ref, m);
       case 'edit':
         setState(() {
           _replyTo = null;

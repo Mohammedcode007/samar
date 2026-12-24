@@ -206,6 +206,9 @@ api.route({
     if (body.conversationId && !CHAT_SLOTS.includes(product.kind)) throw new AppError('NOT_AVAILABLE');
     if (body.conversationId && !await mongoose.model('PrivateConversation').exists({ _id: body.conversationId, 'members.user': user._id })) throw new AppError('NOT_FOUND');
     const render = { ...product.render };
+    // What the team uploaded goes with it, so showing a person needs nothing more.
+    if (product.artUrl) render.art = product.artUrl;
+    if (product.soundUrl) render.sound = product.soundUrl;
     if (product.kind === 'name_style') {
       if (!body.text || !englishOnly(body.text)) throw new AppError('NAME_ENGLISH_ONLY');
       const { name } = parseDisplayName(body.text, (await getSettings()).registration);

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
@@ -12,6 +13,48 @@ import '../fx/fx.dart';
 
 /// A person. A small green dot means online; a thin ring means a story waits to be seen. A frame from the
 /// store is drawn around the picture, and moves when there is room to see it.
+/// A picture the team uploaded in the dashboard: a Lottie animation (.json) or a PNG, WebP or GIF.
+class ArtView extends StatelessWidget {
+  const ArtView(
+    this.url, {
+    super.key,
+    this.size,
+    this.moving = true,
+    this.fallback,
+  });
+  final String url;
+
+  /// Null: fills the box it is given.
+  final double? size;
+  final bool moving;
+  final Widget? fallback;
+
+  static bool isLottie(String url) =>
+      Uri.tryParse(url)?.path.toLowerCase().endsWith('.json') ?? false;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = fallback ?? SizedBox(width: size, height: size);
+    if (isLottie(url)) {
+      return Lottie.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        animate: moving && !context.still,
+        errorBuilder: (_, __, ___) => empty,
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorWidget: (_, __, ___) => empty,
+    );
+  }
+}
+
 class Avatar extends StatelessWidget {
   const Avatar({
     super.key,
@@ -59,11 +102,14 @@ class Avatar extends StatelessWidget {
         ),
       ),
     );
-    final ring = gradientOf(frame);
+    final art = frame?['art'] as String? ?? '';
+    final ring = art.isNotEmpty ? null : gradientOf(frame);
     final around = colorsOf(frame?['colors']);
     final style = frame?['style'] as String? ?? 'ring';
     // Wings and crowns need air around the picture, so it gives them some of its own size.
-    final inner = ring == null
+    final inner = art.isNotEmpty
+        ? size * .74
+        : ring == null
         ? size
         : size * (style == 'ring' || style == 'neon' ? .84 : .72);
     final dot = size * .26;
@@ -81,7 +127,7 @@ class Avatar extends StatelessWidget {
           children: [
             Container(
               padding: EdgeInsets.all(
-                ring != null
+                ring != null || art.isNotEmpty
                     ? (size - inner) / 2
                     : story
                     ? 3.5
@@ -128,8 +174,18 @@ class Avatar extends StatelessWidget {
                     t,
                     spin: frame?['spin'] == true,
                   ),
-                  moving: size >= 40,
+                  // Room lists show small pictures; their frames move too.
+                  moving: size >= 24,
                   poster: 1,
+                ),
+              ),
+            // A frame uploaded in the dashboard: drawn over the picture, a little bigger than it.
+            if (art.isNotEmpty)
+              OverflowBox(
+                maxWidth: size * 1.12,
+                maxHeight: size * 1.12,
+                child: IgnorePointer(
+                  child: ArtView(art, size: size * 1.12, moving: size >= 24),
                 ),
               ),
             if (rank != null)
@@ -352,8 +408,8 @@ class NameMark extends StatelessWidget {
   };
 }
 
-/// An animal, bird or reptile that lives beside a name: it breathes, hops, beats its wings or sways,
-/// with a soft light of its own color behind it. The phone draws the animal, so its background is clear.
+/// A name charm: an animal, a bird, a heart or anything the team uploads, beside a name. The drawn ones
+/// breathe, hop, beat their wings or sway, with a soft light of their own color behind them.
 class PetMark extends StatefulWidget {
   const PetMark(this.render, {super.key, this.size = 18, this.moving = true});
   final Json render;
@@ -396,6 +452,11 @@ class _PetMarkState extends State<PetMark> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final glow = colorsOf([widget.render['glow']]).firstOrNull;
     final s = widget.size;
+    // Uploaded in the dashboard: it moves by itself, so it is shown as it is.
+    final art = widget.render['art'] as String? ?? '';
+    if (art.isNotEmpty) {
+      return ArtView(art, size: s * 1.15, moving: widget.moving);
+    }
     final pet = Text(
       widget.render['value'] as String? ?? '🐾',
       textScaler: TextScaler.noScaling,
@@ -533,13 +594,19 @@ class BadgeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = badge['imageUrl'] as String?;
+    final animation = badge['animationUrl'] as String? ?? '';
     final emblem = badge['emblem'] as String? ?? '';
     final label = localName(badge, context.s.arabic);
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 4),
       child: Tooltip(
         message: label,
-        child: emblem.isNotEmpty
+        child: animation.isNotEmpty
+            ? Semantics(
+                label: label,
+                child: ArtView(animation, size: size + 5),
+              )
+            : emblem.isNotEmpty
             ? Semantics(
                 label: label,
                 child: Jewel(badge, size: size + 5),

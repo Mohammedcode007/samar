@@ -19,6 +19,8 @@ import '../shared/widgets.dart';
 import 'emoji.dart';
 import 'chat_state.dart';
 import 'gifts.dart';
+import 'growth.dart' show featuresProvider;
+import 'shared_post.dart';
 
 final stickersProvider = FutureProvider<List<Json>>(
   (ref) async =>
@@ -26,6 +28,9 @@ final stickersProvider = FutureProvider<List<Json>>(
 );
 
 /// The writing bar of chats, rooms and groups.
+/// A person to mention in a room's composer, asked from the message menu ("mention").
+final mentionRequest = ValueNotifier<UserCard?>(null);
+
 class Composer extends ConsumerStatefulWidget {
   const Composer({
     super.key,
@@ -61,6 +66,41 @@ class Composer extends ConsumerStatefulWidget {
 
 class _ComposerState extends ConsumerState<Composer> {
   final _input = TextEditingController();
+
+  /// @username → id, for people picked from the suggestions or the message menu.
+  final _mentioned = <String, String>{};
+
+  void _mention(UserCard u) => _mentioned[u.username] = u.id;
+
+  /// The team's switches (dashboard ← settings): photos, video, voice and files, per place.
+  bool _on(String kind) {
+    final send = ref.watch(featuresProvider).valueOrNull?['send'];
+    final place = switch (widget.place) {
+      'chat' => 'private',
+      'room' => 'rooms',
+      _ => 'groups',
+    };
+    final here = send is Map ? send[place] : null;
+    return here is! Map || here[kind] != false;
+  }
+
+  void _mentionAsked() {
+    final u = mentionRequest.value;
+    if (u == null || widget.place == 'chat') return;
+    mentionRequest.value = null;
+    _mention(u);
+    final before = _input.text;
+    final gap = before.isEmpty || before.endsWith(' ') ? '' : ' ';
+    _input.text = '$before$gap@${u.username} ';
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    _focus.requestFocus();
+  }
+
+  /// The people still named in the text when it is sent.
+  List<String> _mentionsIn(String text) => [
+    for (final e in _mentioned.entries)
+      if (RegExp('@${RegExp.escape(e.key)}(?![\\w.])').hasMatch(text)) e.value,
+  ];
   final _focus = FocusNode();
   final _recorder = AudioRecorder();
   DateTime? _recordingSince;
@@ -75,6 +115,7 @@ class _ComposerState extends ConsumerState<Composer> {
     super.initState();
     _input.text = _store.read<String>(widget.draftKey) ?? '';
     _input.addListener(_changed);
+    mentionRequest.addListener(_mentionAsked);
   }
 
   @override
@@ -92,6 +133,7 @@ class _ComposerState extends ConsumerState<Composer> {
 
   @override
   void dispose() {
+    mentionRequest.removeListener(_mentionAsked);
     _tick?.cancel();
     _recorder.dispose();
     _input.dispose();
@@ -155,12 +197,17 @@ class _ComposerState extends ConsumerState<Composer> {
       widget.onCancel();
       return;
     }
+    final mentions = widget.place == 'chat'
+        ? const <String>[]
+        : _mentionsIn(text);
     _enqueue({
       'type': 'text',
       'text': text,
       if (announcement) 'announcement': true,
+      if (mentions.isNotEmpty) 'mentions': mentions,
     });
     _input.clear();
+    _mentioned.clear();
   }
 
   Future<void> _later() async {
@@ -203,12 +250,20 @@ class _ComposerState extends ConsumerState<Composer> {
   Future<void> _attach() async {
     final s = context.s;
     final pick = await choose<String>(context, [
-      (value: 'image', label: s('photo'), icon: Icons.image_outlined),
-      if (widget.place == 'chat')
+      if (_on('images'))
+        (value: 'image', label: s('photo'), icon: Icons.image_outlined),
+      if (widget.place == 'chat' && _on('images'))
         (value: 'once', label: s('viewOnce'), icon: Icons.filter_1),
-      (value: 'camera', label: s('camera'), icon: Icons.photo_camera_outlined),
-      (value: 'video', label: s('video'), icon: Icons.videocam_outlined),
-      (value: 'file', label: s('document'), icon: Icons.attach_file),
+      if (_on('images'))
+        (
+          value: 'camera',
+          label: s('camera'),
+          icon: Icons.photo_camera_outlined,
+        ),
+      if (_on('video'))
+        (value: 'video', label: s('video'), icon: Icons.videocam_outlined),
+      if (_on('files'))
+        (value: 'file', label: s('document'), icon: Icons.attach_file),
       (
         value: 'sticker',
         label: s('stickers'),
@@ -454,6 +509,12 @@ class _ComposerState extends ConsumerState<Composer> {
                   onPressed: widget.onCancel,
                 ),
               ),
+            if (widget.place != 'chat' && !editing)
+              MentionSuggestions(
+                _input,
+                members: '/${widget.place}s/${widget.placeId}/members',
+                onPicked: _mention,
+              ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Row(
@@ -519,7 +580,11 @@ class _ComposerState extends ConsumerState<Composer> {
                         width: 42,
                         height: 42,
                       ),
-                      onPressed: empty && !editing ? _record : _send,
+                      onPressed: empty && !editing
+                          ? (_on('voice')
+                                ? _record
+                                : () => toast(context, s('sendOff')))
+                          : _send,
                       icon: Icon(
                         editing
                             ? Icons.check

@@ -13,6 +13,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../fx/engine.dart' show boostSeconds;
 import '../fx/fx.dart';
+import '../fx/sounds.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
 import 'audio_stage.dart';
@@ -80,8 +81,19 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
     final pick = await messageSheet(context, m, reactions: space.joined, [
       ('reply', 'reply', Icons.reply, open && space.joined),
       ('profile', 'viewProfile', Icons.person_outline, !mine),
+      (
+        'mention',
+        'mention',
+        Icons.alternate_email,
+        !mine && m.sender != null && space.joined,
+      ),
       ('copy', 'copy', Icons.copy, m.text.isNotEmpty),
-      ('translate', 'translate', Icons.translate, m.text.isNotEmpty && !mine),
+      (
+        'translate',
+        'translate',
+        Icons.translate,
+        m.text.isNotEmpty && !mine && translationOn(ref),
+      ),
       ('edit', 'edit', Icons.edit_outlined, mine && m.type == 'text' && open),
       (
         'pin',
@@ -130,11 +142,13 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
         });
       case 'profile':
         context.push('/users/${m.senderId}');
+      case 'mention':
+        mentionRequest.value = m.sender;
       case 'copy':
         await Clipboard.setData(ClipboardData(text: m.text));
         if (mounted) toast(context, s('copied'));
       case 'translate':
-        await translateMessage(context, ref, m.text);
+        await translateMessage(context, ref, m);
       case 'edit':
         setState(() {
           _replyTo = null;
@@ -377,7 +391,14 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                         key: ObjectKey(entrance),
                       ),
                     ),
-                  if (entrance != null && _entranceFx(entrance) != null)
+                  if (entrance != null && _entranceArt(entrance) != null)
+                    Positioned.fill(
+                      child: EntranceArt(
+                        _entranceArt(entrance)!,
+                        key: ObjectKey(entrance),
+                      ),
+                    )
+                  else if (entrance != null && _entranceFx(entrance) != null)
                     Positioned.fill(
                       child: FxOnce(
                         _entranceFx(entrance)!,
@@ -467,6 +488,42 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
               canAnnounce: space.can('announce'),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// An entrance uploaded in the dashboard: its picture (and sound) instead of a drawn effect.
+Json? _entranceArt(Json event) {
+  final e = UserCard.fromJson(asJson(event['user'])).look.item('entrance');
+  return (e?['art'] as String? ?? '').isEmpty ? null : e;
+}
+
+class EntranceArt extends ConsumerStatefulWidget {
+  const EntranceArt(this.render, {super.key});
+  final Json render;
+  @override
+  ConsumerState<EntranceArt> createState() => _EntranceArtState();
+}
+
+class _EntranceArtState extends ConsumerState<EntranceArt> {
+  @override
+  void initState() {
+    super.initState();
+    final sound = widget.render['sound'] as String?;
+    if (sound != null && sound.isNotEmpty && ref.read(giftSoundsProvider)) {
+      GiftAudio.forGift('', sound);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.still) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: PlainGift(
+        art: ArtView(widget.render['art'] as String),
+        seconds: (widget.render['seconds'] as num?)?.toDouble() ?? 4.5,
+        display: widget.render['display'] ?? 'large',
       ),
     );
   }

@@ -11,7 +11,7 @@ import { getSettings } from '../settings/settings.js';
 import { claimMedia, releaseMedia, Media } from '../media/media.service.js';
 import { MediaDto, toMedia } from '../media/media.routes.js';
 import { location, style } from '../chats/chat.dto.js';
-import { assertMediaKind, hasLink, stickerValue } from '../chats/content.js';
+import { assertMediaKind, assertSendOn, hasLink, stickerValue } from '../chats/content.js';
 import { PollDto, PollInput, createPoll, pollMap, pollPlaces } from '../polls/polls.js';
 import { Catalog } from '../catalog/catalog.js';
 import { BadgeView, UserBadge, live, toBadge } from '../engagement/appearance.js';
@@ -274,6 +274,7 @@ export function defineSpace(cfg) {
     if (previous) return { space, message: previous };
     if (user.messagingRestrictedUntil > new Date()) throw new AppError('MESSAGING_RESTRICTED', { until: user.messagingRestrictedUntil });
     assertMayWrite(space, member, input);
+    await assertSendOn(plural, input.type);
     const { messages, moderation } = await getSettings();
     if (input.text.length > messages.maxLength) throw new AppError('VALIDATION_ERROR', { issues: [{ path: 'text', message: `max ${messages.maxLength}` }] });
     if (input.announcement && !can(space, member, 'announce')) throw new AppError('FORBIDDEN');
@@ -527,10 +528,15 @@ export function defineSpace(cfg) {
 
   const MemberDto = z.object({ user: UserCard, role: z.string(), rank: z.number(), state: z.string(), mutedUntil: z.string().nullable(), bannedUntil: z.string().nullable(), joinedAt: z.string(), badges: z.array(BadgeView) });
   api.route({
-    method: 'get', path: '/:id/members', summary: 'Members; staff can also list requests and bans', params: byId, query: pageQuery(100).extend({ state: z.enum(['active', 'pending', 'invited', 'banned']).default('active'), roles: z.string().max(100).optional().describe('only these roles, separated by commas') }), response: page(MemberDto),
+    method: 'get', path: '/:id/members', summary: 'Members; staff can also list requests and bans', params: byId, query: pageQuery(100).extend({ state: z.enum(['active', 'pending', 'invited', 'banned']).default('active'), roles: z.string().max(100).optional().describe('only these roles, separated by commas'), q: z.string().trim().max(40).optional().describe('names or usernames that start with this, for an @mention') }), response: page(MemberDto),
     handler: async ({ user, params, query }) => {
       const { space } = await enter(user._id, params.id, { read: query.state === 'active', action: { pending: 'approve', invited: 'invite', banned: 'ban' }[query.state] });
-      const rows = await Member.find({ space: space._id, state: query.state, ...(query.roles && { role: { $in: query.roles.split(',').filter((r) => r in roles) } }), ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean();
+      let named = null;
+      if (query.q) {
+        const start = new RegExp(`^${escapeRegex(query.q.replace(/^@/, ''))}`, 'i');
+        named = await User.find({ status: 'active', $or: [{ username: start }, { displayName: start }, { nameKey: new RegExp(`^${escapeRegex(nameKey(query.q.replace(/^@/, '')))}`) }] }).limit(300).distinct('_id');
+      }
+      const rows = await Member.find({ space: space._id, state: query.state, ...(named && { user: { $in: named } }), ...(query.roles && { role: { $in: query.roles.split(',').filter((r) => r in roles) } }), ...cursorFilter(query.cursor, '_id') }).sort({ _id: -1 }).limit(query.limit + 1).lean();
       const { items, nextCursor } = paginate(rows, query.limit, '_id');
       const [cards, badges] = await Promise.all([cardMap(user._id, items.map((m) => m.user)), UserBadge.find({ user: { $in: items.map((m) => m.user) }, scope: channel(space._id), ...live() }).populate('badge').lean()]);
       return { nextCursor, items: items.filter((m) => cards.has(String(m.user))).map((m) => ({ user: cards.get(String(m.user)), role: m.role, rank: roles[m.role] ?? 0, state: m.state, mutedUntil: m.mutedUntil, bannedUntil: m.bannedUntil, joinedAt: m.joinedAt, badges: badges.filter((b) => sameId(b.user, m.user) && b.badge).map((b) => toBadge(b.badge)) })) };

@@ -44,7 +44,12 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     { key: 'dailyCoins', label: 'هدية كل يوم متتالٍ (رقم لكل يوم، و0 وحده يوقفها)', kind: 'numbers' }, { key: 'bigGiftCoins', label: 'الهدايا من هذه القيمة تُعلن لكل التطبيق (0 يوقفها)', kind: 'number', min: 0, max: 100000000 }] },
   { key: 'stories', title: 'القصص', fields: [
     { key: 'perDay', label: 'قصص في اليوم', kind: 'number', min: 1, max: 200 }, { key: 'enabled', label: 'تفعيل القصص', kind: 'switch' }, { key: 'archive', label: 'الاحتفاظ بأرشيف خاص بعد ٢٤ ساعة', kind: 'switch' }, { key: 'highlights', label: 'تثبيت قصص في الملف الشخصي', kind: 'switch' }] },
+  { key: 'send', title: 'إرسال الصور والفيديو والصوت والملفات', fields: [
+    ...([['private', 'الخاص'], ['rooms', 'الغرف'], ['groups', 'المجموعات']] as const).flatMap(([p, where]) =>
+      ([['Images', 'الصور'], ['Video', 'الفيديو'], ['Voice', 'الرسايل الصوتية والأغاني'], ['Files', 'الملفات']] as const).map(([k, what]) => on(`${p}${k}`, `${what} في ${where}`)))] },
+  { key: 'translation', title: 'الترجمة', fields: [on('enabled', 'زرار «ترجمة» في الرسايل (بيترجم على الموبايل نفسه)')] },
   { key: 'tweets', title: 'المنشورات', fields: [
+    on('enabled', 'النشر شغّال'), n('cooldownMinutes', 'لازم يستنى كام دقيقة بين كل منشور والتاني (0 = من غير انتظار)', 1440),
     { key: 'perDay', label: 'منشورات في اليوم', kind: 'number', min: 1, max: 500 }, { key: 'maxLength', label: 'أقصى طول', kind: 'number', min: 50, max: 5000 }, { key: 'editWindowMinutes', label: 'مهلة التعديل بالدقائق', kind: 'number', min: 0, max: 10080 }, { key: 'videoUploads', label: 'السماح برفع الفيديو', kind: 'switch' }, { key: 'videoSeconds', label: 'أقصى مدة للفيديو بالثواني', kind: 'number', min: 5, max: 600 }] },
   { key: 'support', title: 'الدعم الفني', fields: [
     { key: 'autoReplyAr', label: 'الرد التلقائي بالعربية', kind: 'text' }, { key: 'autoReplyEn', label: 'الرد التلقائي بالإنجليزية', kind: 'text' }, { key: 'maxOpenPerUser', label: 'تذاكر مفتوحة لكل مستخدم', kind: 'number', min: 1, max: 20 }] },

@@ -86,7 +86,7 @@ describe('encrypted private chats', () => {
     const { Media } = await import('../src/modules/media/media.service.js');
     const file = await Media.create({ owner: a.id, purpose: 'chat', kind: 'sealed', publicId: `samar/chat/${a.id}/x.bin`, resourceType: 'raw', status: 'ready', url: 'https://res.cloudinary.com/x.bin' });
     const { sealed } = seal({ type: 'image', text: '', media: { k: 'k', n: 'n' } }, a.keys, [b.keys.pub, a.keys.pub]);
-    const sent = await a.as('post', `/chats/${conv.id}/messages`, { clientId: 'sealed-0006', type: 'sealed', sealed, mediaId: String(file._id), viewOnce: true });
+    const sent = await a.as('post', `/chats/${conv.id}/messages`, { clientId: 'sealed-0006', type: 'sealed', sealed, mediaId: String(file._id), sealedKind: 'image', viewOnce: true });
     expect(sent.status).toBe(200);
     const got = (await b.as('get', `/chats/${conv.id}/messages`)).data.items[0];
     expect(got.media.url).toBe('https://res.cloudinary.com/x.bin');
@@ -96,7 +96,7 @@ describe('encrypted private chats', () => {
     expect((await b.as('post', `/chats/${conv.id}/messages/${got.id}/viewed`)).error.code).toBe('NOT_FOUND');
     // An ordinary photo cannot pretend to be an encrypted file, nor the other way round.
     const plainFile = await Media.create({ owner: a.id, purpose: 'chat', kind: 'image', publicId: `samar/chat/${a.id}/y`, resourceType: 'image', status: 'ready', url: 'https://res.cloudinary.com/y.jpg' });
-    const mixed = await a.as('post', `/chats/${conv.id}/messages`, { clientId: 'sealed-0007', type: 'sealed', sealed, mediaId: String(plainFile._id) });
+    const mixed = await a.as('post', `/chats/${conv.id}/messages`, { clientId: 'sealed-0007', type: 'sealed', sealed, mediaId: String(plainFile._id), sealedKind: 'image' });
     expect(mixed.error.code).toBe('MEDIA_INVALID');
   });
 

@@ -209,6 +209,7 @@ class MeScreen extends ConsumerWidget {
                     onTap: () => chooseLeaving(context, ref),
                   ),
                 link(Icons.format_size, 'textSize', '/settings/text-size'),
+                link(Icons.translate, 'translation', '/settings/translate'),
                 link(
                   Icons.verified_outlined,
                   'nameMark',

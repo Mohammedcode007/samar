@@ -41,7 +41,12 @@ class ProductPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final render = asJson(product['render'] ?? const {});
+    final art = product['artUrl'] as String? ?? '';
+    final render = {
+      ...asJson(product['render'] ?? const {}),
+      // An uploaded frame, entrance or name charm shows itself.
+      if (art.isNotEmpty) 'art': art,
+    };
     final kind = product['kind'] as String;
     final image = product['imageUrl'] as String? ?? '';
     final gradient = gradientOf(render);
@@ -55,6 +60,9 @@ class ProductPreview extends StatelessWidget {
         : switch (kind) {
             'frame' => Avatar(name: me, size: size * .68, frame: render),
             'name_pet' => PetMark(render, size: size * .55),
+            'entrance' || 'visit_effect' || 'profile_effect'
+                when art.isNotEmpty =>
+              ArtView(art, size: size * .8, moving: moving),
             'name_color' || 'name_animation' => NameText(
               'Samar',
               style: context.text.titleLarge,

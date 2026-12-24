@@ -7155,6 +7155,38 @@
                       }
                     ]
                   },
+                  "artUrl": {
+                    "default": "",
+                    "description": "الشكل نفسه، مرفوع: Lottie (JSON) أو PNG/WebP/GIF بخلفية شفافة. للإطار والدخلة وزينة الاسم؛ لو موجود يظهر بدل الرسم الجاهز",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "soundUrl": {
+                    "default": "",
+                    "description": "صوت الدخلة (mp3 أو m4a)",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
                   "render": {
                     "default": {},
                     "description": "شكل المنتج بصيغة JSON، مثل {\"type\":\"gradient\",\"colors\":[\"#F5AD4B\",\"#E0445C\"]}",
@@ -7497,6 +7529,34 @@
                     ]
                   },
                   "imageUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "artUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "soundUrl": {
                     "anyOf": [
                       {
                         "type": "string",
@@ -29821,6 +29881,16 @@
                     ],
                     "additionalProperties": false
                   },
+                  "sealedKind": {
+                    "description": "An encrypted file: what it is, so the team's switches apply; the server cannot see it",
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "video",
+                      "voice",
+                      "audio"
+                    ]
+                  },
                   "viewOnce": {
                     "default": false,
                     "description": "Photos and videos only: the other person can open it one time",
@@ -39161,6 +39231,16 @@
               "description": "only these roles, separated by commas",
               "type": "string",
               "maxLength": 100
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "names or usernames that start with this, for an @mention",
+              "type": "string",
+              "maxLength": 40
             }
           }
         ],
@@ -52402,6 +52482,16 @@
               "description": "only these roles, separated by commas",
               "type": "string",
               "maxLength": 100
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "names or usernames that start with this, for an @mention",
+              "type": "string",
+              "maxLength": 40
             }
           }
         ],
@@ -109626,6 +109716,18 @@
                               "type": "integer",
                               "minimum": 5,
                               "maximum": 600
+                            },
+                            "enabled": {
+                              "default": true,
+                              "description": "Off: nobody can publish a post; reading still works",
+                              "type": "boolean"
+                            },
+                            "cooldownMinutes": {
+                              "default": 15,
+                              "description": "Minutes between two posts of one person; 0 = no wait",
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1440
                             }
                           },
                           "required": [
@@ -109633,7 +109735,91 @@
                             "maxLength",
                             "editWindowMinutes",
                             "videoUploads",
-                            "videoSeconds"
+                            "videoSeconds",
+                            "enabled",
+                            "cooldownMinutes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "translation": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "default": true,
+                              "description": "The \"translate\" button; it works on the phone itself, no text leaves it",
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "send": {
+                          "type": "object",
+                          "properties": {
+                            "privateImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "privateImages",
+                            "privateVideo",
+                            "privateVoice",
+                            "privateFiles",
+                            "roomsImages",
+                            "roomsVideo",
+                            "roomsVoice",
+                            "roomsFiles",
+                            "groupsImages",
+                            "groupsVideo",
+                            "groupsVoice",
+                            "groupsFiles"
                           ],
                           "additionalProperties": false
                         },
@@ -110203,6 +110389,8 @@
                         "economy",
                         "stories",
                         "tweets",
+                        "translation",
+                        "send",
                         "support",
                         "games",
                         "growth",
@@ -110600,6 +110788,65 @@
                         "type": "integer",
                         "minimum": 5,
                         "maximum": 600
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "cooldownMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1440
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "translation": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "send": {
+                    "type": "object",
+                    "properties": {
+                      "privateImages": {
+                        "type": "boolean"
+                      },
+                      "privateVideo": {
+                        "type": "boolean"
+                      },
+                      "privateVoice": {
+                        "type": "boolean"
+                      },
+                      "privateFiles": {
+                        "type": "boolean"
+                      },
+                      "roomsImages": {
+                        "type": "boolean"
+                      },
+                      "roomsVideo": {
+                        "type": "boolean"
+                      },
+                      "roomsVoice": {
+                        "type": "boolean"
+                      },
+                      "roomsFiles": {
+                        "type": "boolean"
+                      },
+                      "groupsImages": {
+                        "type": "boolean"
+                      },
+                      "groupsVideo": {
+                        "type": "boolean"
+                      },
+                      "groupsVoice": {
+                        "type": "boolean"
+                      },
+                      "groupsFiles": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false
@@ -111537,6 +111784,18 @@
                               "type": "integer",
                               "minimum": 5,
                               "maximum": 600
+                            },
+                            "enabled": {
+                              "default": true,
+                              "description": "Off: nobody can publish a post; reading still works",
+                              "type": "boolean"
+                            },
+                            "cooldownMinutes": {
+                              "default": 15,
+                              "description": "Minutes between two posts of one person; 0 = no wait",
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1440
                             }
                           },
                           "required": [
@@ -111544,7 +111803,91 @@
                             "maxLength",
                             "editWindowMinutes",
                             "videoUploads",
-                            "videoSeconds"
+                            "videoSeconds",
+                            "enabled",
+                            "cooldownMinutes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "translation": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "default": true,
+                              "description": "The \"translate\" button; it works on the phone itself, no text leaves it",
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "send": {
+                          "type": "object",
+                          "properties": {
+                            "privateImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "privateFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "roomsFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsImages": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsVideo": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsVoice": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "groupsFiles": {
+                              "default": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "privateImages",
+                            "privateVideo",
+                            "privateVoice",
+                            "privateFiles",
+                            "roomsImages",
+                            "roomsVideo",
+                            "roomsVoice",
+                            "roomsFiles",
+                            "groupsImages",
+                            "groupsVideo",
+                            "groupsVoice",
+                            "groupsFiles"
                           ],
                           "additionalProperties": false
                         },
@@ -112114,6 +112457,8 @@
                         "economy",
                         "stories",
                         "tweets",
+                        "translation",
+                        "send",
                         "support",
                         "games",
                         "growth",
@@ -112786,6 +113131,32 @@
                         "features": {
                           "type": "object",
                           "properties": {
+                            "send": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "description": "place → kind → allowed"
+                            },
+                            "tweets": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "cooldownMinutes": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "cooldownMinutes"
+                              ],
+                              "additionalProperties": false
+                            },
                             "e2e": {
                               "type": "boolean"
                             },
@@ -112830,6 +113201,8 @@
                             }
                           },
                           "required": [
+                            "send",
+                            "tweets",
                             "e2e",
                             "audio",
                             "calls",
@@ -112975,6 +113348,9 @@
                   "CONTENT_RESTRICTED",
                   "CALL_NOT_ALLOWED",
                   "CALL_BUSY",
+                  "SEND_OFF",
+                  "TWEETS_OFF",
+                  "TWEET_WAIT",
                   "E2E_KEY_CHANGED",
                   "E2E_NO_KEY",
                   "BACKUP_TOO_LARGE",

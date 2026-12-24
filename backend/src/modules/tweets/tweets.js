@@ -116,6 +116,13 @@ api.route({
     if (user.messagingRestrictedUntil > new Date()) throw new AppError('MESSAGING_RESTRICTED');
     if (!await publisherTier(user._id)) throw new AppError('PUBLISHING_REQUIRED');
     const { tweets } = await getSettings();
+    if (!tweets.enabled) throw new AppError('TWEETS_OFF');
+    if (tweets.cooldownMinutes) {
+      // One post, then a wait the team chose. Reposts do not count.
+      const last = await Tweet.findOne({ user: user._id, repostOf: null }).sort({ createdAt: -1 }).select('createdAt').lean();
+      const ready = last && +last.createdAt + tweets.cooldownMinutes * 60_000;
+      if (ready > Date.now()) throw new AppError('TWEET_WAIT', { retryAfter: Math.ceil((ready - Date.now()) / 1000), minutes: tweets.cooldownMinutes });
+    }
     if (await Tweet.countDocuments({ user: user._id, repostOf: null, createdAt: { $gt: new Date(Date.now() - 864e5) } }) >= tweets.perDay) throw new AppError('LIMIT_REACHED');
     await checkText(body.text, body.link);
     if (body.quote) { const { t } = await load(user, body.quote); if (t.audience !== 'public' && !sameId(t.user, user._id)) throw new AppError('PRIVACY_RESTRICTED'); }

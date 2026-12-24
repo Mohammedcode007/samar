@@ -59,13 +59,23 @@ export const RESOURCES = {
     model: 'StoreProduct', collection: 'store_products', label: 'المنتجات',
     schema: z.object({
       ...name, descriptionAr: text(1000), descriptionEn: text(1000), category: z.string().min(1).max(40), kind: z.enum(Object.keys(SLOTS)),
-      imageUrl: url, render: z.record(z.string(), z.any()).default({}).describe('شكل المنتج بصيغة JSON، مثل {"type":"gradient","colors":["#F5AD4B","#E0445C"]}'),
+      imageUrl: url,
+      artUrl: url.describe('الشكل نفسه، مرفوع: Lottie (JSON) أو PNG/WebP/GIF بخلفية شفافة. للإطار والدخلة وزينة الاسم؛ لو موجود يظهر بدل الرسم الجاهز'),
+      soundUrl: url.describe('صوت الدخلة (mp3 أو m4a)'),
+      render: z.record(z.string(), z.any()).default({}).describe('شكل المنتج بصيغة JSON، مثل {"type":"gradient","colors":["#F5AD4B","#E0445C"]}'),
       price: coins, salePrice: coins.nullable().default(null), saleStartsAt: when, saleEndsAt: when, rarity,
       ownership: z.enum(['permanent', 'timed', 'consumable']).default('permanent'), durationDays: z.number().int().min(0).max(3650).default(0),
       ...window, limitPerUser: z.number().int().min(0).default(0), stock: z.number().int().min(0).nullable().default(null),
       featured: z.boolean().default(false), exclusive: z.boolean().default(false), seasonal: z.boolean().default(false), vipOnly: z.boolean().default(false),
       badge: id.nullable().default(null), stickerPack: id.nullable().default(null), ...sku, ...order,
     }),
+    // A new picture or sound reaches the people already wearing it, not only new buyers.
+    changed: async (p) => {
+      const Equipped = mongoose.models.UserEquippedItem;
+      if (!Equipped) return;
+      const set = { 'render.art': p.artUrl || null, 'render.sound': p.soundUrl || null };
+      await Equipped.updateMany({ product: p._id }, { $set: set });
+    },
     check: async (p) => {
       if (p.ownership === 'timed' && !p.durationDays) return 'durationDays';
       if (['publisher', 'badge'].includes(p.kind) && p.ownership === 'consumable') return 'ownership';
@@ -185,6 +195,7 @@ for (const [key, r] of Object.entries(RESOURCES)) {
       if (!before) throw new AppError('NOT_FOUND');
       await verify(r, { ...before, ...ctx.body });
       const after = await Model.findByIdAndUpdate(before._id, { $set: ctx.body }, { returnDocument: 'after' }).lean();
+      await r.changed?.(after);
       await audit(ctx, `catalog.${key}.update`, { targetType: key, targetId: ctx.params.id, before: Object.fromEntries(Object.keys(ctx.body).map((k) => [k, before[k]])), after: ctx.body });
       return adminView(after);
     },

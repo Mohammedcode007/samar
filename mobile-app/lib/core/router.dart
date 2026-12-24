@@ -242,6 +242,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/visitors', (_) => const PeopleListScreen('visitors')),
       page('/blocked', (_) => const PeopleListScreen('blocked')),
       page('/settings/text-size', (_) => const TextSizeScreen()),
+      page('/settings/translate', (_) => const TranslateScreen()),
       page('/settings/name-mark', (_) => const NameMarkScreen()),
       page('/hidden-people', (_) => const PeopleListScreen('hiddenPeople')),
       page('/edit-profile', (_) => const EditProfileScreen()),

@@ -96,8 +96,17 @@ class _RichPostTextState extends ConsumerState<RichPostText> {
 
 /// While writing: the last word starts with @, so people whose username fits are offered.
 class MentionSuggestions extends ConsumerStatefulWidget {
-  const MentionSuggestions(this.controller, {super.key});
+  const MentionSuggestions(
+    this.controller, {
+    super.key,
+    this.members,
+    this.onPicked,
+  });
   final TextEditingController controller;
+
+  /// In a room or a group: its members list (e.g. /rooms/<id>/members), so only people there are offered.
+  final String? members;
+  final void Function(UserCard)? onPicked;
   @override
   ConsumerState<MentionSuggestions> createState() => _MentionSuggestionsState();
 }
@@ -128,7 +137,13 @@ class _MentionSuggestionsState extends ConsumerState<MentionSuggestions> {
 
   String? get _word {
     final before = widget.controller.text.substring(0, _end);
-    final m = RegExp(r'(?:^|\s)@([A-Za-z0-9_.]{1,30})$').firstMatch(before);
+    // In a room people often know the name, not the username, so a name also finds them there.
+    final m = widget.members != null
+        ? RegExp(
+            r'(?:^|\s)@([\p{L}\p{N}_.]{1,30})$',
+            unicode: true,
+          ).firstMatch(before)
+        : RegExp(r'(?:^|\s)@([A-Za-z0-9_.]{1,30})$').firstMatch(before);
     return m?[1];
   }
 
@@ -142,13 +157,25 @@ class _MentionSuggestionsState extends ConsumerState<MentionSuggestions> {
     }
     final n = ++_asked;
     try {
+      final members = widget.members;
       final page = asJson(
-        await ref
-            .read(apiProvider)
-            .get('/users/search', query: {'q': '@$q', 'limit': 6}),
+        members != null
+            ? await ref
+                  .read(apiProvider)
+                  .get(members, query: {'q': q, 'limit': 8})
+            : await ref
+                  .read(apiProvider)
+                  .get('/users/search', query: {'q': '@$q', 'limit': 6}),
       );
       if (!mounted || n != _asked) return;
-      setState(() => _people = mapList(page['items'], UserCard.fromJson));
+      setState(
+        () => _people = members != null
+            ? [
+                for (final m in (page['items'] as List).map(asJson))
+                  UserCard.fromJson(asJson(m['user'])),
+              ]
+            : mapList(page['items'], UserCard.fromJson),
+      );
     } catch (_) {
       // Suggestions are a help, never in the way.
     }
@@ -165,6 +192,7 @@ class _MentionSuggestionsState extends ConsumerState<MentionSuggestions> {
       offset: start + u.username.length + 2,
     );
     setState(() => _people = const []);
+    widget.onPicked?.call(u);
   }
 
   @override
@@ -181,7 +209,9 @@ class _MentionSuggestionsState extends ConsumerState<MentionSuggestions> {
               padding: const EdgeInsetsDirectional.only(end: 6),
               child: ActionChip(
                 avatar: Avatar.of(u, size: 22),
-                label: Text('@${u.username}'),
+                label: Text(
+                  widget.members != null ? u.displayName : '@${u.username}',
+                ),
                 onPressed: () => _pick(u),
               ),
             ),

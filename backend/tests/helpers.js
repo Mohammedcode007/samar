@@ -26,6 +26,8 @@ export async function reset() {
   await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));
   await redis.flushdb();
   clearSettingsCache();
+  // Most tests post several times in a row; the wait between posts has its own test (v77).
+  await updateSettings({ tweets: { cooldownMinutes: 0 } });
 }
 export async function stop() {
   for (const s of sockets) s.disconnect();

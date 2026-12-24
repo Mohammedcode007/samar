@@ -12,7 +12,9 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import '../core/translate.dart';
 import '../core/vault.dart';
+import 'growth.dart' show featuresProvider;
 import '../fx/engine.dart';
 import '../shared/widgets.dart';
 import 'chat_state.dart';
@@ -280,29 +282,33 @@ Future<void> outboxSheet(BuildContext context, WidgetRef ref, Message m) async {
   if (pick == 'discard') outbox.discard(m.clientId);
 }
 
+/// Whether the team left translation on (dashboard ← settings).
+bool translationOn(WidgetRef ref) =>
+    ref.watch(featuresProvider).valueOrNull?['translation'] != false;
+
+/// Translates one message on this phone and shows it under the message. Tapped again, it hides it.
 Future<void> translateMessage(
   BuildContext context,
   WidgetRef ref,
-  String text,
+  Message m,
 ) async {
-  await attempt(context, () async {
-    final answer = asJson(
-      await ref.read(apiProvider).post('/tools/translate', {
-        'text': text.length > 4000 ? text.substring(0, 4000) : text,
-        'to': context.s.lang,
-      }),
-    );
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.s('translation')),
-        content: SingleChildScrollView(
-          child: SelectableText(answer['text'] as String),
-        ),
-      ),
-    );
-  });
+  final notes = ref.read(translationsProvider.notifier);
+  final to = ref.read(translateTargetProvider);
+  if (ref.read(translationsProvider).containsKey('${m.id}:$to')) {
+    notes.hide(m.id);
+    return;
+  }
+  toast(context, context.s('translating'));
+  try {
+    final out = await notes.of(m.id, m.text);
+    if (out == null && context.mounted)
+      toast(context, context.s('translateSame'));
+  } on NotTranslatable {
+    if (context.mounted) toast(context, context.s('translateNoLanguage'));
+  } catch (_) {
+    // Usually the first download of a language without internet.
+    if (context.mounted) toast(context, context.s('translateFailed'));
+  }
 }
 
 TextDirection directionOf(String text) {
@@ -477,7 +483,8 @@ class MessageBubble extends ConsumerWidget {
           ),
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .76,
+            maxWidth:
+                MediaQuery.sizeOf(context).width * (chat == null ? .8 : .76),
           ),
           child: DecoratedBox(
             decoration: bare
@@ -487,6 +494,14 @@ class MessageBubble extends ConsumerWidget {
                     gradient: gradient,
                     border: m.announcement
                         ? Border.all(color: c.warm, width: 1.5)
+                        // Someone named me here: it stands out.
+                        : chat == null &&
+                              !mine &&
+                              (m.raw?['mentions'] as List?)?.contains(
+                                    ref.watch(myIdProvider),
+                                  ) ==
+                                  true
+                        ? Border.all(color: c.accent, width: 1.5)
                         : null,
                     borderRadius: BorderRadiusDirectional.only(
                       topStart: round,
@@ -699,13 +714,56 @@ class MessageBubble extends ConsumerWidget {
       ];
     }
     final link = firstLink(m.text);
-    final text = m.text.isEmpty
+    final Widget? original = m.text.isEmpty
         ? null
+        // In rooms an @name stands out and opens that person.
+        : chat == null && m.text.contains('@')
+        ? RichPostText(m.text, style: body)
         : Text(
             m.text,
             style: body,
             // Each message follows its own language, whatever the app language is.
             textDirection: directionOf(m.text),
+          );
+    // A translation made on this phone stands under the words it translates.
+    final to = ref.watch(translateTargetProvider);
+    final translated = ref.watch(translationsProvider)['${m.id}:$to'];
+    if (original != null &&
+        translated == null &&
+        !mine &&
+        m.state == SendState.sent &&
+        ref.watch(translateChoiceProvider).auto &&
+        translationOn(ref)) {
+      Future.microtask(
+        () => ref.read(translationsProvider.notifier).auto(m.id, m.text),
+      );
+    }
+    final Widget? text = original == null || translated == null
+        ? original
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              original,
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.translate, size: 13, color: soft),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.s('translated'),
+                      style: context.text.labelSmall?.copyWith(color: soft),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                translated,
+                style: body,
+                textDirection: directionOf(translated),
+              ),
+            ],
           );
     if (m.viewOnce && m.state == SendState.sent) {
       final can = !mine && !m.viewed;
@@ -801,7 +859,11 @@ class MessageBubble extends ConsumerWidget {
       'image' => [
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Photo(m, ref.read(outboxProvider.notifier).progress),
+          child: Photo(
+            m,
+            ref.read(outboxProvider.notifier).progress,
+            wide: chat == null,
+          ),
         ),
         if (text != null) text,
       ],
@@ -812,6 +874,7 @@ class MessageBubble extends ConsumerWidget {
             m,
             ref.read(outboxProvider.notifier).progress,
             video: true,
+            wide: chat == null,
           ),
         ),
         if (text != null) text,
@@ -935,16 +998,23 @@ Future<void> showMedia(BuildContext context, MediaFile media) =>
     );
 
 class Photo extends StatelessWidget {
-  const Photo(this.message, this.progress, {super.key, this.video = false});
+  const Photo(
+    this.message,
+    this.progress, {
+    super.key,
+    this.video = false,
+    this.wide = false,
+  });
   final Message message;
   final ValueNotifier<Map<String, double>> progress;
-  final bool video;
+  final bool video, wide;
 
   @override
   Widget build(BuildContext context) {
     final media = message.media;
     final local = message.localPath;
-    final width = MediaQuery.sizeOf(context).width * .66;
+    // Rooms show pictures a little bigger: the room is where people look at them together.
+    final width = MediaQuery.sizeOf(context).width * (wide ? .74 : .66);
     // The size is known before the picture loads, so the list does not jump.
     final height = width / (media?.aspect ?? 1).clamp(.6, 1.8);
     final broken = ColoredBox(

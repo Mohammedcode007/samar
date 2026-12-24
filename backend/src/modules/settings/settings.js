@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
+// One switch for each place and kind: privateVideo, roomsFiles, groupsVoice…
+export const SEND_PLACES = ['private', 'rooms', 'groups'];
+export const SEND_KINDS = ['images', 'video', 'voice', 'files'];
+const sendSwitches = Object.fromEntries(SEND_PLACES.flatMap((p) => SEND_KINDS.map((k) => [`${p}${k[0].toUpperCase()}${k.slice(1)}`, z.boolean().default(true)])));
+
 const words = z.array(z.string().trim().min(1).max(60)).max(5000);
 
 /** The whole runtime configuration. Defaults live here; the dashboard stores overrides. */
@@ -83,7 +88,14 @@ export const settingsSchema = z.object({
     editWindowMinutes: z.number().int().min(0).max(10080).default(30),
     videoUploads: z.boolean().default(true),
     videoSeconds: z.number().int().min(5).max(600).default(180), // the longest video a post may carry
+    enabled: z.boolean().default(true).describe('Off: nobody can publish a post; reading still works'),
+    cooldownMinutes: z.number().int().min(0).max(1440).default(15).describe('Minutes between two posts of one person; 0 = no wait'),
   }).prefault({}),
+  // What may be sent where. Text always may; these are the heavier kinds.
+  translation: z.object({
+    enabled: z.boolean().default(true).describe('The "translate" button; it works on the phone itself, no text leaves it'),
+  }).prefault({}),
+  send: z.object(sendSwitches).prefault({}),
   support: z.object({
     autoReplyAr: z.string().max(1000).default('وصلتنا رسالتك، وسيرد عليك أحد أفراد الفريق قريبًا.'),
     autoReplyEn: z.string().max(1000).default('We got your message. Someone from the team will reply soon.'),

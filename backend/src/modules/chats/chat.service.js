@@ -18,6 +18,7 @@ import { Conversation, Message } from './chat.models.js';
 import { assertMediaKind, stickerValue } from './content.js';
 import { toMessages } from './chat.dto.js';
 import { assertSealed } from './e2e.js';
+import { assertSendOn } from './content.js';
 
 export const memberOf = (conv, userId) => conv.members.find((m) => sameId(m.user, userId));
 export const peerOf = (conv, userId) => conv.members.find((m) => !sameId(m.user, userId)).user;
@@ -162,6 +163,7 @@ export async function sendMessage(user, conversationId, input, extra = {}) {
   if (input.text.length > messages.maxLength) throw new AppError('VALIDATION_ERROR', { issues: [{ path: 'text', message: `max ${messages.maxLength}` }] });
   await assertCanMessage(user, peerOf(conv, user._id));
   if (input.sealed) await assertSealed(user, peerOf(conv, user._id), input.sealed);
+  await assertSendOn('private', input.type === 'sealed' ? input.sealedKind : input.type);
   await rateLimit(`msg:${user._id}`, messages.perMinute, 60);
   if (input.replyTo) await findVisible(conv, user._id, input.replyTo);
   if (input.contactId && !await User.exists({ _id: input.contactId, status: 'active' })) throw new AppError('USER_NOT_FOUND');

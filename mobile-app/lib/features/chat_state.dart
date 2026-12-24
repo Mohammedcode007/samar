@@ -394,6 +394,8 @@ class Outbox extends Notifier<List<OutboxItem>> {
         'type': 'sealed',
         'sealed': sealed,
         if (p['mediaId'] != null) 'mediaId': p['mediaId'],
+        // What the file is, so the team's switches apply; its content stays unreadable.
+        if (p['mediaId'] != null) 'sealedKind': type,
         if (p['replyTo'] != null) 'replyTo': p['replyTo'],
         if (p['viewOnce'] == true) 'viewOnce': true,
       },

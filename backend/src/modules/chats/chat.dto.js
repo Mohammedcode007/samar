@@ -25,12 +25,14 @@ export const SendInput = z.strictObject({
   sticker: z.object({ packId: id, index: z.number().int().min(0).max(200) }).optional(),
   poll: PollInput.optional(),
   sealed: Sealed.optional(),
+  sealedKind: z.enum(['image', 'video', 'voice', 'audio']).optional().describe('An encrypted file: what it is, so the team\'s switches apply; the server cannot see it'),
   viewOnce: z.boolean().default(false).describe('Photos and videos only: the other person can open it one time'),
 }).superRefine((m, ctx) => {
   const need = (cond, path) => { if (!cond) ctx.addIssue({ code: 'custom', path: [path], message: `required for type ${m.type}` }); };
   if (m.type === 'sealed') {
     need(m.sealed, 'sealed');
     need(!m.text && !m.style && !m.location && !m.contactId && !m.sticker && !m.poll, 'text'); // nothing readable next to it
+    need(!m.mediaId === !m.sealedKind, 'sealedKind');
   } else if (m.sealed) need(false, 'type');
   if (m.type === 'sealed') return;
   if (m.type === 'text') need(m.text.trim().length > 0, 'text');
