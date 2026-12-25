@@ -22,7 +22,21 @@ class SamarColors extends ThemeExtension<SamarColors> {
     required this.mine,
     required this.warm,
     required this.good,
+    this.ember = false,
+    this.glow = const Color(0x00000000),
+    this.glass = const Color(0x14FFFFFF),
+    this.other,
   });
+
+  /// The new design ("جمرة"): warm cocoa with an orange accent, pill shapes, glass buttons and a soft
+  /// glow on top of the main pages. Off: the classic midnight-and-gold look, unchanged.
+  final bool ember;
+
+  /// The warm light at the top of the main pages, and the round see-through buttons.
+  final Color glow, glass;
+
+  /// Behind other people's messages; null: the panel color.
+  final Color? other;
 
   /// Page, card, and field backgrounds; hairlines; text and quiet text.
   final Color canvas, panel, raised, line, ink, dim;
@@ -73,6 +87,51 @@ class SamarColors extends ThemeExtension<SamarColors> {
     good: Color(0xFF2A7A57),
   );
 
+  static const emberNight = SamarColors(
+    canvas: Color(0xFF110B0A),
+    panel: Color(0xFF221815),
+    raised: Color(0xFF30231F),
+    line: Color(0xFF3B2C27),
+    ink: Color(0xFFF7EFEA),
+    dim: Color(0xFFB7A39A),
+    accent: Color(0xFFFF8A4C),
+    onAccent: Color(0xFFFFFFFF),
+    accentText: Color(0xFFFFA071),
+    mine: Color(0xFF050404),
+    warm: Color(0xFFFF8A4C),
+    good: Color(0xFF6EE08C),
+    ember: true,
+    glow: Color(0xFF7A5247),
+    glass: Color(0x1FFFFFFF),
+    other: Color(0xFF2E221F),
+  );
+
+  static const emberDay = SamarColors(
+    canvas: Color(0xFFF6EEEA),
+    panel: Color(0xFFFFFFFF),
+    raised: Color(0xFFEFE2DC),
+    line: Color(0xFFE5D4CC),
+    ink: Color(0xFF231714),
+    dim: Color(0xFF7B655C),
+    accent: Color(0xFFE1663A),
+    onAccent: Color(0xFFFFFFFF),
+    accentText: Color(0xFFC2532A),
+    mine: Color(0xFFF7D9CB),
+    warm: Color(0xFFD9602F),
+    good: Color(0xFF23934F),
+    ember: true,
+    glow: Color(0xFFE9BDAA),
+    glass: Color(0x0F231714),
+    other: Color(0xFFFFFFFF),
+  );
+
+  /// The orange of the new design's main button.
+  static const flame = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFA36B), Color(0xFFFF7B3D), Color(0xFFE85A2C)],
+  );
+
   @override
   SamarColors copyWith() => this;
 
@@ -87,9 +146,11 @@ extension SamarContext on BuildContext {
   bool get still => MediaQuery.of(this).disableAnimations;
 }
 
-ThemeData samarTheme(Brightness brightness) {
+ThemeData samarTheme(Brightness brightness, {bool ember = false}) {
   final dark = brightness == Brightness.dark;
-  final c = dark ? SamarColors.night : SamarColors.day;
+  final c = ember
+      ? (dark ? SamarColors.emberNight : SamarColors.emberDay)
+      : (dark ? SamarColors.night : SamarColors.day);
   final scheme = ColorScheme(
     brightness: brightness,
     primary: c.accent,
@@ -119,7 +180,9 @@ ThemeData samarTheme(Brightness brightness) {
   const bold = FontWeight.w600, medium = FontWeight.w500;
   RoundedRectangleBorder round(double r) =>
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
-  final button = round(12);
+  // The new design is all pills and soft cards; the classic one keeps its corners.
+  final OutlinedBorder button = ember ? const StadiumBorder() : round(12);
+  final double field = ember ? 26 : 12, card = ember ? 22 : 20;
   const turn = FadeForwardsPageTransitionsBuilder();
   return ThemeData(
     // The phone's own font stays first. Decorated names use letters and marks that some phones cannot draw
@@ -150,7 +213,7 @@ ThemeData samarTheme(Brightness brightness) {
       labelSmall: text(11, medium),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.canvas,
+      backgroundColor: ember ? Colors.transparent : c.canvas,
       foregroundColor: c.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -194,7 +257,11 @@ ThemeData samarTheme(Brightness brightness) {
             ? child!
             : DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: dark ? SamarColors.gold : SamarColors.navy,
+                  gradient: ember
+                      ? SamarColors.flame
+                      : dark
+                      ? SamarColors.gold
+                      : SamarColors.navy,
                 ),
                 child: child,
               ),
@@ -225,14 +292,16 @@ ThemeData samarTheme(Brightness brightness) {
       foregroundColor: c.onAccent,
       elevation: 2,
       highlightElevation: 2,
-      shape: round(16),
-      sizeConstraints: const BoxConstraints.tightFor(width: 50, height: 50),
+      shape: ember ? const CircleBorder() : round(16),
+      sizeConstraints: ember
+          ? const BoxConstraints.tightFor(width: 58, height: 58)
+          : const BoxConstraints.tightFor(width: 50, height: 50),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: c.panel,
-      selectedColor: c.mine,
-      side: BorderSide(color: c.line),
-      shape: round(10),
+      backgroundColor: ember ? c.glass : c.panel,
+      selectedColor: ember ? c.raised : c.mine,
+      side: ember ? BorderSide.none : BorderSide(color: c.line),
+      shape: ember ? const StadiumBorder() : round(10),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: text(12.5, medium, 1.2),
@@ -240,17 +309,17 @@ ThemeData samarTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: true,
-      fillColor: c.raised,
+      fillColor: ember ? c.glass : c.raised,
       hintStyle: text(13.5).copyWith(color: c.dim),
       labelStyle: text(13.5).copyWith(color: c.dim),
       helperStyle: text(11.5).copyWith(color: c.dim),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(field),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(field),
         borderSide: BorderSide(color: c.accent, width: 1.4),
       ),
     ),
@@ -264,22 +333,34 @@ ThemeData samarTheme(Brightness brightness) {
       leadingAndTrailingTextStyle: text(12.5).copyWith(color: c.dim),
     ),
     badgeTheme: BadgeThemeData(
-      backgroundColor: c.accent,
-      textColor: c.onAccent,
+      backgroundColor: ember ? const Color(0xFFF0302B) : c.accent,
+      textColor: ember ? Colors.white : c.onAccent,
       textStyle: text(10, bold, 1.2),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.panel,
-      shape: round(20),
+      shape: round(ember ? 28 : card),
       titleTextStyle: text(16.5, bold),
       contentTextStyle: text(13.5),
     ),
-    dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
+    dividerTheme: DividerThemeData(
+      color: ember ? c.line.withValues(alpha: .55) : c.line,
+      space: 1,
+      thickness: ember ? .6 : 1,
+    ),
+    cardTheme: CardThemeData(color: c.panel, elevation: 0, shape: round(card)),
+    iconButtonTheme: ember
+        ? IconButtonThemeData(
+            style: IconButton.styleFrom(foregroundColor: c.ink),
+          )
+        : null,
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.panel,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ember ? 30 : 22),
+        ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -289,4 +370,70 @@ ThemeData samarTheme(Brightness brightness) {
       shape: button,
     ),
   );
+}
+
+/// The new design's round see-through button, as on the chats page: search, camera, menu, calls.
+class GlassButton extends StatelessWidget {
+  const GlassButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.size = 42,
+    this.badge = false,
+  });
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final double size;
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final button = Material(
+      color: c.glass,
+      shape: CircleBorder(
+        side: BorderSide(color: c.ink.withValues(alpha: .10)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: size,
+          child: Icon(icon, size: size * .48, color: c.ink),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Tooltip(
+        message: tooltip ?? '',
+        child: badge ? Badge(smallSize: 9, child: button) : button,
+      ),
+    );
+  }
+}
+
+/// The warm glow on top of the new design's main pages, fading into the dark.
+class EmberBackdrop extends StatelessWidget {
+  const EmberBackdrop({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (!c.ember) return child;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, .42, 1],
+          colors: [c.glow, Color.lerp(c.glow, c.canvas, .78)!, c.canvas],
+        ),
+      ),
+      child: child,
+    );
+  }
 }

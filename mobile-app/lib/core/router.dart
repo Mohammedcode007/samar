@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/calls.dart';
+import 'theme.dart';
 import '../features/chat_screen.dart';
 import '../features/chat_state.dart';
 import '../features/earnings.dart';
@@ -287,42 +288,192 @@ class _Shell extends ConsumerWidget {
       goHome: () => shell.goBranch(0),
       child: Scaffold(
         body: shell,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: (i) =>
-              shell.goBranch(i, initialLocation: i == shell.currentIndex),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: s('home'),
+        // The new design: a floating pill of tabs, as in the chats mockup. Same tabs, same badges.
+        bottomNavigationBar: context.colors.ember
+            ? _PillBar(
+                index: shell.currentIndex,
+                onTap: (i) =>
+                    shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                items: [
+                  (Icons.home_outlined, Icons.home_rounded, s('home'), 0),
+                  (
+                    Icons.chat_bubble_outline_rounded,
+                    Icons.chat_bubble_rounded,
+                    s('chats'),
+                    unread,
+                  ),
+                  (Icons.forum_outlined, Icons.forum_rounded, s('rooms'), 0),
+                  (
+                    Icons.groups_outlined,
+                    Icons.groups_rounded,
+                    s('groups'),
+                    groups,
+                  ),
+                  (
+                    Icons.storefront_outlined,
+                    Icons.storefront_rounded,
+                    s('store'),
+                    0,
+                  ),
+                  (
+                    Icons.person_outline_rounded,
+                    Icons.person_rounded,
+                    s('me'),
+                    requests,
+                  ),
+                ],
+              )
+            : NavigationBar(
+                selectedIndex: shell.currentIndex,
+                onDestinationSelected: (i) =>
+                    shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home),
+                    label: s('home'),
+                  ),
+                  NavigationDestination(
+                    icon: counted(unread, Icons.chat_bubble_outline),
+                    selectedIcon: counted(unread, Icons.chat_bubble),
+                    label: s('chats'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.forum_outlined),
+                    selectedIcon: const Icon(Icons.forum),
+                    label: s('rooms'),
+                  ),
+                  NavigationDestination(
+                    icon: counted(groups, Icons.groups_outlined),
+                    selectedIcon: counted(groups, Icons.groups),
+                    label: s('groups'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.storefront_outlined),
+                    selectedIcon: const Icon(Icons.storefront),
+                    label: s('store'),
+                  ),
+                  NavigationDestination(
+                    icon: counted(requests, Icons.person_outline),
+                    selectedIcon: counted(requests, Icons.person),
+                    label: s('me'),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _PillBar extends StatelessWidget {
+  const _PillBar({
+    required this.index,
+    required this.onTap,
+    required this.items,
+  });
+  final int index;
+  final void Function(int) onTap;
+  final List<(IconData, IconData, String, int)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color.lerp(c.panel, c.canvas, .25)!.withValues(alpha: .96),
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(color: c.ink.withValues(alpha: .08)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .35),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                for (final (i, (off, on, label, count)) in items.indexed)
+                  Expanded(
+                    child: _PillItem(
+                      icon: i == index ? on : off,
+                      label: label,
+                      count: count,
+                      selected: i == index,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+              ],
             ),
-            NavigationDestination(
-              icon: counted(unread, Icons.chat_bubble_outline),
-              selectedIcon: counted(unread, Icons.chat_bubble),
-              label: s('chats'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.forum_outlined),
-              selectedIcon: const Icon(Icons.forum),
-              label: s('rooms'),
-            ),
-            NavigationDestination(
-              icon: counted(groups, Icons.groups_outlined),
-              selectedIcon: counted(groups, Icons.groups),
-              label: s('groups'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.storefront_outlined),
-              selectedIcon: const Icon(Icons.storefront),
-              label: s('store'),
-            ),
-            NavigationDestination(
-              icon: counted(requests, Icons.person_outline),
-              selectedIcon: counted(requests, Icons.person),
-              label: s('me'),
-            ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillItem extends StatelessWidget {
+  const _PillItem({
+    required this.icon,
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tone = selected ? c.ink : c.dim;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? c.raised : Colors.transparent,
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Badge(
+                isLabelVisible: count > 0,
+                label: Text(context.number(count)),
+                child: Icon(icon, size: 22, color: tone),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: tone,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

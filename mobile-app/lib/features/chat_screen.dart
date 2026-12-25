@@ -393,6 +393,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       ...s.log.messages,
     ];
     final quoted = _editing ?? _replyTo;
+    final ember = context.colors.ember;
     return Scaffold(
       appBar: _selected.isNotEmpty ? _selectionBar() : _bar(chat, s.typing),
       floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
@@ -401,8 +402,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         children: [
           Expanded(
             child: DecoratedBox(
+              // A wallpaper the person chose wins; otherwise the new design's warm glow.
               decoration: BoxDecoration(
-                gradient: paper is Map ? gradientOf(asJson(paper)) : null,
+                gradient: paper is Map
+                    ? gradientOf(asJson(paper))
+                    : ember
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color.lerp(
+                            context.colors.glow,
+                            context.colors.canvas,
+                            .45,
+                          )!,
+                          context.colors.canvas,
+                        ],
+                      )
+                    : null,
               ),
               child: messages.isEmpty
                   ? EmptyState(context.s('sayHello'))
@@ -484,7 +501,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         onTap: peer.deleted ? null : () => context.push('/users/${peer.id}'),
         child: Row(
           children: [
-            Avatar.of(peer, size: 36),
+            Avatar.of(peer, size: context.colors.ember ? 42 : 36),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -518,7 +535,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                               overflow: TextOverflow.ellipsis,
                               style: context.text.labelSmall?.copyWith(
                                 color: on && (typing || peer.online == true)
-                                    ? context.colors.accentText
+                                    ? context.colors.ember
+                                          ? context.colors.good
+                                          : context.colors.accentText
                                     : context.colors.dim,
                               ),
                             );
@@ -530,20 +549,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           ],
         ),
       ),
+      toolbarHeight: context.colors.ember ? 62 : null,
+      backgroundColor: context.colors.ember
+          ? Color.lerp(context.colors.glow, context.colors.canvas, .45)
+          : null,
       actions: [
         if (!chat.peer.deleted &&
             (ref.watch(featuresProvider).valueOrNull?['video'] ?? true) == true)
-          IconButton(
-            tooltip: context.s('callVideo'),
-            icon: const Icon(Icons.videocam_outlined),
-            onPressed: () => startCall(context, ref, chat.peer.id, video: true),
-          ),
+          context.colors.ember
+              ? GlassButton(
+                  icon: Icons.videocam_outlined,
+                  tooltip: context.s('callVideo'),
+                  size: 40,
+                  onPressed: () =>
+                      startCall(context, ref, chat.peer.id, video: true),
+                )
+              : IconButton(
+                  tooltip: context.s('callVideo'),
+                  icon: const Icon(Icons.videocam_outlined),
+                  onPressed: () =>
+                      startCall(context, ref, chat.peer.id, video: true),
+                ),
         if (!chat.peer.deleted)
-          IconButton(
-            tooltip: context.s('callVoice'),
-            icon: const Icon(Icons.call_outlined),
-            onPressed: () => startCall(context, ref, chat.peer.id),
-          ),
+          context.colors.ember
+              ? GlassButton(
+                  icon: Icons.call_outlined,
+                  tooltip: context.s('callVoice'),
+                  size: 40,
+                  onPressed: () => startCall(context, ref, chat.peer.id),
+                )
+              : IconButton(
+                  tooltip: context.s('callVoice'),
+                  icon: const Icon(Icons.call_outlined),
+                  onPressed: () => startCall(context, ref, chat.peer.id),
+                ),
         if (chat.disappearingSeconds > 0)
           Icon(
             Icons.timer_outlined,
@@ -551,11 +590,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             color: context.colors.dim,
             semanticLabel: context.s('disappearing'),
           ),
-        IconButton(
-          tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-          onPressed: () => _menu(chat),
-          icon: const Icon(Icons.more_vert),
-        ),
+        if (context.colors.ember)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: GlassButton(
+              icon: Icons.more_vert,
+              tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+              size: 40,
+              onPressed: () => _menu(chat),
+            ),
+          )
+        else
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+            onPressed: () => _menu(chat),
+            icon: const Icon(Icons.more_vert),
+          ),
       ],
     );
   }

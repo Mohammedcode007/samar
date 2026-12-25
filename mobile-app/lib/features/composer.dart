@@ -251,7 +251,7 @@ class _ComposerState extends ConsumerState<Composer> {
     final s = context.s;
     final pick = await choose<String>(context, [
       if (_on('images'))
-        (value: 'image', label: s('photo'), icon: Icons.image_outlined),
+        (value: 'image', label: s('photosUpTo3'), icon: Icons.photo_library_outlined),
       if (widget.place == 'chat' && _on('images'))
         (value: 'once', label: s('viewOnce'), icon: Icons.filter_1),
       if (_on('images'))
@@ -283,18 +283,34 @@ class _ComposerState extends ConsumerState<Composer> {
           if (mounted) toast(context, context.s('cameraNeeded'));
           return;
         }
-        final file = await ImagePicker().pickImage(
-          source: pick == 'camera' ? ImageSource.camera : ImageSource.gallery,
-          maxWidth: 2048,
-          maxHeight: 2048,
-          imageQuality: 85,
-        );
-        if (file == null) return;
-        _enqueue({
-          'type': 'image',
-          'text': _input.text.trim(),
-          if (pick == 'once') 'viewOnce': true,
-        }, localPath: file.path);
+        // From the gallery up to three photos at once; they show together as one stack in the chat.
+        final files = pick == 'image'
+            ? (await ImagePicker().pickMultiImage(
+                maxWidth: 2048,
+                maxHeight: 2048,
+                imageQuality: 85,
+                limit: 3,
+              )).take(3).toList()
+            : [
+                await ImagePicker().pickImage(
+                  source: pick == 'camera'
+                      ? ImageSource.camera
+                      : ImageSource.gallery,
+                  maxWidth: 2048,
+                  maxHeight: 2048,
+                  imageQuality: 85,
+                ),
+              ].whereType<XFile>().toList();
+        if (files.isEmpty) return;
+        final caption = _input.text.trim();
+        for (final (i, file) in files.indexed) {
+          _enqueue({
+            'type': 'image',
+            // The words go with the last photo, under the stack.
+            'text': i == files.length - 1 ? caption : '',
+            if (pick == 'once') 'viewOnce': true,
+          }, localPath: file.path);
+        }
         _input.clear();
       case 'video':
         final file = await ImagePicker().pickVideo(
@@ -484,8 +500,9 @@ class _ComposerState extends ConsumerState<Composer> {
         ),
       );
     }
+    final ember = c.ember;
     return Material(
-      color: c.panel,
+      color: ember ? c.canvas : c.panel,
       child: SafeArea(
         top: false,
         child: Column(
@@ -521,11 +538,21 @@ class _ComposerState extends ConsumerState<Composer> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (!editing)
-                    IconButton(
-                      tooltip: s('attach'),
-                      onPressed: _attach,
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
+                    ember
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: GlassButton(
+                              icon: Icons.add_rounded,
+                              tooltip: s('attach'),
+                              size: 44,
+                              onPressed: _attach,
+                            ),
+                          )
+                        : IconButton(
+                            tooltip: s('attach'),
+                            onPressed: _attach,
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
                   Expanded(
                     child: ScaledText(
                       factor: ref.watch(textSizesProvider).input,
@@ -549,16 +576,20 @@ class _ComposerState extends ConsumerState<Composer> {
                                   : Icons.emoji_emotions_outlined,
                             ),
                           ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: ember ? 20 : 16,
+                            vertical: ember ? 13 : 10,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(21),
+                            borderRadius: BorderRadius.circular(
+                              ember ? 28 : 21,
+                            ),
                             borderSide: BorderSide.none,
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(21),
+                            borderRadius: BorderRadius.circular(
+                              ember ? 28 : 21,
+                            ),
                             borderSide: BorderSide(color: c.line),
                           ),
                         ),
@@ -568,29 +599,38 @@ class _ComposerState extends ConsumerState<Composer> {
                   const SizedBox(width: 8),
                   GestureDetector(
                     onLongPress: empty ? null : _later,
-                    child: IconButton.filled(
-                      tooltip: s(
-                        editing
-                            ? 'save'
-                            : empty
-                            ? 'voice'
-                            : 'send',
-                      ),
-                      constraints: const BoxConstraints.tightFor(
-                        width: 42,
-                        height: 42,
-                      ),
-                      onPressed: empty && !editing
-                          ? (_on('voice')
-                                ? _record
-                                : () => toast(context, s('sendOff')))
-                          : _send,
-                      icon: Icon(
-                        editing
-                            ? Icons.check
-                            : empty
-                            ? Icons.mic
-                            : Icons.send,
+                    child: _SendLook(
+                      ember: ember,
+                      child: IconButton.filled(
+                        style: ember
+                            ? IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                              )
+                            : null,
+                        tooltip: s(
+                          editing
+                              ? 'save'
+                              : empty
+                              ? 'voice'
+                              : 'send',
+                        ),
+                        constraints: BoxConstraints.tightFor(
+                          width: ember ? 46 : 42,
+                          height: ember ? 46 : 42,
+                        ),
+                        onPressed: empty && !editing
+                            ? (_on('voice')
+                                  ? _record
+                                  : () => toast(context, s('sendOff')))
+                            : _send,
+                        icon: Icon(
+                          editing
+                              ? Icons.check
+                              : empty
+                              ? Icons.mic
+                              : Icons.send,
+                        ),
                       ),
                     ),
                   ),
@@ -793,4 +833,22 @@ class _PollViewState extends ConsumerState<PollView> {
       ],
     );
   }
+}
+
+/// The new design's round orange send button; the classic one stays as it was.
+class _SendLook extends StatelessWidget {
+  const _SendLook({required this.ember, required this.child});
+  final bool ember;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => !ember
+      ? child
+      : DecoratedBox(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SamarColors.flame,
+            boxShadow: [BoxShadow(color: Color(0x55FF7B3D), blurRadius: 14)],
+          ),
+          child: child,
+        );
 }

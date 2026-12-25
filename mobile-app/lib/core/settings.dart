@@ -49,6 +49,26 @@ final themeProvider = NotifierProvider<ThemeController, ThemeMode>(
   ThemeController.new,
 );
 
+/// The look of the whole app: 'ember' (the new warm design, the default) or 'classic' (the old one).
+/// Same features either way; it only changes how things look. Kept on this phone.
+class DesignController extends Notifier<String> {
+  static const choices = ['ember', 'classic'];
+  @override
+  String build() {
+    final saved = ref.read(storeProvider).read<String>('design');
+    return choices.contains(saved) ? saved! : 'ember';
+  }
+
+  void set(String design) {
+    ref.read(storeProvider).write('design', design);
+    state = design;
+  }
+}
+
+final designProvider = NotifierProvider<DesignController, String>(
+  DesignController.new,
+);
+
 extension StringsContext on BuildContext {
   S get s => S(Localizations.localeOf(this).languageCode);
   String get _tag => s.arabic ? 'ar_EG' : 'en';

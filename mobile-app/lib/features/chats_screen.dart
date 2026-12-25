@@ -150,30 +150,160 @@ String systemText(BuildContext context, Message m) {
   };
 }
 
-class ChatsScreen extends ConsumerWidget {
+class ChatsScreen extends ConsumerStatefulWidget {
   const ChatsScreen({super.key});
+  @override
+  ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
+}
+
+class _ChatsScreenState extends ConsumerState<ChatsScreen> {
+  /// The new design's chips over the list: all, unread, pinned, muted. Only a view: nothing changes.
+  String _filter = 'all';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final lock = ref.watch(chatLockProvider);
+    final ember = context.colors.ember;
+    bool shown(Conversation c) => switch (_filter) {
+      'unread' => c.unread > 0,
+      'pinned' => c.pinned,
+      'muted' => c.muted,
+      _ => true,
+    };
     // Locked chats are never in the list, even after the code: they have their own page.
     final chats = ref
         .watch(chatsProvider)
         .whenData(
           (all) => [
             for (final c in all)
-              if (!lock.locked(c.id)) c,
+              if (!lock.locked(c.id) && (!ember || shown(c))) c,
           ],
         );
     final controller = ref.read(chatsProvider.notifier);
     final connected = ref.watch(socketProvider).connected;
+    final title = ValueListenableBuilder<bool>(
+      valueListenable: connected,
+      builder: (context, on, _) => Text(
+        context.s(on || chats.isLoading ? 'chats' : 'connecting'),
+        style: ember
+            ? context.text.displayLarge?.copyWith(fontSize: 32, height: 1.1)
+            : null,
+      ),
+    );
+    final head = ember
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 12, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: title),
+                    GlassButton(
+                      icon: Icons.search_rounded,
+                      tooltip: context.s('searchMessages'),
+                      onPressed: () => context.push('/search-messages'),
+                    ),
+                    GlassButton(
+                      icon: Icons.archive_outlined,
+                      tooltip: context.s('archived'),
+                      onPressed: () => context.push('/archived'),
+                    ),
+                    GlassButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: context.s('startChat'),
+                      onPressed: () => context.push('/find'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final f in const [
+                        'all',
+                        'unread',
+                        'pinned',
+                        'muted',
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: ChoiceChip(
+                            label: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: Text(context.s('filter.$f')),
+                            ),
+                            selected: _filter == f,
+                            onSelected: (_) => setState(() => _filter = f),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
+          )
+        : null;
+    final body = chats.when(
+      loading: () => loader,
+      error: (e, _) =>
+          ErrorState(e, onRetry: () => ref.invalidate(chatsProvider)),
+      data: (list) => RefreshIndicator(
+        onRefresh: controller.refresh,
+        child: list.isEmpty
+            ? CustomScrollView(
+                slivers: [
+                  if (head != null) SliverToBoxAdapter(child: head),
+                  const SliverToBoxAdapter(child: RestoreCard()),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      context.s(_filter == 'all' ? 'noChats' : 'noResults'),
+                      action: _filter == 'all' ? context.s('findPeople') : null,
+                      onAction: _filter == 'all'
+                          ? () => context.push('/find')
+                          : null,
+                    ),
+                  ),
+                ],
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.only(bottom: 96),
+                itemCount: list.length + 1 + (controller.hasMore ? 1 : 0),
+                itemBuilder: (context, at) {
+                  if (at == 0) {
+                    return Column(
+                      children: [
+                        head ?? const _SearchPill(),
+                        const RestoreCard(),
+                      ],
+                    );
+                  }
+                  final i = at - 1;
+                  if (i == list.length) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => controller.loadMore(),
+                    );
+                    return loader;
+                  }
+                  return ConversationTile(list[i], key: ValueKey(list[i].id));
+                },
+              ),
+      ),
+    );
+    if (ember) {
+      return Scaffold(
+        body: EmberBackdrop(child: SafeArea(bottom: false, child: body)),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
-        title: ValueListenableBuilder<bool>(
-          valueListenable: connected,
-          builder: (context, on, _) =>
-              Text(context.s(on || chats.isLoading ? 'chats' : 'connecting')),
-        ),
+        title: title,
         actions: [
           IconButton(
             tooltip: context.s('archived'),
@@ -187,47 +317,7 @@ class ChatsScreen extends ConsumerWidget {
         onPressed: () => context.push('/find'),
         child: const Icon(Icons.edit_outlined),
       ),
-      body: chats.when(
-        loading: () => loader,
-        error: (e, _) =>
-            ErrorState(e, onRetry: () => ref.invalidate(chatsProvider)),
-        data: (list) => RefreshIndicator(
-          onRefresh: controller.refresh,
-          child: list.isEmpty
-              ? CustomScrollView(
-                  slivers: [
-                    const SliverToBoxAdapter(child: RestoreCard()),
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: EmptyState(
-                        context.s('noChats'),
-                        action: context.s('findPeople'),
-                        onAction: () => context.push('/find'),
-                      ),
-                    ),
-                  ],
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  itemCount: list.length + 1 + (controller.hasMore ? 1 : 0),
-                  itemBuilder: (context, at) {
-                    if (at == 0) {
-                      return const Column(
-                        children: [_SearchPill(), RestoreCard()],
-                      );
-                    }
-                    final i = at - 1;
-                    if (i == list.length) {
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => controller.loadMore(),
-                      );
-                      return loader;
-                    }
-                    return ConversationTile(list[i], key: ValueKey(list[i].id));
-                  },
-                ),
-        ),
-      ),
+      body: body,
     );
   }
 }
@@ -368,12 +458,22 @@ class ConversationTile extends ConsumerWidget {
     final last = chat.lastMessage;
     final mine = last?.senderId == ref.watch(myIdProvider);
     final unread = chat.unread > 0;
+    final ember = c.ember;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: Avatar.of(chat.peer, size: 46),
+      contentPadding: ember
+          ? const EdgeInsets.symmetric(horizontal: 18, vertical: 7)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: Avatar.of(chat.peer, size: ember ? 54 : 46),
       title: Row(
         children: [
-          Expanded(child: NameText.of(chat.peer)),
+          Expanded(
+            child: NameText.of(
+              chat.peer,
+              style: ember
+                  ? context.text.titleMedium?.copyWith(fontSize: 15.5)
+                  : null,
+            ),
+          ),
           StreakMark(chat.peer.id),
           if (chat.muted)
             Padding(
@@ -416,13 +516,21 @@ class ConversationTile extends ConsumerWidget {
               margin: const EdgeInsetsDirectional.only(start: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               decoration: BoxDecoration(
-                color: chat.muted ? c.raised : c.accent,
+                color: chat.muted
+                    ? c.raised
+                    : ember
+                    ? const Color(0xFFF0302B)
+                    : c.accent,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 context.number(chat.unread),
                 style: context.text.labelSmall?.copyWith(
-                  color: chat.muted ? c.dim : c.onAccent,
+                  color: chat.muted
+                      ? c.dim
+                      : ember
+                      ? Colors.white
+                      : c.onAccent,
                 ),
               ),
             ),

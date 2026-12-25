@@ -230,6 +230,21 @@ class MeScreen extends ConsumerWidget {
                   },
                 ),
                 ListTile(
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(s('design')),
+                  subtitle: Text(s('designNote')),
+                  trailing: Text(s('design.${ref.watch(designProvider)}')),
+                  onTap: () async {
+                    final pick = await choose<String>(context, [
+                      for (final d in DesignController.choices)
+                        (value: d, label: s('design.$d'), icon: null),
+                    ], selected: ref.read(designProvider));
+                    if (pick != null) {
+                      ref.read(designProvider.notifier).set(pick);
+                    }
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.dark_mode_outlined),
                   title: Text(s('theme')),
                   trailing: Text(s(theme.name)),

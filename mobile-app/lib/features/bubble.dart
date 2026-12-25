@@ -68,50 +68,68 @@ class MessageList extends StatelessWidget {
     // The writing in chats and rooms has its own size, set in the settings.
     builder: (context, ref, _) => ScaledText(
       factor: ref.watch(textSizesProvider).messages,
-      child: ListView.builder(
-        controller: controller,
-        reverse: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        itemCount: messages.length + (hasOlder || header != null ? 1 : 0),
-        findChildIndexCallback: (key) {
-          final i = messages.indexWhere((m) => ValueKey(m.clientId) == key);
-          return i < 0 ? null : i;
-        },
-        itemBuilder: (context, i) {
-          if (i == messages.length) return hasOlder ? loader : header!;
-          final m = messages[i];
-          final older = i + 1 < messages.length ? messages[i + 1] : null;
-          final newDay = older == null
-              ? !hasOlder
-              : !sameDay(older.createdAt, m.createdAt);
-          return Column(
-            key: ValueKey(m.clientId),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (newDay) Note(context.day(m.createdAt)),
-              if (m.type == 'system')
-                SystemLine(m)
-              else if (m.type == 'song')
-                SongCard(m)
-              else
-                MessageBubble(
-                  message: m,
-                  chat: chat,
-                  autoTranslate: autoTranslate,
-                  mine: m.senderId == myId,
-                  tight:
-                      !newDay &&
-                      older?.senderId == m.senderId &&
-                      older?.type != 'system',
-                  selected: selected.contains(m.id),
-                  onTap: onToggle != null && m.state == SendState.sent
-                      ? () => onToggle!(m)
-                      : m.state == SendState.failed
-                      ? () => onActions(m)
-                      : null,
-                  onLongPress: () => onActions(m),
-                ),
-            ],
+      child: Builder(
+        builder: (context) {
+          final stacks = photoStacks(messages);
+          return ListView.builder(
+            controller: controller,
+            reverse: true,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            itemCount: messages.length + (hasOlder || header != null ? 1 : 0),
+            findChildIndexCallback: (key) {
+              final i = messages.indexWhere((m) => ValueKey(m.clientId) == key);
+              return i < 0 ? null : i;
+            },
+            itemBuilder: (context, i) {
+              if (i == messages.length) return hasOlder ? loader : header!;
+              final m = messages[i];
+              // Photos sent together (up to three at a time) show as one stack, on the newest of them.
+              final group = stacks[i];
+              if (group != null && group.isEmpty) {
+                return SizedBox.shrink(key: ValueKey(m.clientId));
+              }
+              final older = i + 1 < messages.length ? messages[i + 1] : null;
+              final newDay = older == null
+                  ? !hasOlder
+                  : !sameDay(older.createdAt, m.createdAt);
+              return Column(
+                key: ValueKey(m.clientId),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (newDay) Note(context.day(m.createdAt)),
+                  if (group != null)
+                    PhotoStack(
+                      group,
+                      mine: m.senderId == myId,
+                      room: chat == null,
+                      onActions: onActions,
+                      onToggle: onToggle,
+                    )
+                  else if (m.type == 'system')
+                    SystemLine(m)
+                  else if (m.type == 'song')
+                    SongCard(m)
+                  else
+                    MessageBubble(
+                      message: m,
+                      chat: chat,
+                      autoTranslate: autoTranslate,
+                      mine: m.senderId == myId,
+                      tight:
+                          !newDay &&
+                          older?.senderId == m.senderId &&
+                          older?.type != 'system',
+                      selected: selected.contains(m.id),
+                      onTap: onToggle != null && m.state == SendState.sent
+                          ? () => onToggle!(m)
+                          : m.state == SendState.failed
+                          ? () => onActions(m)
+                          : null,
+                      onLongPress: () => onActions(m),
+                    ),
+                ],
+              );
+            },
           );
         },
       ),
@@ -229,7 +247,9 @@ class Note extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: context.text.bodySmall,
+      style: context.colors.ember
+          ? context.text.labelMedium?.copyWith(color: context.colors.good)
+          : context.text.bodySmall,
     ),
   );
 }
@@ -556,7 +576,9 @@ class MessageBubble extends ConsumerWidget {
     final ink = colorsOf([
       m.style?['color'] ?? look?.item('message_color')?['color'],
     ]).firstOrNull;
-    const round = Radius.circular(16), point = Radius.circular(4);
+    // The new design: full pills, like the mockup. The classic keeps the pointed corner.
+    final round = Radius.circular(c.ember ? 22 : 16),
+        point = Radius.circular(c.ember ? 22 : 4);
     final reply = m.replyTo;
     // Only emojis: written big with no bubble around them; one alone comes alive.
     final emojis = m.type == 'text' && !m.deleted && m.replyTo == null
@@ -591,7 +613,14 @@ class MessageBubble extends ConsumerWidget {
               children: [
                 // The rank shows on the picture; beside the name stands only what the person chose.
                 Flexible(
-                  child: NameText.of(sender, style: context.text.labelMedium),
+                  child: NameText.of(
+                    sender,
+                    style: c.ember
+                        ? context.text.labelMedium?.copyWith(
+                            color: c.accentText,
+                          )
+                        : context.text.labelMedium,
+                  ),
                 ),
               ],
             ),
@@ -609,7 +638,7 @@ class MessageBubble extends ConsumerWidget {
               decoration: bare
                   ? const BoxDecoration()
                   : BoxDecoration(
-                      color: mine ? c.mine : c.panel,
+                      color: mine ? c.mine : c.other ?? c.panel,
                       gradient: gradient,
                       border: m.announcement
                           ? Border.all(color: c.warm, width: 1.5)
@@ -634,6 +663,8 @@ class MessageBubble extends ConsumerWidget {
               child: Padding(
                 padding: bare
                     ? EdgeInsets.zero
+                    : c.ember
+                    ? const EdgeInsets.fromLTRB(16, 9, 16, 6)
                     : const EdgeInsets.fromLTRB(11, 6, 11, 4),
                 child: IntrinsicWidth(
                   child: Column(
@@ -1129,19 +1160,24 @@ class Photo extends StatelessWidget {
     super.key,
     this.video = false,
     this.wide = false,
+    this.box,
   });
   final Message message;
   final ValueNotifier<Map<String, double>> progress;
   final bool video, wide;
+
+  /// A fixed size, for the cards of a photo stack.
+  final Size? box;
 
   @override
   Widget build(BuildContext context) {
     final media = message.media;
     final local = message.localPath;
     // Rooms show pictures a little bigger: the room is where people look at them together.
-    final width = MediaQuery.sizeOf(context).width * (wide ? .74 : .66);
+    final width =
+        box?.width ?? MediaQuery.sizeOf(context).width * (wide ? .74 : .66);
     // The size is known before the picture loads, so the list does not jump.
-    final height = width / (media?.aspect ?? 1).clamp(.6, 1.8);
+    final height = box?.height ?? width / (media?.aspect ?? 1).clamp(.6, 1.8);
     final broken = ColoredBox(
       color: context.colors.raised,
       child: Icon(
@@ -1155,7 +1191,7 @@ class Photo extends StatelessWidget {
     if (shown != null && (shown.isEmpty || file != null)) shown = null;
     final arriving = media != null && media.url.isEmpty;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(box != null ? 18 : 12),
       child: SizedBox(
         width: width,
         height: height,
@@ -1552,4 +1588,200 @@ class _Skin extends StatelessWidget {
   Widget build(BuildContext context) => fancy == null
       ? DecoratedBox(decoration: decoration, child: child)
       : FancyBubble(render: fancy!, mine: mine, child: child);
+}
+
+/// Which messages show as a photo stack: photos from one person, sent within a minute and a half of
+/// each other, without a reply, not view-once. Key: index in [messages] (0 = newest). The newest
+/// photo of a run holds the run (oldest first); the others hold an empty list and draw nothing.
+Map<int, List<Message>> photoStacks(List<Message> messages) {
+  bool photo(Message m) =>
+      m.type == 'image' && !m.viewOnce && !m.deleted && m.replyTo == null;
+  final out = <int, List<Message>>{};
+  var i = 0;
+  while (i < messages.length) {
+    if (!photo(messages[i])) {
+      i++;
+      continue;
+    }
+    var j = i;
+    while (j + 1 < messages.length &&
+        j - i < 5 &&
+        photo(messages[j + 1]) &&
+        messages[j + 1].senderId == messages[i].senderId &&
+        messages[j].createdAt
+                .difference(messages[j + 1].createdAt)
+                .inSeconds
+                .abs() <=
+            90 &&
+        // Only the newest photo of a run may carry words.
+        messages[j + 1].text.trim().isEmpty) {
+      j++;
+    }
+    if (j > i) {
+      out[i] = [for (var k = j; k >= i; k--) messages[k]];
+      for (var k = i + 1; k <= j; k++) {
+        out[k] = const [];
+      }
+    }
+    i = j + 1;
+  }
+  return out;
+}
+
+/// Photos sent together: three cards fanned out like the mockup, the newest in front, with the
+/// reactions of all of them under it. Each card opens its photo; a long press gives its own actions.
+class PhotoStack extends ConsumerWidget {
+  const PhotoStack(
+    this.photos, {
+    super.key,
+    required this.mine,
+    required this.room,
+    required this.onActions,
+    this.onToggle,
+  });
+  final List<Message> photos;
+  final bool mine, room;
+  final void Function(Message) onActions;
+  final void Function(Message)? onToggle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final progress = ref.read(outboxProvider.notifier).progress;
+    final width = MediaQuery.sizeOf(context).width;
+    final card = Size(width * .36, width * .46);
+    final shown = photos.length > 3
+        ? photos.sublist(photos.length - 3)
+        : photos;
+    final more = photos.length - shown.length;
+    final last = photos.last;
+    final sum = <String, int>{};
+    for (final m in photos) {
+      final counts = room
+          ? m.counts
+          : {for (final r in m.reactions) r.emoji: 1};
+      counts.forEach((e, n) => sum[e] = (sum[e] ?? 0) + n);
+    }
+    // Back cards lean out to the sides; the newest stands straight in the middle.
+    final places = shown.length == 2
+        ? const [(-.16, -.10), (.16, .06)]
+        : const [(-.30, -.14), (.30, .14), (0.0, 0.0)];
+    Widget cardOf(Message m, (double, double) at) => Align(
+      alignment: Alignment(at.$1 * 2.2, 0),
+      child: Transform.rotate(
+        angle: at.$2,
+        child: GestureDetector(
+          onTap: onToggle == null ? null : () => onToggle!(m),
+          onLongPress: () => onActions(m),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Photo(m, progress, box: card),
+          ),
+        ),
+      ),
+    );
+    final front = shown.length == 2 ? shown : [shown[0], shown[1], shown[2]];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Column(
+        crossAxisAlignment: mine
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          if (room && !mine && last.sender != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, bottom: 4),
+              child: NameText.of(
+                last.sender!,
+                style: context.text.labelMedium?.copyWith(
+                  color: c.ember ? c.accentText : null,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: width * .8,
+            height: card.height + 24,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final (k, m) in front.indexed) cardOf(m, places[k]),
+                if (more > 0)
+                  Positioned(
+                    bottom: 18,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: .55),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        context.s('morePhotos', {'n': context.number(more)}),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (sum.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final e in sum.entries)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.ember ? c.glass : c.raised,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: c.ink.withValues(alpha: .08)),
+                    ),
+                    child: Text('${e.key} ${context.number(e.value)}'),
+                  ),
+              ],
+            ),
+          if (last.text.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Container(
+                constraints: BoxConstraints(maxWidth: width * .74),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: mine ? c.mine : c.other ?? c.panel,
+                  borderRadius: BorderRadius.circular(c.ember ? 22 : 14),
+                ),
+                child: Text(last.text, style: context.text.bodyLarge),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: Text(
+              context.time(last.createdAt),
+              style: context.text.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

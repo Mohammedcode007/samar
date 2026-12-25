@@ -54,8 +54,14 @@ class _SamarAppState extends ConsumerState<SamarApp>
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'Samar',
     debugShowCheckedModeBanner: false,
-    theme: samarTheme(Brightness.light),
-    darkTheme: samarTheme(Brightness.dark),
+    theme: samarTheme(
+      Brightness.light,
+      ember: ref.watch(designProvider) == 'ember',
+    ),
+    darkTheme: samarTheme(
+      Brightness.dark,
+      ember: ref.watch(designProvider) == 'ember',
+    ),
     themeMode: ref.watch(themeProvider),
     locale: ref.watch(localeProvider),
     supportedLocales: const [Locale('ar'), Locale('en')],
