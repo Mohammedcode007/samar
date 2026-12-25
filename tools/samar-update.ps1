@@ -17,6 +17,8 @@ param(
   [switch]$NoUpload
 )
 $ErrorActionPreference = 'Continue'
+# Windows PowerShell shows git's normal progress lines as red errors; they are not.
+$env:GIT_REDIRECT_STDERR = '2>&1'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $started = Get-Date
 function Step($n, $text) { Write-Host "`n[$n/5] $text" -ForegroundColor Cyan }
@@ -29,6 +31,20 @@ function Fail($text) {
 }
 foreach ($tool in 'git', 'ssh') {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Fail "$tool مش متسطب على الجهاز ده." }
+}
+
+# The key's password once for the whole run, when Windows' ssh-agent can hold it.
+$agent = Get-Service ssh-agent -ErrorAction SilentlyContinue
+if ($agent -and $agent.Status -ne 'Running' -and $agent.StartType -ne 'Disabled') { Start-Service ssh-agent -ErrorAction SilentlyContinue; $agent.Refresh() }
+if ($agent -and $agent.Status -eq 'Running') {
+  ssh-add -l *> $null
+  if ($LASTEXITCODE) {
+    Write-Host 'اكتب كلمة سر مفتاح SSH مرة واحدة، ومش هيسألك تاني في التشغيل ده:' -ForegroundColor Cyan
+    ssh-add
+  }
+} else {
+  Warn 'هيسألك عن كلمة سر مفتاح SSH أكتر من مرة. علشان يسأل مرة واحدة بس، شغّل مرة واحدة PowerShell كمسؤول (Run as administrator) واكتب:'
+  Write-Host '    Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent' -ForegroundColor Yellow
 }
 
 # ---------- 1) the zip ----------
@@ -56,7 +72,7 @@ if (-not (Test-Path (Join-Path $Repo '.git'))) {
   if ($LASTEXITCODE) { Fail 'git clone فشل.' }
 }
 Set-Location $Repo
-git pull --rebase --autostash 2>&1 | Out-Host
+git pull --rebase --autostash
 if ($LASTEXITCODE) {
   # The zip has the whole code, so GitHub's copy is only a starting point.
   git rebase --abort 2>$null | Out-Null
@@ -67,11 +83,12 @@ if ($LASTEXITCODE) {
 }
 robocopy $source $Repo /E /NFL /NDL /NJH /NJS /NP /XD .git node_modules .next .dart_tool build /XF env.json .env .env.local | Out-Null
 if ($LASTEXITCODE -ge 8) { Fail 'نسخ الملفات للـ repo فشل.' }
-git add -A
+# Line-ending notes from git are not problems: hidden.
+git -c core.safecrlf=false add -A 2>$null
 git diff --cached --quiet
 if ($LASTEXITCODE) {
   git commit -m "v$version" | Out-Null
-  git push 2>&1 | Out-Host
+  git push
   if ($LASTEXITCODE) { Fail 'git push فشل. اتأكد من النت ومن تسجيل الدخول في GitHub.' }
   Ok "اترفع على GitHub (v$version)"
 } else {
@@ -84,7 +101,8 @@ if ($SkipServer) {
   Step 3 'السيرفر (اتخطّى)'
 } else {
   Step 3 'تحديث السيرفر (ممكن يسألك عن كلمة سر مفتاح SSH)'
-  ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=8 $Server 'samar update'
+  # </dev/null answers the server's question about team accounts with no, so it never waits for a key.
+  ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=8 $Server 'samar update </dev/null'
   if ($LASTEXITCODE) { Fail 'samar update فشل على السيرفر.' }
   Ok 'السيرفر اتحدث'
 

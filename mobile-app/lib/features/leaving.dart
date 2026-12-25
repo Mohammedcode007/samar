@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/chat_lock.dart';
 import '../core/api.dart';
 import '../core/background.dart';
 import '../core/models.dart';
@@ -120,10 +121,14 @@ class _StayAliveState extends ConsumerState<StayAlive>
             ?.where((c) => c.id == m.conversationId)
             .firstOrNull;
         if (chat?.muted == true) return;
+        // A locked chat: no name and no words on the lock screen.
+        final hidden = ref.read(chatLockProvider).locked(m.conversationId);
         await _background.notice(
           tag: m.conversationId,
-          title: chat?.peer.displayName ?? s('newMessage'),
-          text: messagePreview(context, m),
+          title: hidden
+              ? s('newMessage')
+              : chat?.peer.displayName ?? s('newMessage'),
+          text: hidden ? s('lockedChatNotice') : messagePreview(context, m),
           route: '/chats/${m.conversationId}',
           channel: toneChannel(_prefs['messageTone'] as String?),
         );

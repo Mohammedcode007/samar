@@ -17,6 +17,7 @@ import '../core/vault.dart';
 import 'growth.dart' show featuresProvider;
 import '../fx/engine.dart';
 import '../shared/widgets.dart';
+import '../shared/fancy_bubble.dart';
 import 'chat_state.dart';
 import 'chats_screen.dart';
 import 'composer.dart';
@@ -602,7 +603,9 @@ class MessageBubble extends ConsumerWidget {
               maxWidth:
                   MediaQuery.sizeOf(context).width * (chat == null ? .8 : .76),
             ),
-            child: DecoratedBox(
+            child: _Skin(
+              fancy: bare || !FancyBubble.fits(bubbleLook) ? null : bubbleLook,
+              mine: side,
               decoration: bare
                   ? const BoxDecoration()
                   : BoxDecoration(
@@ -1530,4 +1533,23 @@ class _Ornament extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A plain bubble, or a drawn one from the store (cloud, ticket, leaf…).
+class _Skin extends StatelessWidget {
+  const _Skin({
+    required this.fancy,
+    required this.mine,
+    required this.decoration,
+    required this.child,
+  });
+  final Json? fancy;
+  final bool mine;
+  final Decoration decoration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => fancy == null
+      ? DecoratedBox(decoration: decoration, child: child)
+      : FancyBubble(render: fancy!, mine: mine, child: child);
 }

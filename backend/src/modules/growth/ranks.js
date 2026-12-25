@@ -80,6 +80,7 @@ export async function ensureRanks() {
     await Catalog['ranking-art'].create({ place, animationUrl: art('top', place), active: true, order }).then(() => { added += 1; }, () => {});
   }
   added += await ensureVipSet();
+  added += await ensureBubbles();
   return added;
 }
 
@@ -298,3 +299,31 @@ admin.route({
     };
   },
 });
+
+/** Chat bubbles that are drawn in the app (a shape and a moving pattern), not a single color. */
+export const FANCY_BUBBLES = [
+  { ar: 'سحابة وردي', en: 'Pink cloud', price: 800, rarity: 'rare', render: { shape: 'cloud', colors: ['#C2457E', '#7A2FB8'], pattern: 'bubbles' } },
+  { ar: 'تذكرة دهب', en: 'Golden ticket', price: 1_200, rarity: 'epic', render: { shape: 'ticket', colors: ['#5A3A0C', '#2E1E06'], border: '#F3C75A', pattern: 'shine' } },
+  { ar: 'ورقة زمرد', en: 'Emerald leaf', price: 900, rarity: 'rare', render: { shape: 'leaf', colors: ['#0E8C78', '#0A3F4A'], border: '#7FF0D8', pattern: 'shine' } },
+  { ar: 'نيون', en: 'Neon', price: 1_500, rarity: 'epic', render: { shape: 'pill', colors: ['#12002E', '#2B0A57'], border: '#00E5FF', neon: true, pattern: 'stars', accent: '#9CF6FF' } },
+  { ar: 'حلاوة', en: 'Candy', price: 700, rarity: 'uncommon', render: { shape: 'tail', colors: ['#D83A5E', '#C2602E'], pattern: 'stripes' } },
+  { ar: 'مجرة', en: 'Galaxy', price: 1_800, rarity: 'legendary', render: { shape: 'tail', colors: ['#0B1033', '#3B1C7A'], border: '#8E7BFF', pattern: 'stars' } },
+  { ar: 'قلوب', en: 'Hearts', price: 1_000, rarity: 'epic', render: { shape: 'cloud', colors: ['#B3264E', '#6E0F33'], pattern: 'hearts', accent: '#FFC2D4' } },
+  { ar: 'ملكي', en: 'Royal', price: 2_500, rarity: 'legendary', render: { shape: 'royal', colors: ['#4A0E18', '#1F0509'], border: '#F3C75A', pattern: 'shine' } },
+  { ar: 'موج البحر', en: 'Sea waves', price: 900, rarity: 'rare', render: { shape: 'pill', colors: ['#0369A1', '#0C4A6E'], pattern: 'waves', accent: '#BAE6FD' } },
+  { ar: 'زجاج ليلي', en: 'Night glass', price: 600, rarity: 'uncommon', render: { shape: 'leaf', colors: ['#334155', '#0F172A'], border: '#94A3B8', pattern: 'shine' } },
+];
+async function ensureBubbles() {
+  let added = 0;
+  for (const [i, b] of FANCY_BUBBLES.entries()) {
+    const nameEn = `${b.en} bubble`;
+    if (await Catalog.products.exists({ nameEn })) continue;
+    const value = RESOURCES.products.schema.parse({
+      nameAr: `فقاعة ${b.ar}`, nameEn, kind: 'bubble', category: 'chat', price: b.price, rarity: b.rarity, render: b.render, order: 100 + i,
+      descriptionAr: 'فقاعة رسايل مرسومة بشكل خاص وفيها حركة خفيفة. رسايلك بتظهر بيها في الخاص والغرف والمجموعات.',
+      descriptionEn: 'A drawn chat bubble with a gentle moving pattern, for your messages everywhere.',
+    });
+    await Catalog.products.create(value).then(() => { added += 1; }, () => {});
+  }
+  return added;
+}

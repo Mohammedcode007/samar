@@ -144,8 +144,9 @@ export async function attachRealtime(httpServer) {
     cors: { origin: env.CORS_ORIGINS },
     maxHttpBufferSize: 256 * 1024, // text only: files go to Cloudinary
     perMessageDeflate: { threshold: 2048 }, // long lists travel compressed
-    pingInterval: 20_000,
-    pingTimeout: 20_000,
+    // A phone that lost its internet is noticed in about 20 seconds; the app's own sys:ping finds it sooner.
+    pingInterval: 12_000,
+    pingTimeout: 8_000,
     transports: ['websocket', 'polling'],
   });
   const [pub, sub] = [redis.duplicate(), redis.duplicate()];
@@ -192,6 +193,9 @@ export async function attachRealtime(httpServer) {
       stillHere(openRooms(), userId, socket.id).catch(() => {});
     }, 25_000);
     heartbeat.unref();
+
+    // The app asks this every few seconds: no answer means the connection is gone, so it shows the reconnect bar.
+    socket.on('sys:ping', (_payload, ack) => { if (typeof ack === 'function') ack({ ok: true }); });
 
     // Handlers are registered before the first await, so an early event is not lost.
     for (const [event, def] of Object.entries(CLIENT_EVENTS)) {

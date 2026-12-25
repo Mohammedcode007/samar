@@ -146,8 +146,26 @@ class SocketService {
     _open();
   }
 
+  /// Every few seconds a tiny question to the server. A phone that loses its internet does not
+  /// always close the socket, so an unanswered one means the connection is gone: start again.
+  Timer? _pulse;
+  void _beat(io.Socket socket) {
+    _pulse?.cancel();
+    _pulse = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (_socket != socket || !connected.value) return;
+      var answered = false;
+      socket.emitWithAck('sys:ping', null, ack: (dynamic _) => answered = true);
+      Timer(const Duration(seconds: 4), () {
+        if (answered || _socket != socket || !connected.value) return;
+        _close();
+        _later();
+      });
+    });
+  }
+
   void _close() {
     connected.value = false;
+    _pulse?.cancel();
     _fresh?.cancel();
     final old = _socket;
     _socket = null;
@@ -198,6 +216,7 @@ class SocketService {
         (_) => _api.accessToken().ignore(),
       );
       _asked = {};
+      _beat(socket);
       _syncWatch();
       for (final id in insideRooms.toList()) {
         ask('space:enter', {'kind': 'room', 'id': id}).catchError((_) {

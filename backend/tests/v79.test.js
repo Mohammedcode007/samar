@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Catalog } from '../src/modules/catalog/catalog.js';
 import { Ledger, reconcile } from '../src/modules/economy/wallet.js';
-import { AgentTransfer, DEFAULT_RANKS, VIP_SET, ensureDesk, ensureRanks } from '../src/modules/growth/ranks.js';
+import { AgentTransfer, DEFAULT_RANKS, FANCY_BUBBLES, VIP_SET, ensureDesk, ensureRanks } from '../src/modules/growth/ranks.js';
 import { User } from '../src/modules/users/user.model.js';
-import { newAdmin, newUser, raw, reset, start, stop, text } from './helpers.js';
+import { newAdmin, newUser, openSocket, raw, reset, start, stop, text } from './helpers.js';
 
 const log = console.log; console.log = () => {};
 beforeAll(start);
@@ -119,7 +119,7 @@ describe('ranks and agent transfers', () => {
 
 describe('ready-made ranks', () => {
   it('adds the seven ranks and the leaderboard art once, keeps what the team changed, and serves the moving symbols', async () => {
-    expect(await ensureRanks()).toBe(DEFAULT_RANKS.length + 4 + VIP_SET.length * 6);
+    expect(await ensureRanks()).toBe(DEFAULT_RANKS.length + 4 + VIP_SET.length * 6 + FANCY_BUBBLES.length);
     expect(await ensureRanks()).toBe(0);
     const admin = await newAdmin();
     const merchant = await Catalog.ranks.findOne({ key: 'merchant' }).lean();
@@ -156,5 +156,32 @@ describe('VIP crests in the store', () => {
     expect(bubble.artUrl).toMatch(/vip1-mini\.json$/);
     expect(await Catalog.products.countDocuments({ category: 'vip' })).toBe(30);
     expect((await u.as('post', `/store/products/${frame._id}/purchase`, { idempotencyKey: crypto.randomUUID() })).error.code).toBeTruthy();
+  });
+});
+
+describe('connection check', () => {
+  it('answers sys:ping at once, so the app can tell a live connection from a dead one', async () => {
+    const u = await newUser('متصل');
+    const s = openSocket(u.token);
+    await s.ready();
+    expect(await s.ask('sys:ping', null)).toEqual({ ok: true });
+    s.socket.disconnect();
+    await new Promise((r) => setTimeout(r, 300)); // the server finishes saying goodbye before the test ends
+  });
+});
+
+describe('drawn chat bubbles', () => {
+  it('are in the store with a shape and a pattern, and the shape reaches the messages of who wears one', async () => {
+    await ensureRanks();
+    const admin = await newAdmin();
+    const [u, v] = [await newUser('فقاعات'), await newUser('قارئ')];
+    await admin.as('post', '/admin/wallet/adjust', { userId: u.id, amount: 3000, reason: 'اختبار', idempotencyKey: crypto.randomUUID() });
+    const all = await Catalog.products.find({ kind: 'bubble', 'render.shape': { $exists: true } }).lean();
+    expect(all).toHaveLength(FANCY_BUBBLES.length);
+    expect(new Set(all.map((b) => b.render.shape)).size).toBe(6);
+    const royal = all.find((b) => b.nameEn === 'Royal bubble');
+    const { data: item } = await u.as('post', `/store/products/${royal._id}/purchase`, { idempotencyKey: crypto.randomUUID() });
+    await u.as('put', `/store/inventory/${item.id}/equip`, {});
+    expect((await v.as('get', `/users/${u.id}`)).data.look.items.bubble).toMatchObject({ shape: 'royal', border: '#F3C75A', pattern: 'shine' });
   });
 });

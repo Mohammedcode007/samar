@@ -14,6 +14,7 @@ import '../core/theme.dart';
 import '../fx/fx.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
+import '../shared/fancy_bubble.dart';
 import 'spaces_screens.dart';
 import 'bubble.dart';
 import 'gifts.dart';
@@ -119,6 +120,14 @@ class ProductPreview extends StatelessWidget {
             'badge' when product['icon'] != null => Text(
               product['icon'] as String,
               style: TextStyle(fontSize: size * .45),
+            ),
+            'bubble' when FancyBubble.fits(render) => FancyBubble(
+              render: render,
+              mine: true,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Text('أهلًا 👋', style: TextStyle(color: Colors.white)),
+              ),
             ),
             'bubble' => Stack(
               clipBehavior: Clip.none,

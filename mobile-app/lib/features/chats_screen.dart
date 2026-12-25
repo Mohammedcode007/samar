@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/chat_lock.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
@@ -16,6 +19,7 @@ import '../shared/paged.dart';
 import '../shared/widgets.dart';
 import 'chat_state.dart';
 import 'growth.dart';
+import 'locked_chats.dart';
 import 'unseen.dart';
 
 String typeLabel(BuildContext context, String type) =>
@@ -151,7 +155,16 @@ class ChatsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chats = ref.watch(chatsProvider);
+    final lock = ref.watch(chatLockProvider);
+    // Locked chats are never in the list, even after the code: they have their own page.
+    final chats = ref
+        .watch(chatsProvider)
+        .whenData(
+          (all) => [
+            for (final c in all)
+              if (!lock.locked(c.id)) c,
+          ],
+        );
     final controller = ref.read(chatsProvider.notifier);
     final connected = ref.watch(socketProvider).connected;
     return Scaffold(
@@ -293,6 +306,7 @@ class ConversationTile extends ConsumerWidget {
     final s = context.s;
     final api = ref.read(apiProvider);
     final blocked = ref.read(unseenProvider).blocked.contains(chat.peer.id);
+    final locked = ref.read(chatLockProvider).locked(chat.id);
     final pick = await choose<String>(context, [
       (
         value: 'pin',
@@ -315,9 +329,19 @@ class ConversationTile extends ConsumerWidget {
           label: s(blocked ? 'unblock' : 'block'),
           icon: Icons.block,
         ),
+      (
+        value: 'lock',
+        label: s(locked ? 'unlockChat' : 'lockChat'),
+        icon: locked ? Icons.lock_open_outlined : Icons.lock_outline,
+      ),
       (value: 'clear', label: s('deleteChat'), icon: Icons.delete_outline),
     ]);
     if (pick == null || !context.mounted) return;
+    if (pick == 'lock') {
+      await (locked ? unlockChat : lockChat)(context, ref, chat.id);
+      onChanged?.call();
+      return;
+    }
     if (pick == 'block') {
       await toggleBlock(context, ref, chat.peer.id, blocked: blocked);
       return;
@@ -455,41 +479,77 @@ class _ArchivedScreenState extends ConsumerState<ArchivedScreen> {
       query: const {'view': 'archived'},
       parse: Conversation.fromJson,
       empty: context.s('noArchived'),
-      builder: (context, c, remove) =>
-          ConversationTile(c, key: ValueKey(c.id), onChanged: remove),
+      builder: (context, c, remove) => ref.watch(chatLockProvider).locked(c.id)
+          ? const SizedBox.shrink()
+          : ConversationTile(c, key: ValueKey(c.id), onChanged: remove),
     ),
   );
 }
 
-class SearchMessagesScreen extends StatefulWidget {
+class SearchMessagesScreen extends ConsumerStatefulWidget {
   const SearchMessagesScreen({super.key, this.conversationId});
   final String? conversationId;
   @override
-  State<SearchMessagesScreen> createState() => _SearchMessagesScreenState();
+  ConsumerState<SearchMessagesScreen> createState() =>
+      _SearchMessagesScreenState();
 }
 
-class _SearchMessagesScreenState extends State<SearchMessagesScreen> {
+class _SearchMessagesScreenState extends ConsumerState<SearchMessagesScreen> {
   String _q = '';
+  Timer? _wait;
+
+  /// Typing the secret code here (like WhatsApp) shows the row of locked chats.
+  bool _code = false;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: TextField(
-        autofocus: true,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(hintText: context.s('searchMessages')),
-        onSubmitted: (v) => setState(() => _q = v.trim()),
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  void _typed(String v) {
+    _wait?.cancel();
+    final text = v.trim();
+    if (_code) setState(() => _code = false);
+    if (widget.conversationId != null || text.length < 4) return;
+    if (!ref.read(chatLockProvider).hasCode) return;
+    _wait = Timer(const Duration(milliseconds: 350), () async {
+      final ok = await ref.read(chatLockProvider.notifier).tryCode(text);
+      if (mounted && ok) setState(() => _code = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lock = ref.watch(chatLockProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(hintText: context.s('searchMessages')),
+          onChanged: _typed,
+          onSubmitted: (v) => setState(() => _q = v.trim()),
+        ),
       ),
-    ),
-    // Private messages are kept on the phone, encrypted ones included: they are searched there.
-    body: _q.length < 2
-        ? const SizedBox.shrink()
-        : LocalSearchResults(
-            _q,
-            key: ValueKey(_q),
-            conversationId: widget.conversationId,
+      // Private messages are kept on the phone, encrypted ones included: they are searched there.
+      body: Column(
+        children: [
+          if (_code) const LockedChatsEntry(),
+          Expanded(
+            child: _q.length < 2 || _code
+                ? const SizedBox.shrink()
+                : LocalSearchResults(
+                    _q,
+                    key: ValueKey('$_q${lock.ids.length}'),
+                    conversationId: widget.conversationId,
+                    skip: lock.ids,
+                  ),
           ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// How a call went, from the side of whoever reads it.

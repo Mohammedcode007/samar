@@ -805,10 +805,10 @@ class ProfileScreen extends ConsumerWidget {
               stats: p.stats,
               onStat: (k) => context.push('/users/$id/$k'),
             ),
-            if (p.user.look.item('rank_badge')?['art'] case final String crest
-                when crest.isNotEmpty)
-              VipCrest(crest),
-            if (p.rank != null) RankRibbon(p.rank!),
+            ProfileHonors(
+              rank: p.rank,
+              crest: p.user.look.item('rank_badge')?['art'] as String?,
+            ),
             if (!r.self && !r.blockedByMe)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -917,84 +917,121 @@ String? placeText(BuildContext context, String? city, String? country) {
   return parts.isEmpty ? null : parts.join(context.s.arabic ? '، ' : ', ');
 }
 
-/// The rank the team gave, with its moving symbol.
-class RankRibbon extends StatelessWidget {
-  const RankRibbon(this.rank, {super.key});
+/// What the team gave (a rank: merchant, admin, support…) and what was bought (a VIP crest),
+/// side by side under the header: big moving crests with the name on a jewelled ribbon.
+class ProfileHonors extends StatelessWidget {
+  const ProfileHonors({super.key, this.rank, this.crest});
+  final Json? rank;
+  final String? crest;
+
+  @override
+  Widget build(BuildContext context) {
+    final vip = crest != null && crest!.isNotEmpty ? crest : null;
+    if (rank == null && vip == null) return const SizedBox.shrink();
+    final both = rank != null && vip != null;
+    final size = both ? 128.0 : 156.0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (rank != null) Flexible(child: RankCrest(rank!, size: size)),
+          if (both) const SizedBox(width: 10),
+          if (vip != null)
+            Flexible(
+              child: Appear(
+                from: 24,
+                index: 1,
+                child: ArtView(vip, size: size),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The team's rank: its crest, then its name on a ribbon in the rank's color, with a slow shine.
+class RankCrest extends StatelessWidget {
+  const RankCrest(this.rank, {super.key, this.size = 150});
   final Json rank;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final hex = (rank['color'] as String? ?? '#F5AD4B').replaceFirst('#', '');
     final tone = Color(int.tryParse('FF$hex', radix: 16) ?? 0xFFF5AD4B);
+    final deep = Color.lerp(tone, Colors.black, .45)!;
     final art = (rank['animationUrl'] as String?)?.isNotEmpty == true
         ? rank['animationUrl'] as String
         : rank['imageUrl'] as String? ?? '';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 16, 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(40),
-            gradient: LinearGradient(
-              colors: [
-                tone.withValues(alpha: .26),
-                tone.withValues(alpha: .08),
-              ],
+    const gold = Color(0xFFF3C75A);
+    return Appear(
+      from: 24,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: size,
+            child: art.isEmpty
+                ? Icon(Icons.workspace_premium, color: tone, size: size * .6)
+                : ArtView(art, size: size),
+          ),
+          Transform.translate(
+            offset: Offset(0, -size * .08),
+            child: Shine(
+              every: 3200,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [deep, tone, deep]),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: gold, width: 1.6),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tone.withValues(alpha: .45),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.verified_rounded, size: 15, color: gold),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        localName(rank, s.arabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          shadows: [
+                            Shadow(color: Colors.black45, blurRadius: 4),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            border: Border.all(color: tone.withValues(alpha: .55)),
-            boxShadow: [
-              BoxShadow(color: tone.withValues(alpha: .25), blurRadius: 14),
-            ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 46,
-                child: art.isEmpty
-                    ? Icon(Icons.workspace_premium, color: tone, size: 30)
-                    : ArtView(art, size: 46),
-              ),
-              const SizedBox(width: 6),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s('rankTitle'),
-                    style: context.text.labelSmall?.copyWith(
-                      color: tone.withValues(alpha: .9),
-                    ),
-                  ),
-                  Text(
-                    localName(rank, s.arabic),
-                    style: context.text.titleSmall?.copyWith(
-                      color: tone,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          Text(
+            s('rankOfficial'),
+            style: context.text.labelSmall?.copyWith(color: tone),
           ),
-        ),
+        ],
       ),
     );
   }
-}
-
-/// A VIP crest bought in the store: big, moving, under the profile header.
-class VipCrest extends StatelessWidget {
-  const VipCrest(this.url, {super.key});
-  final String url;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 2, bottom: 4),
-    child: Center(child: Appear(from: 24, child: ArtView(url, size: 150))),
-  );
 }
 
 /// A moving picture over the page for a few seconds, then it fades away.

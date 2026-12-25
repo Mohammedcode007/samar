@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show decodeImageFromList;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/chat_lock.dart';
 import '../core/api.dart';
 import '../core/message_log.dart';
 import '../core/models.dart';
@@ -231,7 +232,8 @@ final unreadProvider = Provider<int>(
       ref
           .watch(chatsProvider)
           .valueOrNull
-          ?.where((c) => !c.muted)
+          // Locked chats never show in the count: it would tell that they are there.
+          ?.where((c) => !c.muted && !ref.watch(chatLockProvider).locked(c.id))
           .fold<int>(0, (n, c) => n + c.unread) ??
       0,
 );

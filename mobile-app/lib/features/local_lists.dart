@@ -15,11 +15,15 @@ Future<List<Message>> searchLocal(
   Vault vault,
   String q, {
   String? conversationId,
+  Set<String> skip = const {},
 }) async {
   final words = q.toLowerCase();
   final chats = conversationId != null
       ? [conversationId]
-      : await vault.local.chats();
+      : [
+          for (final c in await vault.local.chats())
+            if (!skip.contains(c)) c,
+        ];
   final found = <Message>[];
   for (final c in chats) {
     for (final raw in await vault.local.load(c)) {
@@ -36,9 +40,17 @@ Future<List<Message>> searchLocal(
 }
 
 class LocalSearchResults extends ConsumerWidget {
-  const LocalSearchResults(this.q, {super.key, this.conversationId});
+  const LocalSearchResults(
+    this.q, {
+    super.key,
+    this.conversationId,
+    this.skip = const {},
+  });
   final String q;
   final String? conversationId;
+
+  /// Locked chats: not searched.
+  final Set<String> skip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
@@ -47,6 +59,7 @@ class LocalSearchResults extends ConsumerWidget {
           ref.read(vaultProvider),
           q,
           conversationId: conversationId,
+          skip: skip,
         ),
         builder: (context, snap) {
           final list = snap.data;

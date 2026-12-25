@@ -80,7 +80,15 @@ if (-not $NoUpload) {
     $sent = ($LASTEXITCODE -eq 0)
   }
   if (-not $sent) { Fail 'الرفع فشل 3 مرات. النسخة القديمة لسه على الرابط زي ما هي. جرّب تاني بعد شوية.' }
-  # One command: the new file takes the old one's place in one step.
-  ssh @keep $Server 'cd /opt/samar/backend/downloads && chmod 644 samar.apk.part && mv -f samar.apk.part samar.apk'
+  # One command: the new file takes the old one's place in one step. Tried again if the connection drops.
+  $placed = $false
+  for ($try = 1; $try -le 3 -and -not $placed; $try++) {
+    if ($try -gt 1) { Write-Host "تسمية الملف على السيرفر ماتمتش. محاولة $try من 3 (اكتب كلمة سر المفتاح لو سألك)..." -ForegroundColor Yellow }
+    ssh @keep $Server 'cd /opt/samar/backend/downloads && chmod 644 samar.apk.part && mv -f samar.apk.part samar.apk && ls -l samar.apk'
+    $placed = ($LASTEXITCODE -eq 0)
+  }
+  if (-not $placed) {
+    Fail "الملف اترفع بس ماتسمّاش. ادخل السيرفر واكتب:`n  cd /opt/samar/backend/downloads && chmod 644 samar.apk.part && mv -f samar.apk.part samar.apk"
+  }
   Write-Host 'الرابط: https://api.2-24-75-147.sslip.io/download/samar.apk' -ForegroundColor Green
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/chat_lock.dart';
 import '../core/message_log.dart';
 import '../core/models.dart';
 import '../core/session.dart';
@@ -17,6 +18,7 @@ import 'chat_state.dart';
 import 'chats_screen.dart';
 import 'composer.dart';
 import 'growth.dart';
+import 'locked_chats.dart';
 import 'report_sheet.dart';
 import 'unseen.dart';
 
@@ -113,6 +115,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   void _maybeRead() {
     final open = WidgetsBinding.instance.lifecycleState;
     if (!mounted || (open != null && open != AppLifecycleState.resumed)) return;
+    if (ref.read(chatLockProvider).hides(widget.id)) return;
     if (ModalRoute.of(context)?.isCurrent != true || _away) return;
     _chat.markRead();
   }
@@ -263,6 +266,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   Future<void> _menu(Conversation chat) async {
     final s = context.s;
     final blocked = ref.read(unseenProvider).blocked.contains(chat.peer.id);
+    final locked = ref.read(chatLockProvider).locked(chat.id);
     final pick = await choose<String>(context, [
       (
         value: 'profile',
@@ -298,11 +302,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           label: s(blocked ? 'unblock' : 'block'),
           icon: Icons.block,
         ),
+      (
+        value: 'lock',
+        label: s(locked ? 'unlockChat' : 'lockChat'),
+        icon: locked ? Icons.lock_open_outlined : Icons.lock_outline,
+      ),
       (value: 'report', label: s('report'), icon: Icons.flag_outlined),
       (value: 'delete', label: s('deleteChat'), icon: Icons.delete_outline),
     ]);
     if (!mounted) return;
     switch (pick) {
+      case 'lock':
+        await (locked ? unlockChat : lockChat)(context, ref, chat.id);
       case 'mute':
         await attempt(context, () async {
           final until = DateTime.now().add(const Duration(hours: 8)).toUtc();
@@ -353,6 +364,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   @override
   Widget build(BuildContext context) {
+    // A locked chat opens only after the code, even from a notification or a profile.
+    if (ref.watch(chatLockProvider.select((l) => l.hides(widget.id)))) {
+      return LockDoor(title: context.s('lockedChat'));
+    }
     final async = ref.watch(chatProvider(widget.id));
     ref.listen(chatProvider(widget.id), (_, __) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _maybeRead());
