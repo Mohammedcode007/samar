@@ -109,6 +109,16 @@ export const settingsSchema = z.object({
     battleMinutes: z.number().int().min(1).max(60).default(10),
     teamTop: z.number().int().min(1).max(50).default(5), // how many of the best players count for a room
   }).prefault({}),
+  // «ساحة سمر»: the card game of the rooms. Coins buy and level up chosen cards at fixed prices;
+  // winners get coins from Samar. No one stakes anything.
+  arena: z.object({
+    winCoins: z.number().int().min(0).max(10_000).default(25),
+    secondCoins: z.number().int().min(0).max(10_000).default(10),
+    dailyCoinCap: z.number().int().min(0).max(100_000).default(150),
+    keysPerWin: z.number().int().min(0).max(10).default(1),
+    dailyKeyCap: z.number().int().min(0).max(50).default(3),
+    priceFactor: z.number().min(0.1).max(10).default(1), // multiplies every card price and upgrade
+  }).prefault({}),
   growth: z.object({
     xpOpen: z.number().int().min(0).max(1000).default(10),
     xpMessage: z.number().int().min(0).max(100).default(1),

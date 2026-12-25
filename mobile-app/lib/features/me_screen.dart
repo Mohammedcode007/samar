@@ -166,6 +166,7 @@ class MeScreen extends ConsumerWidget {
                 link(Icons.monetization_on_outlined, 'wallet', '/wallet'),
                 link(Icons.workspace_premium_outlined, 'vip', '/vip'),
                 link(Icons.inventory_2_outlined, 'inventory', '/inventory'),
+                link(Icons.style_outlined, 'game.arena', '/arena'),
                 link(Icons.campaign_outlined, 'entryMessage', '/entry-message'),
                 link(Icons.leaderboard_outlined, 'leaderboard', '/leaderboard'),
               ],

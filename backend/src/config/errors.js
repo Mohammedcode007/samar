@@ -59,6 +59,8 @@ export const ERRORS = {
   NOT_MEMBER: [403, 'Join first.', 'انضم أولًا.'],
   SPACE_BANNED: [403, 'You are banned here.', 'أنت محظور هنا.'],
   NOT_IN_ROOM: [409, 'Open the room first: a post goes only into a room you are in now.', 'ادخل الغرفة الأول: المشاركة بتكون في غرفة إنت موجود فيها دلوقتي.'],
+  NO_CHEST: [409, 'No chest to open: the free one comes back tomorrow, and wins give keys.', 'مفيش صندوق تفتحه: المجاني بيرجع بكرة، والفوز بيديك مفاتيح.'],
+  INSUFFICIENT_SHARDS: [409, 'Not enough shards.', 'الشظايا مش كفاية.'],
   ROOM_PASSWORD: [403, 'This room has a password.', 'الغرفة دي بكلمة سر.'],
   ROOM_PASSWORD_WRONG: [403, 'Wrong password.', 'كلمة السر غلط.'],
   RANK_NO_TRANSFER: [403, 'Your rank cannot transfer coins.', 'رتبتك مش بتسمح بالتحويل.'],

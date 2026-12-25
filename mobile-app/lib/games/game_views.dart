@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../fx/engine.dart';
 import '../fx/fx.dart';
 import '../shared/widgets.dart';
+import 'arena.dart';
 import 'boards.dart';
 import 'games_state.dart';
 import 'new_views.dart';
@@ -182,6 +183,7 @@ class GameView extends StatelessWidget {
   final double room;
   @override
   Widget build(BuildContext context) => switch (game.game) {
+    'arena' => ArenaView(game, myId, play, room),
     'ludo' => LudoView(game, myId, play, room),
     'snakes' => SnakesView(game, myId, play, room),
     'domino' => DominoView(game, myId, play, room),

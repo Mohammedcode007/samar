@@ -16,6 +16,7 @@ import '../features/together.dart';
 import '../games/game_panel.dart';
 import '../features/chats_screen.dart';
 import '../features/locked_chats.dart';
+import '../features/arena_screen.dart';
 import '../features/guard.dart';
 import '../features/home_screen.dart';
 import '../features/leaving.dart';
@@ -236,6 +237,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/find', (_) => const FindPeopleScreen()),
       page('/archived', (_) => const ArchivedScreen()),
       page('/locked-chats', (_) => const LockedChatsScreen()),
+      page('/arena', (_) => const ArenaScreen()),
       page(
         '/search-messages',
         (s) =>

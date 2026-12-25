@@ -166,7 +166,9 @@ async function begin(doc) {
   const people = doc.players.filter((p) => !p.left).map((p) => String(p.user));
   if (people.length < rules.min) throw new AppError('GAME_NEEDS_PLAYERS', { min: rules.min });
   const deck = await deckFor(doc.game);
-  await ruled(() => { doc.state = rules.start(people, doc.options, context(doc, deck)); });
+  // Some games read more before they start, such as the card decks of the arena.
+  const extra = rules.prepare ? await rules.prepare(people) : {};
+  await ruled(() => { doc.state = rules.start(people, doc.options, { ...context(doc, deck), ...extra }); });
   doc.players = doc.players.filter((p) => !p.left);
   doc.status = 'live'; doc.startedAt = new Date();
 }
@@ -341,7 +343,7 @@ api.route({
 });
 const Action = z.looseObject({ type: z.string().max(20), text: z.string().max(80).optional(), tile: z.array(z.number().int().min(0).max(6)).length(2).optional(), side: z.enum(['left', 'right']).optional(), choice: z.number().int().optional(), round: z.number().int().optional(), n: z.number().int().optional(), token: z.number().int().optional(), col: z.number().int().optional(), stars: z.number().int().optional(), angle: z.number().min(-10).max(10).optional(), power: z.number().min(0).max(1).optional(), place: z.object({ x: z.number(), y: z.number() }).optional() });
 api.route({
-  method: 'post', path: '/:id/act', summary: 'Make a move', description: 'quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}; pool {shoot, angle, power, place?}; hop {throw}. The server decides everything, dice included.', limit: [240, 60], params: byId, body: Action, response: GameDto,
+  method: 'post', path: '/:id/act', summary: 'Make a move', description: 'quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; arena {play, choice: the card id in my hand, target: a userId for cards that aim}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}; pool {shoot, angle, power, place?}; hop {throw}. The server decides everything, dice included.', limit: [240, 60], params: byId, body: Action, response: GameDto,
   handler: async ({ user, params, body }) => {
     const me = String(user._id);
     const seen = await load(params.id);

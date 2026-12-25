@@ -88544,6 +88544,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "arena",
                 "quiz",
                 "ludo",
                 "snakes",
@@ -89276,6 +89277,7 @@
                     "items": {
                       "type": "string",
                       "enum": [
+                        "arena",
                         "quiz",
                         "ludo",
                         "snakes",
@@ -89722,6 +89724,7 @@
                   "game": {
                     "type": "string",
                     "enum": [
+                      "arena",
                       "quiz",
                       "ludo",
                       "snakes",
@@ -91386,7 +91389,7 @@
           "Games"
         ],
         "summary": "Make a move",
-        "description": "quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}; pool {shoot, angle, power, place?}; hop {throw}. The server decides everything, dice included.\n\nRate limit: 240 requests per 60 seconds.",
+        "description": "quiz {answer, round, choice}; race {answer, n, choice}; ludo {roll} or {move, token}; snakes {roll}; domino {put, tile, side} or {draw}; connect4 {drop, col}; arena {play, choice: the card id in my hand, target: a userId for cards that aim}; word {hint, text} or {guess, text}; talent {finish}, {cheer} or {vote, stars}; pool {shoot, angle, power, place?}; hop {throw}. The server decides everything, dice included.\n\nRate limit: 240 requests per 60 seconds.",
         "parameters": [
           {
             "name": "id",
@@ -97765,6 +97768,1192 @@
           },
           "403": {
             "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/arena": {
+      "get": {
+        "tags": [
+          "Arena"
+        ],
+        "summary": "My cards, my deck, my chests",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "nameAr": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": "string"
+                              },
+                              "rarity": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "art": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "number",
+                                "description": "0: not owned"
+                              },
+                              "value": {
+                                "type": "number"
+                              },
+                              "nextValue": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "price": {
+                                "nullable": true,
+                                "description": "coins to buy it; null when owned",
+                                "type": "number"
+                              },
+                              "upgrade": {
+                                "nullable": true,
+                                "description": "coins for the next level; null at the top",
+                                "type": "number"
+                              },
+                              "upgradeShards": {
+                                "nullable": true,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "nameAr",
+                              "nameEn",
+                              "rarity",
+                              "kind",
+                              "color",
+                              "type",
+                              "art",
+                              "level",
+                              "value",
+                              "nextValue",
+                              "price",
+                              "upgrade",
+                              "upgradeShards"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "deck": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "shards": {
+                          "type": "number"
+                        },
+                        "keys": {
+                          "type": "number"
+                        },
+                        "freeChest": {
+                          "type": "boolean"
+                        },
+                        "wins": {
+                          "type": "number"
+                        },
+                        "played": {
+                          "type": "number"
+                        },
+                        "coinsToday": {
+                          "type": "number"
+                        },
+                        "coinCap": {
+                          "type": "number"
+                        },
+                        "winCoins": {
+                          "type": "number"
+                        },
+                        "deckSize": {
+                          "type": "number"
+                        },
+                        "maxLevel": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "deck",
+                        "shards",
+                        "keys",
+                        "freeChest",
+                        "wins",
+                        "played",
+                        "coinsToday",
+                        "coinCap",
+                        "winCoins",
+                        "deckSize",
+                        "maxLevel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/arena/deck": {
+      "put": {
+        "tags": [
+          "Arena"
+        ],
+        "summary": "Choose the five cards I play with",
+        "description": "Rate limit: 60 requests per 60 seconds.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deck": {
+                    "minItems": 5,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "deck"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "nameAr": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": "string"
+                              },
+                              "rarity": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "art": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "number",
+                                "description": "0: not owned"
+                              },
+                              "value": {
+                                "type": "number"
+                              },
+                              "nextValue": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "price": {
+                                "nullable": true,
+                                "description": "coins to buy it; null when owned",
+                                "type": "number"
+                              },
+                              "upgrade": {
+                                "nullable": true,
+                                "description": "coins for the next level; null at the top",
+                                "type": "number"
+                              },
+                              "upgradeShards": {
+                                "nullable": true,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "nameAr",
+                              "nameEn",
+                              "rarity",
+                              "kind",
+                              "color",
+                              "type",
+                              "art",
+                              "level",
+                              "value",
+                              "nextValue",
+                              "price",
+                              "upgrade",
+                              "upgradeShards"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "deck": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "shards": {
+                          "type": "number"
+                        },
+                        "keys": {
+                          "type": "number"
+                        },
+                        "freeChest": {
+                          "type": "boolean"
+                        },
+                        "wins": {
+                          "type": "number"
+                        },
+                        "played": {
+                          "type": "number"
+                        },
+                        "coinsToday": {
+                          "type": "number"
+                        },
+                        "coinCap": {
+                          "type": "number"
+                        },
+                        "winCoins": {
+                          "type": "number"
+                        },
+                        "deckSize": {
+                          "type": "number"
+                        },
+                        "maxLevel": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "deck",
+                        "shards",
+                        "keys",
+                        "freeChest",
+                        "wins",
+                        "played",
+                        "coinsToday",
+                        "coinCap",
+                        "winCoins",
+                        "deckSize",
+                        "maxLevel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/arena/cards/{key}/buy": {
+      "post": {
+        "tags": [
+          "Arena"
+        ],
+        "summary": "Buy one chosen card at its fixed price",
+        "description": "Rate limit: 30 requests per 60 seconds.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sapphire_blade",
+                "spark_dagger",
+                "frost_shield",
+                "owl_eye",
+                "dew_flower",
+                "emerald_wings",
+                "dragon_crest",
+                "moon_mirror",
+                "void_magnet",
+                "storm_rifle",
+                "sun_crown",
+                "sand_clock",
+                "ember_meteor",
+                "phoenix_heart"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idempotencyKey": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,64}$",
+                    "description": "Made by the app once per tap; a repeat returns the first result"
+                  }
+                },
+                "required": [
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "nameAr": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": "string"
+                              },
+                              "rarity": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "art": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "number",
+                                "description": "0: not owned"
+                              },
+                              "value": {
+                                "type": "number"
+                              },
+                              "nextValue": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "price": {
+                                "nullable": true,
+                                "description": "coins to buy it; null when owned",
+                                "type": "number"
+                              },
+                              "upgrade": {
+                                "nullable": true,
+                                "description": "coins for the next level; null at the top",
+                                "type": "number"
+                              },
+                              "upgradeShards": {
+                                "nullable": true,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "nameAr",
+                              "nameEn",
+                              "rarity",
+                              "kind",
+                              "color",
+                              "type",
+                              "art",
+                              "level",
+                              "value",
+                              "nextValue",
+                              "price",
+                              "upgrade",
+                              "upgradeShards"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "deck": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "shards": {
+                          "type": "number"
+                        },
+                        "keys": {
+                          "type": "number"
+                        },
+                        "freeChest": {
+                          "type": "boolean"
+                        },
+                        "wins": {
+                          "type": "number"
+                        },
+                        "played": {
+                          "type": "number"
+                        },
+                        "coinsToday": {
+                          "type": "number"
+                        },
+                        "coinCap": {
+                          "type": "number"
+                        },
+                        "winCoins": {
+                          "type": "number"
+                        },
+                        "deckSize": {
+                          "type": "number"
+                        },
+                        "maxLevel": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "deck",
+                        "shards",
+                        "keys",
+                        "freeChest",
+                        "wins",
+                        "played",
+                        "coinsToday",
+                        "coinCap",
+                        "winCoins",
+                        "deckSize",
+                        "maxLevel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/arena/cards/{key}/upgrade": {
+      "post": {
+        "tags": [
+          "Arena"
+        ],
+        "summary": "Level a card up, with coins or shards (fixed prices)",
+        "description": "Rate limit: 60 requests per 60 seconds.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sapphire_blade",
+                "spark_dagger",
+                "frost_shield",
+                "owl_eye",
+                "dew_flower",
+                "emerald_wings",
+                "dragon_crest",
+                "moon_mirror",
+                "void_magnet",
+                "storm_rifle",
+                "sun_crown",
+                "sand_clock",
+                "ember_meteor",
+                "phoenix_heart"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idempotencyKey": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,64}$",
+                    "description": "Made by the app once per tap; a repeat returns the first result"
+                  },
+                  "pay": {
+                    "default": "coins",
+                    "type": "string",
+                    "enum": [
+                      "coins",
+                      "shards"
+                    ]
+                  }
+                },
+                "required": [
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "nameAr": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": "string"
+                              },
+                              "rarity": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "art": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "number",
+                                "description": "0: not owned"
+                              },
+                              "value": {
+                                "type": "number"
+                              },
+                              "nextValue": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "price": {
+                                "nullable": true,
+                                "description": "coins to buy it; null when owned",
+                                "type": "number"
+                              },
+                              "upgrade": {
+                                "nullable": true,
+                                "description": "coins for the next level; null at the top",
+                                "type": "number"
+                              },
+                              "upgradeShards": {
+                                "nullable": true,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "nameAr",
+                              "nameEn",
+                              "rarity",
+                              "kind",
+                              "color",
+                              "type",
+                              "art",
+                              "level",
+                              "value",
+                              "nextValue",
+                              "price",
+                              "upgrade",
+                              "upgradeShards"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "deck": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "shards": {
+                          "type": "number"
+                        },
+                        "keys": {
+                          "type": "number"
+                        },
+                        "freeChest": {
+                          "type": "boolean"
+                        },
+                        "wins": {
+                          "type": "number"
+                        },
+                        "played": {
+                          "type": "number"
+                        },
+                        "coinsToday": {
+                          "type": "number"
+                        },
+                        "coinCap": {
+                          "type": "number"
+                        },
+                        "winCoins": {
+                          "type": "number"
+                        },
+                        "deckSize": {
+                          "type": "number"
+                        },
+                        "maxLevel": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "deck",
+                        "shards",
+                        "keys",
+                        "freeChest",
+                        "wins",
+                        "played",
+                        "coinsToday",
+                        "coinCap",
+                        "winCoins",
+                        "deckSize",
+                        "maxLevel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/arena/chest": {
+      "post": {
+        "tags": [
+          "Arena"
+        ],
+        "summary": "Open a free chest (the daily one, or with a key earned by winning)",
+        "description": "Rate limit: 30 requests per 60 seconds.",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "card": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "nameAr": {
+                              "type": "string"
+                            },
+                            "nameEn": {
+                              "type": "string"
+                            },
+                            "rarity": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "art": {
+                              "type": "string"
+                            },
+                            "level": {
+                              "type": "number",
+                              "description": "0: not owned"
+                            },
+                            "value": {
+                              "type": "number"
+                            },
+                            "nextValue": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "price": {
+                              "nullable": true,
+                              "description": "coins to buy it; null when owned",
+                              "type": "number"
+                            },
+                            "upgrade": {
+                              "nullable": true,
+                              "description": "coins for the next level; null at the top",
+                              "type": "number"
+                            },
+                            "upgradeShards": {
+                              "nullable": true,
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "nameAr",
+                            "nameEn",
+                            "rarity",
+                            "kind",
+                            "color",
+                            "type",
+                            "art",
+                            "level",
+                            "value",
+                            "nextValue",
+                            "price",
+                            "upgrade",
+                            "upgradeShards"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "duplicate": {
+                          "type": "boolean"
+                        },
+                        "shards": {
+                          "type": "number"
+                        },
+                        "collection": {
+                          "type": "object",
+                          "properties": {
+                            "cards": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "nameAr": {
+                                    "type": "string"
+                                  },
+                                  "nameEn": {
+                                    "type": "string"
+                                  },
+                                  "rarity": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "color": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "art": {
+                                    "type": "string"
+                                  },
+                                  "level": {
+                                    "type": "number",
+                                    "description": "0: not owned"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "nextValue": {
+                                    "nullable": true,
+                                    "type": "number"
+                                  },
+                                  "price": {
+                                    "nullable": true,
+                                    "description": "coins to buy it; null when owned",
+                                    "type": "number"
+                                  },
+                                  "upgrade": {
+                                    "nullable": true,
+                                    "description": "coins for the next level; null at the top",
+                                    "type": "number"
+                                  },
+                                  "upgradeShards": {
+                                    "nullable": true,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "nameAr",
+                                  "nameEn",
+                                  "rarity",
+                                  "kind",
+                                  "color",
+                                  "type",
+                                  "art",
+                                  "level",
+                                  "value",
+                                  "nextValue",
+                                  "price",
+                                  "upgrade",
+                                  "upgradeShards"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deck": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "shards": {
+                              "type": "number"
+                            },
+                            "keys": {
+                              "type": "number"
+                            },
+                            "freeChest": {
+                              "type": "boolean"
+                            },
+                            "wins": {
+                              "type": "number"
+                            },
+                            "played": {
+                              "type": "number"
+                            },
+                            "coinsToday": {
+                              "type": "number"
+                            },
+                            "coinCap": {
+                              "type": "number"
+                            },
+                            "winCoins": {
+                              "type": "number"
+                            },
+                            "deckSize": {
+                              "type": "number"
+                            },
+                            "maxLevel": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "cards",
+                            "deck",
+                            "shards",
+                            "keys",
+                            "freeChest",
+                            "wins",
+                            "played",
+                            "coinsToday",
+                            "coinCap",
+                            "winCoins",
+                            "deckSize",
+                            "maxLevel"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "card",
+                        "duplicate",
+                        "shards",
+                        "collection"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -112986,6 +114175,56 @@
                           ],
                           "additionalProperties": false
                         },
+                        "arena": {
+                          "type": "object",
+                          "properties": {
+                            "winCoins": {
+                              "default": 25,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "secondCoins": {
+                              "default": 10,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "dailyCoinCap": {
+                              "default": 150,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "keysPerWin": {
+                              "default": 1,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10
+                            },
+                            "dailyKeyCap": {
+                              "default": 3,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "priceFactor": {
+                              "default": 1,
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 10
+                            }
+                          },
+                          "required": [
+                            "winCoins",
+                            "secondCoins",
+                            "dailyCoinCap",
+                            "keysPerWin",
+                            "dailyKeyCap",
+                            "priceFactor"
+                          ],
+                          "additionalProperties": false
+                        },
                         "growth": {
                           "type": "object",
                           "properties": {
@@ -113479,6 +114718,7 @@
                         "send",
                         "support",
                         "games",
+                        "arena",
                         "growth",
                         "referral",
                         "families",
@@ -113988,6 +115228,42 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 50
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "arena": {
+                    "type": "object",
+                    "properties": {
+                      "winCoins": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "secondCoins": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "dailyCoinCap": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "keysPerWin": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10
+                      },
+                      "dailyKeyCap": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 50
+                      },
+                      "priceFactor": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 10
                       }
                     },
                     "additionalProperties": false
@@ -115054,6 +116330,56 @@
                           ],
                           "additionalProperties": false
                         },
+                        "arena": {
+                          "type": "object",
+                          "properties": {
+                            "winCoins": {
+                              "default": 25,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "secondCoins": {
+                              "default": 10,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "dailyCoinCap": {
+                              "default": 150,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            "keysPerWin": {
+                              "default": 1,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10
+                            },
+                            "dailyKeyCap": {
+                              "default": 3,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "priceFactor": {
+                              "default": 1,
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 10
+                            }
+                          },
+                          "required": [
+                            "winCoins",
+                            "secondCoins",
+                            "dailyCoinCap",
+                            "keysPerWin",
+                            "dailyKeyCap",
+                            "priceFactor"
+                          ],
+                          "additionalProperties": false
+                        },
                         "growth": {
                           "type": "object",
                           "properties": {
@@ -115547,6 +116873,7 @@
                         "send",
                         "support",
                         "games",
+                        "arena",
                         "growth",
                         "referral",
                         "families",
@@ -116433,6 +117760,8 @@
                   "NOT_MEMBER",
                   "SPACE_BANNED",
                   "NOT_IN_ROOM",
+                  "NO_CHEST",
+                  "INSUFFICIENT_SHARDS",
                   "ROOM_PASSWORD",
                   "ROOM_PASSWORD_WRONG",
                   "RANK_NO_TRANSFER",

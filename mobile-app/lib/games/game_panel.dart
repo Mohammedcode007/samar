@@ -15,6 +15,7 @@ import '../fx/engine.dart';
 import '../fx/fx.dart';
 import '../shared/widgets.dart';
 import 'boards.dart';
+import 'arena.dart';
 import 'game_views.dart';
 import 'games_state.dart';
 
@@ -680,7 +681,19 @@ class _GameSheet extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Text(s('games'), style: context.text.titleLarge),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s('games'), style: context.text.titleLarge),
+                  ),
+                  // The cards of the arena: chest, deck, buying and levels.
+                  TextButton.icon(
+                    icon: const Text('🃏'),
+                    label: Text(s('arena.myCards')),
+                    onPressed: () => context.push('/arena'),
+                  ),
+                ],
+              ),
             ),
             if (!st.open)
               EmptyState(s('gamesClosed'))
@@ -811,6 +824,8 @@ class _GameCard extends StatelessWidget {
               child: FxPaint((c, box, t) {
                 final m = box.width / 2;
                 switch (key) {
+                  case 'arena':
+                    paintArenaPreview(c, m, t);
                   case 'ludo':
                     paintDice(c, m, m + 2, 30, 1 + t.floor() % 6, t, t % 1);
                   case 'snakes':

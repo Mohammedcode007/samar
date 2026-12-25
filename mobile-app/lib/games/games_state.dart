@@ -270,6 +270,7 @@ final gameListProvider = FutureProvider.autoDispose<List<Json>>(
 );
 
 const gameIcons = {
+  'arena': '🃏',
   'quiz': '❓',
   'ludo': '🎲',
   'snakes': '🐍',

@@ -251,7 +251,11 @@ class _ComposerState extends ConsumerState<Composer> {
     final s = context.s;
     final pick = await choose<String>(context, [
       if (_on('images'))
-        (value: 'image', label: s('photosUpTo3'), icon: Icons.photo_library_outlined),
+        (
+          value: 'image',
+          label: s('photosUpTo3'),
+          icon: Icons.photo_library_outlined,
+        ),
       if (widget.place == 'chat' && _on('images'))
         (value: 'once', label: s('viewOnce'), icon: Icons.filter_1),
       if (_on('images'))
