@@ -12,7 +12,7 @@ describe('gift animations and sounds', () => {
     expect(drawn.filter((d) => !EFFECTS.includes(d))).toEqual([]);
   });
   it('every sound has its file, and every animal has a sound', () => {
-    const files = fs.readdirSync(app('assets/sounds')).map((f) => f.replace(/\.m4a$/, ''));
+    const files = fs.readdirSync(app('assets/sounds'), { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name.replace(/\.m4a$/, ''));
     expect(SOUNDS.filter((s) => s && s !== 'none' && !files.includes(s))).toEqual([]);
     for (const m of actors.matchAll(/sound: '([a-z]+)'/g)) expect(files).toContain(m[1]);
     const names = fs.readFileSync(app('lib/fx/sounds.dart'), 'utf8');

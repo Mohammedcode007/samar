@@ -18,6 +18,7 @@ const oid = Schema.Types.ObjectId;
 const sessionSchema = new Schema({
   room: { type: oid, required: true }, host: oid, status: { type: String, enum: ['live', 'ended'], default: 'live' },
   seats: [new Schema({ n: Number, user: { type: oid, default: null }, locked: { type: Boolean, default: false }, muted: { type: Boolean, default: false }, since: Date }, { _id: false })], // twenty at most
+  charm: { type: Schema.Types.Mixed, default: {} }, // user id → coins of gifts received during this session
   speakerLimitSeconds: { type: Number, default: 0 }, peak: { type: Number, default: 0 }, endedAt: Date,
 }, { timestamps: true, collection: 'room_audio_sessions' });
 sessionSchema.index({ room: 1 }, { unique: true, partialFilterExpression: { status: 'live' } });
@@ -51,16 +52,17 @@ export const livekit = {
 /** Our database decides; a phone that is not connected yet simply gets its right from the next token. */
 const tryMedia = (promise) => promise.catch((err) => logger.warn({ err: err.message }, 'livekit call failed'));
 
-const SeatDto = z.object({ n: z.number(), user: UserCard.nullable(), locked: z.boolean(), muted: z.boolean(), since: z.string().nullable() });
+const SeatDto = z.object({ n: z.number(), user: UserCard.nullable(), locked: z.boolean(), muted: z.boolean(), since: z.string().nullable(), charm: z.number().describe('coins of gifts this person received during the session') });
 const StateDto = z.object({ id: z.string(), roomId: z.string(), hostId: z.string(), startedAt: z.string(), speakerLimitSeconds: z.number(), seats: z.array(SeatDto), listeners: z.number(), hands: z.array(UserCard) });
 async function toState(s) {
   const [hands, present] = await Promise.all([Participant.find({ session: s._id, hand: true, present: true }).sort({ updatedAt: 1 }).limit(50).distinct('user'), Participant.countDocuments({ session: s._id, present: true })]);
   const cards = await publicCards([...s.seats.map((x) => x.user), ...hands]);
   return {
     id: String(s._id), roomId: String(s.room), hostId: String(s.host), startedAt: s.createdAt, speakerLimitSeconds: s.speakerLimitSeconds, listeners: Math.max(0, present - s.seats.filter((x) => x.user).length),
-    seats: s.seats.map((x) => ({ n: x.n, user: cards.get(String(x.user)) ?? null, locked: x.locked, muted: x.muted, since: x.since ?? null })), hands: hands.map((h) => cards.get(String(h))).filter(Boolean),
+    seats: s.seats.map((x) => ({ n: x.n, user: cards.get(String(x.user)) ?? null, locked: x.locked, muted: x.muted, since: x.since ?? null, charm: x.user ? Number(s.charm?.[String(x.user)] ?? 0) : 0 })), hands: hands.map((h) => cards.get(String(h))).filter(Boolean),
   };
 }
+export const tellAudio = (sessionId) => tell(sessionId);
 const tell = async (sessionId) => { const s = await AudioSession.findById(sessionId).lean(); emitTo(rooms.channel(s.room), 'audio:state', JSON.parse(JSON.stringify(await toState(s)))); };
 const liveIn = async (roomId) => { const s = await AudioSession.findOne({ room: roomId, status: 'live' }).lean(); if (!s) throw new AppError('AUDIO_NOT_LIVE'); return s; };
 const seatOf = (s, userId) => s.seats.find((x) => sameId(x.user, userId));
@@ -276,4 +278,10 @@ livekitWebhook.post('/livekit', express.raw({ type: '*/*', limit: '256kb' }), as
     if (event.event === 'participant_joined' && await Participant.exists({ session: session._id, user: userId, banned: true })) await tryMedia(livekit.remove(sessionId, userId));
   }
   res.json({ ok: true });
+});
+
+// A gift in a room counts for the person's charm on the stage, while the session lasts.
+rooms.onGift.push(async (space, _user, target, row) => {
+  const s = await AudioSession.findOneAndUpdate({ room: space._id, status: 'live' }, { $inc: { [`charm.${target._id}`]: row.total } }).select('_id seats').lean();
+  if (s?.seats.some((x) => sameId(x.user, target._id))) await tell(s._id);
 });

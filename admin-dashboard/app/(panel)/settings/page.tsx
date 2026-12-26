@@ -30,7 +30,13 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     { key: 'imageMb', label: 'الصور', kind: 'number', min: 1, max: 50 }, { key: 'videoMb', label: 'الفيديو', kind: 'number', min: 1, max: 500 },
     { key: 'audioMb', label: 'الصوت', kind: 'number', min: 1, max: 100 }, { key: 'documentMb', label: 'المستندات', kind: 'number', min: 1, max: 100 }] },
   { key: 'social', title: 'الصداقة', fields: [
-    { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 }] },
+    { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 },
+    on('waves', 'تشغيل «قول هاي 👋» وكارت الأصدقاء اليومي'), n('wavesPerDay', 'أقصى «هاي» يبعتها الشخص في اليوم', 500, 1), n('dailyCard', 'عدد الناس في الكارت اليومي', 20, 3)] },
+  { key: 'lively', title: 'الغرف الحية (راديو، قلوب، حرارة)', fields: [
+    on('radio', 'راديو الغرف (لينكات أغاني mp3 وراديو أونلاين)'), n('radioQueue', 'أقصى أغاني في قايمة الغرفة', 100, 1), n('radioPerUser', 'أغاني مستنية للشخص الواحد (الإدارة بلا حد)', 20, 1),
+    n('radioStreamMinutes', 'الراديو الأونلاين (من غير نهاية) يفسح المكان بعد كام دقيقة', 600, 5),
+    on('hearts', 'القلوب الطايرة وحرارة الغرفة'), n('heatGoal', 'عدد القلوب اللي يطلّع الصواريخ للكل', 100000, 20), n('heatMinutes', 'الغرفة تبرد لو سكتت كام دقيقة', 120, 1),
+    on('parties', 'الاحتفالات في الغرف (عيد ميلاد، فرح، عيد…)'), n('partyMinutes', 'مدة الاحتفال بالدقايق', 720, 5), n('partyGapMinutes', 'أقل وقت بين احتفالين في نفس الغرفة (دقايق)', 1440, 1)] },
   { key: 'rooms', title: 'الغرف العامة', fields: [
     { key: 'uniqueNames', label: 'منع تكرار أسماء الغرف', kind: 'switch' },
     { key: 'creation', label: 'من ينشئ الغرف', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'غرف لكل مستخدم', kind: 'number', min: 1, max: 100 },

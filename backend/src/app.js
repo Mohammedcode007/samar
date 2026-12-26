@@ -51,6 +51,7 @@ import growth from './modules/growth/growth.js';
 import referral, { adminReferrals, publicPages } from './modules/growth/referral.js';
 import families, { adminFamilies } from './modules/growth/families.js';
 import together, { watchPages } from './modules/growth/together.js';
+import lively from './modules/growth/lively.js';
 import match from './modules/growth/match.js';
 import earnings, { adminEarnings } from './modules/growth/earnings.js';
 import help from './modules/growth/help.js';
@@ -83,7 +84,7 @@ system.route({
 });
 
 export const modules = [system, auth, users, social, chats, calls, e2e, media, notifications, reports, engagement, wallet, payments, subscriptions, store, gifts, polls, audio, rooms.api, groups.api, stories, tweets, shareTweets, support, search, scheduled, tools, announcements, music,
-  games, battles, growth, referral, families, together, match, earnings, help, ranks, adminRanks, arena, adminPlay, adminReferrals, adminFamilies, adminEarnings, adminCalls, adminSite,
+  games, battles, growth, referral, families, together, lively, match, earnings, help, ranks, adminRanks, arena, adminPlay, adminReferrals, adminFamilies, adminEarnings, adminCalls, adminSite,
   catalog, adminBadges, adminWallet, adminPayments, adminSubscriptions, adminSupport, broadcasts, platform, admin];
 
 export function createApp() {

@@ -51,7 +51,7 @@ final requestsProvider = FutureProvider.autoDispose<List<UserCard>>((
 });
 
 final suggestionsProvider =
-    FutureProvider.autoDispose<List<({UserCard user, int mutual})>>((
+    FutureProvider.autoDispose<List<({UserCard user, int mutual, Json json})>>((
       ref,
     ) async {
       ref.watch(myIdProvider);
@@ -60,6 +60,7 @@ final suggestionsProvider =
         (j) => (
           user: UserCard.fromJson(asJson(j['user'])),
           mutual: j['mutual'] as int,
+          json: j,
         ),
       );
     });
@@ -906,6 +907,23 @@ const countries = <String, (String, String)>{
   'US': ('الولايات المتحدة', 'United States'),
   'CA': ('كندا', 'Canada'),
   'AU': ('أستراليا', 'Australia'),
+  'IR': ('إيران', 'Iran'),
+  'PK': ('باكستان', 'Pakistan'),
+  'IN': ('الهند', 'India'),
+  'ID': ('إندونيسيا', 'Indonesia'),
+  'MY': ('ماليزيا', 'Malaysia'),
+  'NG': ('نيجيريا', 'Nigeria'),
+  'ES': ('إسبانيا', 'Spain'),
+  'BE': ('بلجيكا', 'Belgium'),
+  'AT': ('النمسا', 'Austria'),
+  'CH': ('سويسرا', 'Switzerland'),
+  'NO': ('النرويج', 'Norway'),
+  'DK': ('الدنمارك', 'Denmark'),
+  'GR': ('اليونان', 'Greece'),
+  'RU': ('روسيا', 'Russia'),
+  'BR': ('البرازيل', 'Brazil'),
+  'CN': ('الصين', 'China'),
+  'JP': ('اليابان', 'Japan'),
 };
 
 String? placeText(BuildContext context, String? city, String? country) {

@@ -37,6 +37,7 @@ import '../features/team.dart';
 import '../features/tweets.dart';
 import '../features/welcome_screen.dart';
 import 'models.dart';
+import '../features/country_gate.dart';
 import 'push.dart';
 import 'session.dart';
 import 'settings.dart';
@@ -60,7 +61,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       return switch (session) {
         SessionLoading() => at == '/splash' ? null : '/splash',
         SignedOut() => outside ? null : '/welcome',
-        SignedIn() => outside || at == '/splash' ? '/home' : null,
+        // A country comes first: it shows as a flag on the profile, and finds people nearby.
+        SignedIn(:final me) when me.country == null =>
+          at == '/country' ? null : '/country',
+        SignedIn() =>
+          outside || at == '/splash' || at == '/country' ? '/home' : null,
       };
     },
     routes: [
@@ -68,6 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/welcome', (_) => const WelcomeScreen()),
       page('/recover', (_) => const RecoverScreen()),
       page('/password', (_) => const PasswordScreen()),
+      page('/country', (_) => const CountryScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => _Shell(shell),
         branches: [

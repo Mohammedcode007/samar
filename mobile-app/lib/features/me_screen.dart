@@ -19,6 +19,7 @@ import 'growth.dart';
 import 'leaving.dart';
 import 'luxury.dart';
 import 'more.dart';
+import 'lively_room.dart';
 import 'people.dart';
 import 'team.dart';
 
@@ -243,6 +244,33 @@ class MeScreen extends ConsumerWidget {
                     if (pick != null) {
                       ref.read(designProvider.notifier).set(pick);
                     }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.celebration_outlined),
+                  title: Text(s('lively.style')),
+                  subtitle: Text(
+                    s(
+                      ref.watch(roomStyleProvider) == 'lively'
+                          ? 'lively.styleLively'
+                          : 'lively.styleClassic',
+                    ),
+                  ),
+                  onTap: () async {
+                    final pick = await choose<String>(context, [
+                      (
+                        value: 'lively',
+                        label: s('lively.styleLively'),
+                        icon: Icons.auto_awesome,
+                      ),
+                      (
+                        value: 'classic',
+                        label: s('lively.styleClassic'),
+                        icon: Icons.view_agenda_outlined,
+                      ),
+                    ], selected: ref.read(roomStyleProvider));
+                    if (pick != null)
+                      ref.read(roomStyleProvider.notifier).set(pick);
                   },
                 ),
                 ListTile(
@@ -476,11 +504,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               final pick = await choose<String>(
                 context,
                 [
-                  (value: '', label: s('notSet'), icon: null),
+                  // The country can change, never go away: it is chosen right after signing up.
                   for (final e in countries.entries)
                     (
                       value: e.key,
-                      label: s.arabic ? e.value.$1 : e.value.$2,
+                      label:
+                          '${flagOf(e.key)}  ${s.arabic ? e.value.$1 : e.value.$2}',
                       icon: null,
                     ),
                 ],

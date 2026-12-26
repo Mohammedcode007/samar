@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../shared/paged.dart';
 import '../shared/widgets.dart';
 import 'bubble.dart';
+import 'daily_card.dart';
 import 'growth.dart';
 import 'together.dart';
 import 'luxury.dart';
@@ -75,6 +76,7 @@ class HomeScreen extends ConsumerWidget {
       ref.invalidate(homePostsProvider);
       ref.invalidate(meetsProvider(''));
       ref.invalidate(growthProvider);
+      ref.invalidate(dailyCardProvider);
       ref.invalidate(unreadNotificationsProvider);
       await ref.refresh(onlineFriendsProvider.future);
     }
@@ -128,6 +130,7 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const StoriesBar(),
+            const DailyPeopleCard(),
             const DailyGift(hideWhenTaken: true),
             const LevelCard(),
             SizedBox(
@@ -312,11 +315,7 @@ class HomeScreen extends ConsumerWidget {
                             PersonTile(
                               x.user,
                               key: ValueKey(x.user.id),
-                              subtitle: x.mutual == 0
-                                  ? null
-                                  : s('mutual', {
-                                      'n': context.number(x.mutual),
-                                    }),
+                              subtitle: reasonText(context, x.json),
                               onTap: () => context.push('/users/${x.user.id}'),
                               trailing: BusyButton(
                                 compact: true,

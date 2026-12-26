@@ -28,6 +28,8 @@ import 'spaces_screens.dart';
 import 'spaces_state.dart';
 import 'local_lists.dart';
 import 'together.dart';
+import 'lively_room.dart';
+import 'wallpaper.dart';
 import 'unseen.dart';
 import '../games/game_panel.dart';
 
@@ -213,6 +215,24 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .6,
         child: PagedList<Json>(
+          lead: widget.kind == 'room'
+              ? (_) => [
+                  ListTile(
+                    leading: const CircleAvatar(child: Text('🎤')),
+                    title: Text(context.s('mics.all')),
+                    subtitle: Text(context.s('mics.allNote')),
+                    onTap: () => Navigator.pop(
+                      context,
+                      UserCard(
+                        id: allMics,
+                        publicId: '',
+                        username: '',
+                        displayName: context.s('mics.all'),
+                      ),
+                    ),
+                  ),
+                ]
+              : null,
           path: '/${widget.kind}s/${widget.id}/members',
           parse: (j) => j,
           empty: context.s('noResults'),
@@ -271,8 +291,14 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
     // Messages are for members only: a guest sees the door, never what is said inside.
     final open = space.joined;
     final entrance = st.entrance;
-    return Scaffold(
+    final lively =
+        space.isRoom && open && ref.watch(roomStyleProvider) == 'lively';
+    final screen = Scaffold(
+      backgroundColor: lively ? Colors.transparent : null,
       appBar: AppBar(
+        backgroundColor: lively ? Colors.black.withValues(alpha: .18) : null,
+        foregroundColor: lively ? Colors.white : null,
+        elevation: lively ? 0 : null,
         titleSpacing: 0,
         title: InkWell(
           onTap: () => context.push('${space.path}/info'),
@@ -288,7 +314,9 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                       space.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.titleMedium,
+                      style: context.text.titleMedium?.copyWith(
+                        color: lively ? Colors.white : null,
+                      ),
                     ),
                     Text(
                       typing.isEmpty
@@ -306,8 +334,8 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: context.text.labelSmall?.copyWith(
                         color: typing.isEmpty
-                            ? context.colors.dim
-                            : context.colors.accentText,
+                            ? (lively ? Colors.white70 : context.colors.dim)
+                            : (lively ? Neon.cyan : context.colors.accentText),
                       ),
                     ),
                   ],
@@ -317,11 +345,47 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
           ),
         ),
         actions: [
-          if (space.isRoom && open)
+          if (lively) ...[
+            IconButton(
+              tooltip: s('rooms.favorites'),
+              icon: Icon(
+                space.favorite ? Icons.favorite : Icons.favorite_border,
+                color: space.favorite ? Neon.pink : Colors.white,
+              ),
+              onPressed: () => attempt(
+                context,
+                () =>
+                    _space.act(space.favorite ? 'DELETE' : 'PUT', '/favorite'),
+              ),
+            ),
+            IconButton(
+              tooltip: s('lively.share'),
+              icon: const Icon(Icons.share_rounded),
+              onPressed: () => attempt(context, () async {
+                final l = asJson(
+                  await ref.read(apiProvider).post('${space.path}/links', {}),
+                );
+                await Clipboard.setData(
+                  ClipboardData(text: 'samar://join/room/${l['code']}'),
+                );
+              }, done: s('linkCopied')),
+            ),
+            HereFaces(space, onTap: () => showOnline(context, ref, space)),
+          ] else if (space.isRoom && open)
             IconButton(
               tooltip: s('inRoom'),
               icon: const Icon(Icons.groups_outlined),
               onPressed: () => showOnline(context, ref, space),
+            ),
+          if (space.isRoom && open)
+            IconButton(
+              tooltip: s(lively ? 'lively.classic' : 'lively.lively'),
+              icon: Icon(
+                lively ? Icons.view_agenda_outlined : Icons.auto_awesome,
+              ),
+              onPressed: () => ref
+                  .read(roomStyleProvider.notifier)
+                  .set(lively ? 'classic' : 'lively'),
             ),
           if (space.isRoom && space.joined)
             IconButton(
@@ -357,11 +421,34 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
           if (space.isRoom && open) ...[
             AudioStage(space),
             WatchPanel(space),
+            RadioBar(space, lively: lively),
+            if (lively)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
+                child: HeatBar(space.id),
+              ),
             GamePanel(space),
           ],
           Expanded(
             child: DecoratedBox(
-              decoration: BoxDecoration(gradient: gradientOf(space.theme)),
+              decoration: lively
+                  ? const BoxDecoration()
+                  : wallDecoration(
+                          ref.watch(wallpapersProvider)[space.id] ??
+                              ref.read(wallpapersProvider)['*'],
+                        ) ??
+                        (space.isRoom && open && space.backgroundUrl != null
+                            ? BoxDecoration(
+                                image: DecorationImage(
+                                  image: NetworkImage(space.backgroundUrl!),
+                                  fit: BoxFit.cover,
+                                  colorFilter: ColorFilter.mode(
+                                    Colors.black.withValues(alpha: .35),
+                                    BlendMode.darken,
+                                  ),
+                                ),
+                              )
+                            : BoxDecoration(gradient: gradientOf(space.theme))),
               child: Stack(
                 children: [
                   if (!open)
@@ -411,6 +498,17 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                         seconds: 4.5,
                       ),
                     ),
+                  if (space.isRoom && open && space.party != null)
+                    Positioned.fill(
+                      child: PartyLayer(
+                        space.party!,
+                        key: ValueKey(space.party!['until']),
+                      ),
+                    ),
+                  if (space.isRoom && open)
+                    Positioned.fill(child: HeartsLayer(space.id)),
+                  if (space.isRoom && open)
+                    Positioned.fill(child: GiftComboLayer(space.id)),
                   if (st.gift != null)
                     GiftEffect(st.gift!, key: ObjectKey(st.gift)),
                   if (st.boost != null) ...[
@@ -471,7 +569,8 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                 ),
               ),
             )
-          else
+          else ...[
+            if (space.isRoom) _RoomTools(space, lively: lively),
             Composer(
               place: widget.kind,
               placeId: widget.id,
@@ -492,6 +591,104 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
               pickGiftTarget: space.isRoom ? _pickMember : null,
               canAnnounce: space.can('announce'),
             ),
+          ],
+        ],
+      ),
+    );
+    if (!lively) return screen;
+    return Stack(
+      children: [
+        Positioned.fill(child: LivelyBackdrop(imageUrl: space.backgroundUrl)),
+        screen,
+      ],
+    );
+  }
+}
+
+/// The row of round tools above the box of a room: radio, games, who is here, the background, and hearts.
+class _RoomTools extends ConsumerWidget {
+  const _RoomTools(this.space, {required this.lively});
+  final Space space;
+  final bool lively;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.s;
+    final ctrl = ref.read(
+      spaceProvider((kind: space.kind, id: space.id)).notifier,
+    );
+    final audio = ref.watch(audioProvider(space.id)).valueOrNull;
+    final myId = ref.watch(myIdProvider);
+    final tools = <Widget>[
+      RoundTool(
+        light: !lively,
+        icon: Icons.radio_rounded,
+        tooltip: s('radio.title'),
+        color: space.radioOn ? Neon.pink : null,
+        onTap: () => showRadio(context, ref, space),
+      ),
+      RoundTool(
+        light: !lively,
+        icon: Icons.sports_esports_rounded,
+        tooltip: s('games'),
+        onTap: () => showGames(context, ref, space),
+      ),
+      RoundTool(
+        light: !lively,
+        icon: Icons.groups_rounded,
+        tooltip: s('inRoom'),
+        onTap: () => showOnline(context, ref, space),
+      ),
+      if (audio?.session != null && audio?.link == AudioLink.on)
+        RoundTool(
+          light: !lively,
+          icon: audio!.deaf
+              ? Icons.volume_off_rounded
+              : Icons.volume_up_rounded,
+          tooltip: s(audio.deaf ? 'lively.speakerOn' : 'lively.speakerOff'),
+          color: audio.deaf ? Neon.pink : null,
+          onTap: () =>
+              ref.read(audioProvider(space.id).notifier).setDeaf(!audio.deaf),
+        ),
+      if (audio?.seatOf(myId) != null)
+        RoundTool(
+          light: !lively,
+          icon: Icons.emoji_emotions_rounded,
+          tooltip: s('lively.react'),
+          onTap: () => showReactions(context, ref, space.id),
+        ),
+      if (space.can('announce'))
+        RoundTool(
+          light: !lively,
+          icon: Icons.celebration_rounded,
+          tooltip: s('party.title'),
+          color: space.party != null ? Neon.gold : null,
+          onTap: () => showPartySheet(context, ref, space),
+        ),
+      if (space.can('editInfo'))
+        RoundTool(
+          light: !lively,
+          icon: Icons.wallpaper_rounded,
+          tooltip: s('lively.background'),
+          onTap: () =>
+              setRoomBackground(context, ctrl.act, space.backgroundUrl != null),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final t in tools) ...[t, const SizedBox(width: 8)],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          HeartButton(space.id),
         ],
       ),
     );
@@ -764,6 +961,11 @@ class SpaceInfoScreen extends ConsumerWidget {
               'pinnedMessages',
               () => showPinned(context, ref, space.path, Message.fromSpace),
             ),
+            link(
+              Icons.wallpaper_outlined,
+              'wall.title',
+              () => pickWallpaper(context, ref, space.id),
+            ),
             if (!space.isRoom)
               link(
                 Icons.event_outlined,
@@ -848,6 +1050,16 @@ class SpaceInfoScreen extends ConsumerWidget {
             ),
             link(Icons.image_outlined, 'changePhoto', () => image('image')),
             link(Icons.panorama_outlined, 'changeCover', () => image('cover')),
+            if (space.isRoom)
+              link(
+                Icons.wallpaper_outlined,
+                'lively.background',
+                () => setRoomBackground(
+                  context,
+                  act,
+                  space.backgroundUrl != null,
+                ),
+              ),
             toggle('lock', space.locked, 'locked'),
             if (space.isRoom && space.creatorId == ref.watch(myIdProvider))
               ListTile(

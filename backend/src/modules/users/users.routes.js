@@ -101,6 +101,8 @@ api.route({
     const { displayName, ...set } = body;
     const { registration } = await getSettings();
     if (body.bio && containsWord(body.bio, registration.bannedWords)) throw new AppError('NAME_NOT_ALLOWED');
+    // The country is chosen right after signing up: it may change, never go back to empty.
+    if (body.country === null && user.country) delete set.country;
     if (displayName !== undefined) await rename(user, displayName);
     if (Object.keys(set).length) await User.updateOne({ _id: user._id }, { $set: set });
     return reload(user._id);
