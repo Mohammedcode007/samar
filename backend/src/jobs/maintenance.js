@@ -14,6 +14,7 @@ import { startMeets } from '../modules/growth/together.js';
 import { expireCalls } from '../modules/chats/calls.js';
 import { advanceSongs } from '../modules/growth/music.js';
 import { advanceRadio } from '../modules/growth/lively.js';
+import { liftSilence } from '../modules/spaces/audio.js';
 import { cleanupMedia } from '../modules/media/media.service.js';
 import { purgeOldPrivate } from '../modules/chats/e2e.js';
 
@@ -23,6 +24,7 @@ const JOBS = {
   'expire-calls': { every: 5_000, run: () => expireCalls() },
   'room-songs': { every: 5_000, run: () => advanceSongs() },
   'room-radio': { every: 5_000, run: () => advanceRadio() },
+  'mic-silence': { every: 5_000, run: () => liftSilence() },
   'audio-supervisor': { every: 10_000, run: () => superviseAudio() },
   'expire-items': { every: 60_000, run: () => expireItems() },
   'expire-boosts': { every: 60_000, run: () => expireBoosts() },

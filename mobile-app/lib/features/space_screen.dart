@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +31,7 @@ import 'spaces_state.dart';
 import 'local_lists.dart';
 import 'together.dart';
 import 'lively_room.dart';
+import 'party.dart';
 import 'wallpaper.dart';
 import 'unseen.dart';
 import '../games/game_panel.dart';
@@ -271,6 +274,11 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
     final space = st.space;
     final myId = ref.watch(myIdProvider);
     final unseen = ref.watch(unseenProvider);
+    // The lively room shows coming and going as a passing line, not as rows that push the talk away.
+    final quiet =
+        space.isRoom &&
+        space.joined &&
+        ref.watch(roomStyleProvider) == 'lively';
     final messages = [
       ...waitingMessages(
         ref.watch(outboxProvider),
@@ -281,7 +289,9 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
         role: space.role,
       ),
       for (final m in st.log.messages)
-        if (m.type == 'system' || !unseen.contains(m.senderId)) m,
+        if ((m.type == 'system' || !unseen.contains(m.senderId)) &&
+            !(quiet && _comingGoing.contains(m.system?['key'])))
+          m,
     ];
     final quoted = _editing ?? _replyTo;
     final typing = st.typing.values.toList();
@@ -498,13 +508,11 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> {
                         seconds: 4.5,
                       ),
                     ),
-                  if (space.isRoom && open && space.party != null)
-                    Positioned.fill(
-                      child: PartyLayer(
-                        space.party!,
-                        key: ValueKey(space.party!['until']),
-                      ),
-                    ),
+                  if (space.isRoom && open)
+                    Positioned.fill(child: PartyStage(space.id)),
+                  if (space.isRoom && open)
+                    Positioned.fill(child: SoundBurstLayer(space.id)),
+                  if (lively) Positioned.fill(child: ComingGoing(_key)),
                   if (space.isRoom && open)
                     Positioned.fill(child: HeartsLayer(space.id)),
                   if (space.isRoom && open)
@@ -656,14 +664,20 @@ class _RoomTools extends ConsumerWidget {
           tooltip: s('lively.react'),
           onTap: () => showReactions(context, ref, space.id),
         ),
-      if (space.can('announce'))
+      if (_boardOpen(space, audio?.seatOf(myId) != null))
         RoundTool(
           light: !lively,
-          icon: Icons.celebration_rounded,
-          tooltip: s('party.title'),
-          color: space.party != null ? Neon.gold : null,
-          onTap: () => showPartySheet(context, ref, space),
+          icon: Icons.campaign_rounded,
+          tooltip: s('board.title'),
+          onTap: () => showSoundBoard(context, ref, space),
         ),
+      RoundTool(
+        light: !lively,
+        icon: Icons.celebration_rounded,
+        tooltip: s('party.title'),
+        color: space.party != null ? Neon.gold : null,
+        onTap: () => showPartySheet(context, ref, space),
+      ),
       if (space.can('editInfo'))
         RoundTool(
           light: !lively,
@@ -688,6 +702,11 @@ class _RoomTools extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 6),
+          if (_boardOpen(space, audio?.seatOf(myId) != null))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ClapButton(space.id),
+            ),
           HeartButton(space.id),
         ],
       ),
@@ -2496,4 +2515,100 @@ Future<void> setRoomPassword(
     () => act('PUT', '/password', {'password': pick.isEmpty ? null : pick}),
     done: s(pick.isEmpty ? 'roomPasswordRemoved' : 'roomPasswordSaved'),
   );
+}
+
+const _comingGoing = {'here_in', 'here_out'};
+
+/// The room lets me play the sound board: everyone, people on the stage, or staff.
+bool _boardOpen(Space space, bool onStage) =>
+    switch (space.json['board'] as String? ?? 'everyone') {
+      'off' => false,
+      'staff' => space.can('audio'),
+      'stage' => onStage || space.can('audio'),
+      _ => true,
+    };
+
+/// Who came in and who left, as a line that slides in at the side for a moment (the lively room).
+class ComingGoing extends ConsumerStatefulWidget {
+  const ComingGoing(this.spaceKey, {super.key});
+  final SpaceKey spaceKey;
+  @override
+  ConsumerState<ComingGoing> createState() => _ComingGoingState();
+}
+
+class _ComingGoingState extends ConsumerState<ComingGoing> {
+  final _lines = <(int, String, bool)>[];
+  int _seen = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(spaceProvider(widget.spaceKey), (_, next) {
+      final log = next.valueOrNull?.log.messages;
+      if (log == null || log.isEmpty) return;
+      final top = log.map((m) => m.seq).reduce(math.max);
+      if (_seen < 0) {
+        _seen = top; // what was there when I came in is not news
+        return;
+      }
+      for (final m in log) {
+        if (m.seq <= _seen || !_comingGoing.contains(m.system?['key']))
+          continue;
+        final id = m.seq;
+        final name =
+            '${m.system?['targetName'] ?? m.sender?.displayName ?? ''}';
+        setState(() => _lines.add((id, name, m.system?['key'] == 'here_in')));
+        Timer(const Duration(milliseconds: 2800), () {
+          if (mounted) setState(() => _lines.removeWhere((l) => l.$1 == id));
+        });
+      }
+      _seen = math.max(_seen, top);
+    });
+    return IgnorePointer(
+      child: Align(
+        alignment: const AlignmentDirectional(-1, .62),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final l in _lines.reversed.take(3))
+              TweenAnimationBuilder<double>(
+                key: ValueKey(l.$1),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                builder: (_, v, child) => Transform.translate(
+                  offset: Offset((1 - v) * -200, 0),
+                  child: child,
+                ),
+                child: Container(
+                  margin: const EdgeInsetsDirectional.only(start: 8, bottom: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      colors: l.$3
+                          ? [const Color(0xCC2AA876), const Color(0x993FD0FF)]
+                          : [const Color(0x99404660), const Color(0x66404660)],
+                    ),
+                  ),
+                  child: Text(
+                    context.s(l.$3 ? 'lively.cameIn' : 'lively.wentOut', {
+                      'name': l.$2,
+                    }),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -146,6 +146,12 @@ String systemText(BuildContext context, Message m) {
     }),
     'meet_start' => s('sys.meet_start', {'title': '${asJson(value)['title']}'}),
     // A newer server may tell something this version has no words for.
+    // Newer notes carry their words' values: {title}, {byName}, {minutes}…
+    String k when value is Map && s.has('sys.$k') => s('sys.$k', {
+      ...who,
+      for (final e in asJson(value).entries) e.key: '${e.value ?? ''}',
+      'party': '${asJson(value)[s.arabic ? 'partyAr' : 'partyEn'] ?? ''}',
+    }),
     _ => s.has('sys.$key') ? s('sys.$key', who) : s('sys.other'),
   };
 }

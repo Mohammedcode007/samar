@@ -197,8 +197,9 @@ export const settingsSchema = z.object({
     heatGoal: z.number().int().min(20).max(100000).default(300), // hearts that set off the fireworks
     heatMinutes: z.number().int().min(1).max(120).default(10), // a quiet room cools down
     parties: z.boolean().default(true), // celebrations: birthday, wedding, eid…
-    partyMinutes: z.number().int().min(5).max(720).default(30),
-    partyGapMinutes: z.number().int().min(1).max(1440).default(10), // between two celebrations of one room
+    partyGapMinutes: z.number().int().min(0).max(1440).default(2), // between two celebrations of one room
+    soundboard: z.boolean().default(true), // applause, zaghrouta, darbuka… heard by the whole room
+    soundGapMs: z.number().int().min(300).max(60000).default(1500), // one sound at a time in a room
   }).prefault({}),
   together: z.object({
     watch: z.boolean().default(true),

@@ -8,6 +8,7 @@ import { containsWord } from '../../lib/names.js';
 import { emitTo } from '../../lib/bus.js';
 import { getSettings } from '../settings/settings.js';
 import { rooms } from '../spaces/rooms.js';
+import { Catalog, PARTY_KEYS } from '../catalog/catalog.js';
 import { giftPlaces, sendGift, toSent } from '../economy/gifts.js';
 import { AudioSession } from '../spaces/audio.js';
 import { User } from '../users/user.model.js';
@@ -245,25 +246,79 @@ api.route({
 });
 
 // ---------- Celebrations ----------
-export const PARTIES = ['birthday', 'wedding', 'eid', 'victory', 'welcome', 'love'];
+/** Where each celebration's art and sound come from: what the team uploaded, else the ones that come with Samar. */
+export const partyView = (p) => {
+  const own = PARTY_KEYS.includes(p.key);
+  return {
+    key: p.key, nameAr: p.nameAr, nameEn: p.nameEn, icon: p.icon ?? '', color: p.color, color2: p.color2, minutes: p.minutes, staffOnly: p.staffOnly !== false,
+    bannerAr: p.bannerAr ?? '', bannerAr2: p.bannerAr2 ?? '', bannerEn: p.bannerEn ?? '', bannerEn2: p.bannerEn2 ?? '',
+    art: p.artUrl || (own ? `/art/parties/${p.key}.json` : null),
+    loop: p.loopUrl || (own ? `/art/parties/${p.key}-loop.json` : null),
+    sound: p.soundUrl || (own ? `asset:party/${p.key}` : null),
+  };
+};
+const PartyDef = z.object({ key: z.string(), nameAr: z.string(), nameEn: z.string(), icon: z.string(), color: z.string(), color2: z.string(), minutes: z.number(), staffOnly: z.boolean(),
+  bannerAr: z.string(), bannerAr2: z.string(), bannerEn: z.string(), bannerEn2: z.string(),
+  art: z.string().nullable().describe('https link, or a path on this server, of a Lottie, SVG or picture'), loop: z.string().nullable(), sound: z.string().nullable().describe('https link, or asset:party/<key> for the sound in the app') });
+const PartyNow = z.object({ kind: z.string(), name: z.string(), byName: z.string(), byId: z.string(), startedAt: z.string(), until: z.string() });
+const partyNow = (r) => (r?.party && new Date(r.party.until) > new Date() ? { kind: r.party.kind, name: r.party.name ?? '', byName: r.party.byName ?? '', byId: String(r.party.byId ?? ''), startedAt: r.party.startedAt ?? r.party.until, until: r.party.until } : null);
+const partyList = async () => (await Catalog.parties.find({ active: true, archived: false }).sort({ order: 1 }).lean()).map(partyView);
+
+api.route({ method: 'get', path: '/parties', summary: 'The celebrations a room can start, with their art and sound', response: z.array(PartyDef), handler: () => partyList() });
+api.route({ method: 'get', path: '/rooms/:id/party', summary: 'The celebration going on in the room now', params: byId, response: PartyNow.nullable(), handler: async ({ user, params }) => partyNow((await rooms.enter(user._id, params.id, { read: true })).space) });
+
 api.route({
-  method: 'put', path: '/rooms/:id/party', summary: 'Start a celebration in the room (administrators): decorations and a banner for everyone, for a while', limit: [10, 3600],
-  params: byId, body: z.object({ kind: z.enum([...PARTIES, 'none']), name: z.string().trim().max(30).default('').describe('for whom: a name shown on the banner') }), response: ok,
+  method: 'put', path: '/rooms/:id/party', summary: 'Start a celebration in the room: a big show on every screen, its music, then decorations for a while',
+  description: 'A celebration marked for staff needs the right to announce. A new one replaces the one going on. Between two starts in one room there is a short wait (settings).',
+  limit: [10, 3600], params: byId,
+  body: z.object({ kind: z.string().regex(/^[a-z0-9_]{2,30}$|^none$/), name: z.string().trim().max(30).default('').describe('for whom: a name shown on the banner') }), response: PartyNow.nullable(),
   handler: async ({ user, params, body }) => {
-    const { space } = await rooms.enter(user._id, params.id, { action: 'announce' });
+    const { space, member } = await rooms.enter(user._id, params.id);
     const { lively, registration } = await getSettings();
     if (!lively.parties) throw new AppError('NOT_AVAILABLE');
+    const staff = rooms.can(space, member, 'announce');
+    let party = null;
     if (body.kind === 'none') {
+      if (!staff && !sameId(space.party?.byId, user._id)) throw new AppError('FORBIDDEN');
       await rooms.Space.updateOne({ _id: space._id }, { party: null });
     } else {
+      const def = await Catalog.parties.findOne({ key: body.kind, active: true, archived: false }).lean();
+      if (!def) throw new AppError('NOT_FOUND');
+      if (def.staffOnly !== false && !staff) throw new AppError('FORBIDDEN');
       if (body.name && containsWord(body.name, registration.bannedWords)) throw new AppError('CONTENT_RESTRICTED');
-      if (!await redis.set(`party:${space._id}`, '1', 'EX', 60 * lively.partyGapMinutes, 'NX')) throw new AppError('PARTY_WAIT');
-      const until = new Date(Date.now() + lively.partyMinutes * 60_000);
-      await rooms.Space.updateOne({ _id: space._id }, { party: { kind: body.kind, name: body.name, byName: user.displayName, until } });
-      await say(space, 'party_on', { kind: body.kind, name: body.name, byName: user.displayName });
+      const wait = await redis.pttl(`party:${space._id}`);
+      if (wait > 0) throw new AppError('PARTY_WAIT', { retryAfter: Math.ceil(wait / 1000) });
+      if (lively.partyGapMinutes) await redis.set(`party:${space._id}`, '1', 'EX', 60 * lively.partyGapMinutes);
+      const startedAt = new Date();
+      const until = new Date(Date.now() + (def.minutes ?? 30) * 60_000);
+      const doc = { kind: def.key, name: body.name, byName: user.displayName, byId: user._id, startedAt, until };
+      await rooms.Space.updateOne({ _id: space._id }, { party: doc });
+      party = partyNow({ party: doc });
+      await say(space, 'party_on', { kind: def.key, name: body.name, byName: user.displayName, partyAr: def.nameAr, partyEn: def.nameEn });
     }
+    emitTo(rooms.channel(space._id), 'room:party', { roomId: String(space._id), party: party && JSON.parse(JSON.stringify(party)) });
     emitTo(rooms.channel(space._id), 'room:update', { id: String(space._id) });
-    return OK;
+    return party;
+  },
+});
+
+// ---------- The sound board ----------
+export const BOARD = ['applause', 'cheer', 'zaghrouta', 'darbuka', 'drumroll', 'rimshot', 'airhorn', 'tada', 'sadtrombone', 'crickets', 'heartbeat', 'kiss', 'boing'];
+api.route({
+  method: 'post', path: '/rooms/:id/sound', summary: 'Play a sound for everyone in the room: applause, zaghrouta, darbuka…',
+  description: 'The room decides who may (everyone, people on the stage, staff, or no one). One sound at a time in a room: one that comes while another plays is not sent.',
+  limit: [6, 20], params: byId, body: z.object({ key: z.enum(BOARD) }), response: z.object({ played: z.boolean() }),
+  handler: async ({ user, params, body }) => {
+    const { space, member } = await rooms.enter(user._id, params.id);
+    const { lively } = await getSettings();
+    if (!lively.soundboard) throw new AppError('NOT_AVAILABLE');
+    const who = space.board ?? 'everyone';
+    const staff = rooms.can(space, member, 'audio');
+    if (who === 'off' || (who === 'staff' && !staff)) throw new AppError('FORBIDDEN');
+    if (who === 'stage' && !staff && !await AudioSession.exists({ room: space._id, status: 'live', 'seats.user': user._id })) throw new AppError('NOT_ON_SEAT');
+    if (!await redis.set(`board:${space._id}`, '1', 'PX', lively.soundGapMs, 'NX')) return { played: false };
+    emitTo(rooms.channel(space._id), 'room:sound', { roomId: String(space._id), key: body.key, by: String(user._id), byName: user.displayName });
+    return { played: true };
   },
 });
 

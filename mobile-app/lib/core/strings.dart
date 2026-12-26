@@ -2384,6 +2384,56 @@ const strings = <String, (String, String)>{
     '🎉 {byName} بدأ احتفال في الغرفة',
     '🎉 {byName} started a celebration',
   ),
+
+  // v7.15: celebrations from the dashboard, the sound board, muted for a while
+  'party.about': (
+    'عرض كبير على شاشة الكل بصوته، وبعده زينة فوق الغرفة لحد ما يخلص',
+    'A big show with music on every screen, then decorations until it ends',
+  ),
+  'party.start': ('ابدأ الاحتفال 🎉', 'Start the celebration 🎉'),
+  'party.by': ('من {name}', 'by {name}'),
+  'board.title': ('لوحة الأصوات', 'Sound board'),
+  'board.busy': (
+    'فيه صوت شغال دلوقتي، استنى ثانية',
+    'A sound is playing, wait a second',
+  ),
+  'board.mute': (
+    'اقفل أصوات الغرفة والاحتفالات عندي',
+    'Mute room sounds for me',
+  ),
+  'board.unmute': (
+    'شغل أصوات الغرفة والاحتفالات عندي',
+    'Unmute room sounds for me',
+  ),
+  'board.applause': ('سقفة', 'Applause'),
+  'board.cheer': ('هيصة', 'Cheer'),
+  'board.zaghrouta': ('زغروطة', 'Zaghrouta'),
+  'board.darbuka': ('طبلة', 'Darbuka'),
+  'board.drumroll': ('طبول', 'Drum roll'),
+  'board.rimshot': ('نكتة', 'Ba-dum-tss'),
+  'board.airhorn': ('بوق', 'Air horn'),
+  'board.tada': ('تادا', 'Ta-da'),
+  'board.sadtrombone': ('حظ وحش', 'Sad trombone'),
+  'board.crickets': ('صراصير', 'Crickets'),
+  'board.heartbeat': ('دقة قلب', 'Heartbeat'),
+  'board.kiss': ('بوسة', 'Kiss'),
+  'board.boing': ('بوينج', 'Boing'),
+  'lively.cameIn': ('✨ {name} دخل', '✨ {name} came in'),
+  'lively.wentOut': ('{name} خرج', '{name} left'),
+  'muteMicFor': ('اكتم المايك {time}', 'Mute the mic for {time}'),
+  'muteChat': ('اكتم الكتابة لمدة…', 'Mute writing for…'),
+  'sys.mic_silenced': (
+    '🔇 {byName} كتم مايك {name} لمدة {minutes} دقيقة',
+    '🔇 {byName} muted {name} for {minutes} min',
+  ),
+  'room.board': (
+    'لوحة الأصوات (سقفة، زغروطة…)',
+    'Sound board (applause, zaghrouta…)',
+  ),
+  'room.board.everyone': ('الكل', 'Everyone'),
+  'room.board.stage': ('اللي على المسرح', 'People on the stage'),
+  'room.board.staff': ('الإدارة بس', 'Staff only'),
+  'room.board.off': ('مقفولة', 'Off'),
 };
 
 class S {

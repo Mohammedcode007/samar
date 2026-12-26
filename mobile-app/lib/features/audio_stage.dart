@@ -356,17 +356,59 @@ class _AudioStageState extends ConsumerState<AudioStage> {
           label: s(muted ? 'allowMic' : 'muteMic'),
           icon: muted ? Icons.mic : Icons.mic_off,
         ),
+        if (!muted)
+          for (final m in const [5, 15, 60])
+            (
+              value: 'mute:$m',
+              label: s('muteMicFor', {
+                'time': s(m < 60 ? 'minutes' : 'hours', {
+                  'n': context.number(m < 60 ? m : m ~/ 60),
+                }),
+              }),
+              icon: Icons.timer_outlined,
+            ),
+        (
+          value: 'chat',
+          label: s('muteChat'),
+          icon: Icons.speaker_notes_off_outlined,
+        ),
         (value: 'remove', label: s('offStage'), icon: Icons.arrow_downward),
         (value: 'ban', label: s('banAudio'), icon: Icons.block),
       ],
     ], title: user.displayName);
     if (pick == null || !mounted) return;
     final p = '/speakers/${user.id}';
+    if (pick == 'chat') {
+      // Writing muted in the room for a while, with the room's own tool.
+      final minutes = await choose<int>(context, [
+        for (final m in const [5, 15, 60, 360, 1440])
+          (
+            value: m,
+            label: s(m < 60 ? 'minutes' : 'hours', {
+              'n': context.number(m < 60 ? m : m ~/ 60),
+            }),
+            icon: Icons.timer_outlined,
+          ),
+      ], title: s('muteChat'));
+      if (minutes == null || !mounted) return;
+      await attempt(
+        context,
+        () => ref.read(apiProvider).post(
+          '${widget.space.path}/members/${user.id}/mute',
+          {'minutes': minutes},
+        ),
+      );
+      return;
+    }
     await attempt(
       context,
       () => switch (pick) {
         'stand' => _audio.act('POST', '/stand'),
         'mute' => _audio.act('PUT', p, {'muted': !muted}),
+        String x when x.startsWith('mute:') => _audio.act('PUT', p, {
+          'muted': true,
+          'minutes': int.parse(x.substring(5)),
+        }),
         _ => _audio.act('POST', '$p/remove', {'ban': pick == 'ban'}),
       },
     );

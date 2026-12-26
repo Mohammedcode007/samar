@@ -2838,6 +2838,629 @@
         }
       }
     },
+    "/api/v1/admin/catalog/parties": {
+      "get": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "List parties, with the form description",
+        "description": "Admin permission: `catalog.read`.\n\nCursor pagination: send `nextCursor` from the previous page as `cursor`; `null` means the end.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        },
+                        "nextCursor": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "form": {}
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor",
+                        "label",
+                        "form"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Add to parties",
+        "description": "Admin permission: `catalog.write`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{2,30}$",
+                    "description": "المعرّف: الاحتفالات الجاهزة لها رسمة وصوت جاهزين، والجديد محتاج رسمة وصوت مرفوعين"
+                  },
+                  "nameAr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "nameEn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "icon": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 16
+                  },
+                  "bannerAr": {
+                    "default": "",
+                    "description": "الكلام على اللافتة بالعربي، و{name} مكان الاسم",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerAr2": {
+                    "default": "",
+                    "description": "اللافتة من غير اسم",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerEn": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerEn2": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "artUrl": {
+                    "default": "",
+                    "description": "العرض الكبير على الشاشة كلها: Lottie (JSON) أو SVG أو صورة متحركة. فاضي = الرسمة الجاهزة",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "loopUrl": {
+                    "default": "",
+                    "description": "الزينة اللي فاضلة فوق الغرفة طول الاحتفال: Lottie أو SVG أو صورة. فاضي = الجاهزة",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "soundUrl": {
+                    "default": "",
+                    "description": "صوت الاحتفال (mp3 أو m4a). فاضي = الصوت الجاهز",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "default": "#F5AD4B",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "color2": {
+                    "default": "#F5AD4B",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "minutes": {
+                    "default": 30,
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 720
+                  },
+                  "staffOnly": {
+                    "default": true,
+                    "description": "للإدارة بس (لو مش متعلم: أي عضو يقدر)",
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "key",
+                  "nameAr",
+                  "nameEn"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/parties/{id}": {
+      "patch": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Change one of parties",
+        "description": "Admin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{2,30}$",
+                    "description": "المعرّف: الاحتفالات الجاهزة لها رسمة وصوت جاهزين، والجديد محتاج رسمة وصوت مرفوعين"
+                  },
+                  "nameAr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "nameEn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "icon": {
+                    "type": "string",
+                    "maxLength": 16
+                  },
+                  "bannerAr": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerAr2": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerEn": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "bannerEn2": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "artUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "loopUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "soundUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "color2": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 720
+                  },
+                  "staffOnly": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Remove one of parties",
+        "description": "Archived, not erased: people who own it keep it.\n\nAdmin permission: `catalog.write`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/room-categories": {
       "get": {
         "tags": [
@@ -22735,6 +23358,9 @@
                               "music": {
                                 "type": "string"
                               },
+                              "board": {
+                                "type": "string"
+                              },
                               "backgroundUrl": {
                                 "nullable": true,
                                 "type": "string"
@@ -22810,6 +23436,7 @@
                               "battle",
                               "watch",
                               "music",
+                              "board",
                               "backgroundUrl",
                               "radio",
                               "party"
@@ -23018,6 +23645,9 @@
                               "music": {
                                 "type": "string"
                               },
+                              "board": {
+                                "type": "string"
+                              },
                               "backgroundUrl": {
                                 "nullable": true,
                                 "type": "string"
@@ -23093,6 +23723,7 @@
                               "battle",
                               "watch",
                               "music",
+                              "board",
                               "backgroundUrl",
                               "radio",
                               "party"
@@ -23548,6 +24179,9 @@
                               "music": {
                                 "type": "string"
                               },
+                              "board": {
+                                "type": "string"
+                              },
                               "backgroundUrl": {
                                 "nullable": true,
                                 "type": "string"
@@ -23623,6 +24257,7 @@
                               "battle",
                               "watch",
                               "music",
+                              "board",
                               "backgroundUrl",
                               "radio",
                               "party"
@@ -23754,6 +24389,16 @@
                       "staff",
                       "off"
                     ]
+                  },
+                  "board": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "stage",
+                      "staff",
+                      "off"
+                    ],
+                    "description": "who plays the sound board (applause, zaghrouta…)"
                   }
                 },
                 "required": [
@@ -23971,6 +24616,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -24046,6 +24694,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -24328,6 +24977,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -24403,6 +25055,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -24530,6 +25183,16 @@
                       "staff",
                       "off"
                     ]
+                  },
+                  "board": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "stage",
+                      "staff",
+                      "off"
+                    ],
+                    "description": "who plays the sound board (applause, zaghrouta…)"
                   },
                   "locked": {
                     "type": "boolean"
@@ -24787,6 +25450,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -24862,6 +25528,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -25259,6 +25926,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -25334,6 +26004,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -25626,6 +26297,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -25701,6 +26375,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -25993,6 +26668,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -26068,6 +26746,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -30116,6 +30795,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -30191,6 +30873,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -38356,6 +39039,9 @@
                         "music": {
                           "type": "string"
                         },
+                        "board": {
+                          "type": "string"
+                        },
                         "backgroundUrl": {
                           "nullable": true,
                           "type": "string"
@@ -38431,6 +39117,7 @@
                         "battle",
                         "watch",
                         "music",
+                        "board",
                         "backgroundUrl",
                         "radio",
                         "party"
@@ -69658,7 +70345,7 @@
         "tags": [
           "Audio Rooms"
         ],
-        "summary": "Mute or allow a speaker, or move them to another seat",
+        "summary": "Mute or allow a speaker (for some minutes, if given), or move them to another seat",
         "parameters": [
           {
             "name": "id",
@@ -69688,6 +70375,12 @@
                 "properties": {
                   "muted": {
                     "type": "boolean"
+                  },
+                  "minutes": {
+                    "description": "with muted: the microphone stays shut this long, even after leaving the seat and sitting again",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
                   },
                   "seat": {
                     "type": "integer",
@@ -83117,6 +83810,9 @@
                               "music": {
                                 "type": "string"
                               },
+                              "board": {
+                                "type": "string"
+                              },
                               "backgroundUrl": {
                                 "nullable": true,
                                 "type": "string"
@@ -83192,6 +83888,7 @@
                               "battle",
                               "watch",
                               "music",
+                              "board",
                               "backgroundUrl",
                               "radio",
                               "party"
@@ -98401,13 +99098,241 @@
         }
       }
     },
+    "/api/v1/lively/parties": {
+      "get": {
+        "tags": [
+          "Lively rooms"
+        ],
+        "summary": "The celebrations a room can start, with their art and sound",
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "nameAr": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "color2": {
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "number"
+                          },
+                          "staffOnly": {
+                            "type": "boolean"
+                          },
+                          "bannerAr": {
+                            "type": "string"
+                          },
+                          "bannerAr2": {
+                            "type": "string"
+                          },
+                          "bannerEn": {
+                            "type": "string"
+                          },
+                          "bannerEn2": {
+                            "type": "string"
+                          },
+                          "art": {
+                            "nullable": true,
+                            "description": "https link, or a path on this server, of a Lottie, SVG or picture",
+                            "type": "string"
+                          },
+                          "loop": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "sound": {
+                            "nullable": true,
+                            "description": "https link, or asset:party/<key> for the sound in the app",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "nameAr",
+                          "nameEn",
+                          "icon",
+                          "color",
+                          "color2",
+                          "minutes",
+                          "staffOnly",
+                          "bannerAr",
+                          "bannerAr2",
+                          "bannerEn",
+                          "bannerEn2",
+                          "art",
+                          "loop",
+                          "sound"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lively/rooms/{id}/party": {
+      "get": {
+        "tags": [
+          "Lively rooms"
+        ],
+        "summary": "The celebration going on in the room now",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "byName": {
+                          "type": "string"
+                        },
+                        "byId": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "byName",
+                        "byId",
+                        "startedAt",
+                        "until"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "Lively rooms"
         ],
-        "summary": "Start a celebration in the room (administrators): decorations and a banner for everyone, for a while",
-        "description": "Rate limit: 10 requests per 3600 seconds.",
+        "summary": "Start a celebration in the room: a big show on every screen, its music, then decorations for a while",
+        "description": "A celebration marked for staff needs the right to announce. A new one replaces the one going on. Between two starts in one room there is a short wait (settings).\n\nRate limit: 10 requests per 3600 seconds.",
         "parameters": [
           {
             "name": "id",
@@ -98428,15 +99353,7 @@
                 "properties": {
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "birthday",
-                      "wedding",
-                      "eid",
-                      "victory",
-                      "welcome",
-                      "love",
-                      "none"
-                    ]
+                    "pattern": "^[a-z0-9_]{2,30}$|^none$"
                   },
                   "name": {
                     "default": "",
@@ -98466,17 +99383,162 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "nullable": true,
                       "type": "object",
                       "properties": {
-                        "ok": {
-                          "type": "boolean",
-                          "enum": [
-                            true
-                          ]
+                        "kind": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "byName": {
+                          "type": "string"
+                        },
+                        "byId": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "type": "string"
                         }
                       },
                       "required": [
-                        "ok"
+                        "kind",
+                        "name",
+                        "byName",
+                        "byId",
+                        "startedAt",
+                        "until"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED or SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN, PRIVACY_RESTRICTED or account status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lively/rooms/{id}/sound": {
+      "post": {
+        "tags": [
+          "Lively rooms"
+        ],
+        "summary": "Play a sound for everyone in the room: applause, zaghrouta, darbuka…",
+        "description": "The room decides who may (everyone, people on the stage, staff, or no one). One sound at a time in a room: one that comes while another plays is not sent.\n\nRate limit: 6 requests per 20 seconds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "applause",
+                      "cheer",
+                      "zaghrouta",
+                      "darbuka",
+                      "drumroll",
+                      "rimshot",
+                      "airhorn",
+                      "tada",
+                      "sadtrombone",
+                      "crickets",
+                      "heartbeat",
+                      "kiss",
+                      "boing"
+                    ]
+                  }
+                },
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "userToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "played": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "played"
                       ],
                       "additionalProperties": false
                     }
@@ -117510,17 +118572,21 @@
                               "default": true,
                               "type": "boolean"
                             },
-                            "partyMinutes": {
-                              "default": 30,
-                              "type": "integer",
-                              "minimum": 5,
-                              "maximum": 720
-                            },
                             "partyGapMinutes": {
-                              "default": 10,
+                              "default": 2,
                               "type": "integer",
-                              "minimum": 1,
+                              "minimum": 0,
                               "maximum": 1440
+                            },
+                            "soundboard": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "soundGapMs": {
+                              "default": 1500,
+                              "type": "integer",
+                              "minimum": 300,
+                              "maximum": 60000
                             }
                           },
                           "required": [
@@ -117532,8 +118598,9 @@
                             "heatGoal",
                             "heatMinutes",
                             "parties",
-                            "partyMinutes",
-                            "partyGapMinutes"
+                            "partyGapMinutes",
+                            "soundboard",
+                            "soundGapMs"
                           ],
                           "additionalProperties": false
                         },
@@ -118515,15 +119582,18 @@
                       "parties": {
                         "type": "boolean"
                       },
-                      "partyMinutes": {
-                        "type": "integer",
-                        "minimum": 5,
-                        "maximum": 720
-                      },
                       "partyGapMinutes": {
                         "type": "integer",
-                        "minimum": 1,
+                        "minimum": 0,
                         "maximum": 1440
+                      },
+                      "soundboard": {
+                        "type": "boolean"
+                      },
+                      "soundGapMs": {
+                        "type": "integer",
+                        "minimum": 300,
+                        "maximum": 60000
                       }
                     },
                     "additionalProperties": false
@@ -119820,17 +120890,21 @@
                               "default": true,
                               "type": "boolean"
                             },
-                            "partyMinutes": {
-                              "default": 30,
-                              "type": "integer",
-                              "minimum": 5,
-                              "maximum": 720
-                            },
                             "partyGapMinutes": {
-                              "default": 10,
+                              "default": 2,
                               "type": "integer",
-                              "minimum": 1,
+                              "minimum": 0,
                               "maximum": 1440
+                            },
+                            "soundboard": {
+                              "default": true,
+                              "type": "boolean"
+                            },
+                            "soundGapMs": {
+                              "default": 1500,
+                              "type": "integer",
+                              "minimum": 300,
+                              "maximum": 60000
                             }
                           },
                           "required": [
@@ -119842,8 +120916,9 @@
                             "heatGoal",
                             "heatMinutes",
                             "parties",
-                            "partyMinutes",
-                            "partyGapMinutes"
+                            "partyGapMinutes",
+                            "soundboard",
+                            "soundGapMs"
                           ],
                           "additionalProperties": false
                         },

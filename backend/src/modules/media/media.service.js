@@ -30,7 +30,7 @@ const FORMATS = {
   image: { 'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/webp': ['webp'], 'image/gif': ['gif'], 'image/heic': ['heic', 'heif'] },
   video: { 'video/mp4': ['mp4'], 'video/quicktime': ['mov'], 'video/webm': ['webm'] },
   audio: { 'audio/mpeg': ['mp3'], 'audio/mp4': ['m4a', 'mp4'], 'audio/x-m4a': ['m4a', 'mp4'], 'audio/mp3': ['mp3'], 'audio/x-wav': ['wav'], 'audio/wave': ['wav'], 'audio/x-aac': ['aac'], 'audio/aac': ['aac'], 'audio/ogg': ['ogg'], 'audio/wav': ['wav'] },
-  animation: { 'application/json': ['json'] }, // Lottie, from administrators only
+  animation: { 'application/json': ['json'], 'image/svg+xml': ['svg'] }, // Lottie or SVG, from administrators only
   sealed: { 'application/octet-stream': ['bin'] }, // a photo, video or sound encrypted on the phone; private chats only
   document: {
     'application/pdf': ['pdf'], 'text/plain': ['txt'], 'application/zip': ['zip'],

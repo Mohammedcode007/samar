@@ -59,6 +59,8 @@ class SocketService {
     'friend:wave',
     'radio:update',
     'audio:react',
+    'room:party',
+    'room:sound',
     'room:hearts',
     'room:fireworks',
     'notification:new',
