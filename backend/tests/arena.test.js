@@ -70,6 +70,14 @@ describe('arena rules', () => {
     expect(s.players[1].hp).toBe(valueAt(CARD.phoenix_heart, 1) * 3);
     expect(s.last.fx.map((f) => f.kind)).toContain('rise');
   });
+  it('drains life from the target into mine, without what the shield stopped', () => {
+    const s = table({ a: STARTERS, b: STARTERS });
+    s.players[0].hp = 20;
+    s.players[1].shield = 1;
+    playCard(s, 'vampire_fang', 'b');
+    expect(s.players[1]).toMatchObject({ shield: 0, hp: LIFE - 3 });
+    expect(s.players[0].hp).toBe(23);
+  });
   it('ends with the last one standing first, and with the most life after the last round', () => {
     const s = table({ a: STARTERS, b: STARTERS, c: STARTERS });
     s.players[1].hp = 2; s.players[2].hp = 2;

@@ -16,6 +16,7 @@ import '../fx/fx.dart';
 import '../shared/widgets.dart';
 import 'boards.dart';
 import 'arena.dart';
+import 'arena_moments.dart';
 import 'game_views.dart';
 import 'games_state.dart';
 
@@ -233,6 +234,18 @@ class GameTable extends ConsumerWidget {
       );
     } else if (game.ended) {
       body = GameResult(game, myId: myId);
+      if (game.game == 'arena') {
+        final first = game.result.firstOrNull;
+        final winner = first?['userId'] as String?;
+        body = ArenaFinale(
+          gameId: game.id,
+          myId: myId,
+          winnerId: winner,
+          winnerName: winner == null ? null : game.name(winner),
+          playing: game.result.any((r) => r['userId'] == myId),
+          child: body,
+        );
+      }
     } else {
       body = GameView(
         game: game,

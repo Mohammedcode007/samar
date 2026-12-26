@@ -1672,6 +1672,14 @@ const strings = <String, (String, String)>{
   'arena.kind.storm': ('{n} على الكل', '{n} to everyone'),
   'arena.kind.steal': ('يخطف كارت + {n}', 'Steals a card + {n}'),
   'arena.kind.focus': ('الضربة الجاية ×٢ + {n}', 'Next hit ×2 + {n}'),
+  'arena.kind.drain': ('يمص {n} ويرجّعهم ليك', 'Drains {n} into your life'),
+  'arena.about.drain': (
+    'ضربة على لاعب، واللي وصله منها بيرجعلك حياة.',
+    'A hit on a player, and what gets through comes back to you as life.',
+  ),
+  'arena.type.beast': ('مخلوق', 'Beast'),
+  'arena.type.weapon': ('سلاح', 'Weapon'),
+  'arena.type.relic': ('أثر قديم', 'Relic'),
   'arena.kind.phoenix': ('يرجع بـ {m} + علاج {n}', 'Rise with {m} + heal {n}'),
   'arena.about.hit': (
     'ضربة مباشرة على لاعب تختاره.',
@@ -1739,6 +1747,22 @@ const strings = <String, (String, String)>{
   'arena.pickTarget': ('اختار اللاعب اللي هتضربه 👆', 'Pick who to aim at 👆'),
   'arena.play': ('العب الكارت', 'Play the card'),
   'arena.watching': ('بتتفرج على الماتش', 'Watching the match'),
+  'arena.moment.start': ('⚔️ المعركة بدأت!', '⚔️ The battle begins!'),
+  'arena.moment.legendary': ('أسطوري!\n{card}', 'Legendary!\n{card}'),
+  'arena.moment.knockout': ('خرج {name} 💀', '{name} is out 💀'),
+  'arena.moment.phoenix': (
+    '{name} قام من الرماد 🔥',
+    '{name} rises from the ashes 🔥',
+  ),
+  'arena.moment.frozen': ('اتجمدت! هتفوّت دورك', 'Frozen! You skip a turn'),
+  'arena.moment.victory': ('انت الفايز 👑', 'You win 👑'),
+  'arena.moment.defeat': (
+    'الفايز {name}\nالمرة الجاية ليك',
+    '{name} wins\nNext time is yours',
+  ),
+  'arena.you': ('انت', 'You'),
+  'arena.soundOff': ('اقفل الأصوات', 'Mute sounds'),
+  'arena.soundOn': ('شغل الأصوات', 'Sound on'),
   'arena.played': ('{who} لعب {card}', '{who} played {card}'),
   'arena.playedOn': (
     '{who} لعب {card} على {whom}',

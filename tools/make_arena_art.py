@@ -93,13 +93,87 @@ def suncrown(col):
     rays = [G([poly([(0, -30), (-6, -78), (6, -78)]), fl(col, 70)], tr(r=i * 30)) for i in range(12)]
     return rays + list(crown_parts(t, 1.2, 8))
 
+
+def fang(col):
+    l = poly([(-30, -30), (-6, -30), (-16, 34)]); r = poly([(6, -30), (30, -30), (16, 34)])
+    gum = rc(84, 22, 10, (0, -38))
+    drop = curve([[0, 28], [10, 46], [0, 54], [-10, 46]], [[0, 0], [0, -8], [6, 0], [0, 6]], [[0, 0], [0, 6], [-6, 0], [0, -8]])
+    return [G([gum, gf('#FF6E8A', shade(col, -.5), -50, -26), st('#2A0410', 2.5)]),
+            G([l, r, gf('#FFFFFF', '#D9DEE8', -30, 34), st('#2A0410', 2.5)]),
+            G([drop, gf('#FF4D6A', '#8A0A1E', 28, 54), st('#2A0410', 1.5)], tr(p=(16, 6)))]
+def hammer(col):
+    head = rc(90, 40, 8, (0, -30)); handle = rc(16, 84, 6, (0, 30))
+    bolt = poly([(4, -48), (-12, -26), (0, -26), (-6, -10), (12, -34), (0, -34), (8, -48)])
+    return [G([handle, gf('#C99A5B', '#5A3A14', 0, 70), st('#1E1206', 2.5)]),
+            G([head, gf('#E6ECF5', '#6B7690', -50, -10), st('#141A26', 3)]),
+            G([rc(90, 8, 3, (0, -14)), fl(col)]),
+            G([bolt, fl('#FFF2A8'), st(shade(col, -.4), 1.5)])]
+def crystals(col):
+    def hexa(x, y, w, h):
+        return poly([(x, y - h), (x + w, y - h * .6), (x + w, y + h * .6), (x, y + h), (x - w, y + h * .6), (x - w, y - h * .6)])
+    out = []
+    for (x, y, w, h) in [(-34, 14, 16, 34), (34, 18, 15, 30), (0, -4, 22, 52)]:
+        out.append(G([hexa(x, y, w, h), gf('#FFFFFF', col, y - h, y + h, x - w, x + w), st(shade(col, -.6), 2.5)]))
+        out.append(G([poly([(x, y - h), (x, y + h)], False), st('#FFFFFF', 1.5, 60)]))
+    return out
+def lotus(col):
+    petals = [G([el(26, 58, (0, -26)), gf('#FFFFFF', col, -56, 0), st(shade(col, -.5), 2)], tr(r=a)) for a in (-60, -30, 0, 30, 60)]
+    water = G([el(120, 26, (0, 34)), gf(shade(col, .5), shade(col, -.4), 22, 46)])
+    return [water] + petals + [G([el(18, p=(0, -2)), fl('#FFE27A'), st('#8A6200', 1.5)])]
+def ninja(col):
+    return [G([star(4, 64, 16), gf('#F2F5FA', '#5D6680', -60, 60), st('#0D111A', 3)]), G([el(18), fl('#0D111A')]),
+            G([star(4, 64, 16), st(col, 1.5, 70)], tr(r=45, s=60))]
+def snake(col):
+    body = curve([[-60, 40], [-10, 10], [20, -30], [56, -44]], [[0, 0], [-40, 20], [-30, 30], [-14, 0]], [[40, -10], [30, -30], [16, -14], [0, 0]], False)
+    return [G([body, st(shade(col, -.6), 26)]), G([body, st(col, 18)]), G([body, st('#E8FFB0', 4, 60, (2, 10))]),
+            G([el(34, 26, (60, -46)), gf(col, shade(col, -.5), -60, -32), st(shade(col, -.6), 2.5)]),
+            G([el(6, p=(66, -52)), fl('#FFF36A')]), G([poly([(76, -42), (90, -38), (84, -34), (90, -30), (76, -36)]), fl('#FF3B5A')])]
+def icedragon(col):
+    t = {'light': '#E6FBFF'}
+    flake = [G([poly([(0, -40), (0, 40)], False), st('#FFFFFF', 6)], tr(r=a)) for a in (0, 60, 120)]
+    tips = [G([poly([(-8, -30), (0, -40), (8, -30)], False), st('#FFFFFF', 4)], tr(r=a)) for a in range(0, 360, 60)]
+    return [G(wing(-1, 1.0, t), tr(p=(-18, 0))), G(wing(1, 1.0, t), tr(p=(18, 0))),
+            G([el(70), gf(shade(col, .4), shade(col, -.5), -35, 35), st('#0A2A44', 3)])] + flake + tips
+def scarab(col):
+    return [G([el(70, 84, (0, 8)), gf(GOLD['hi'], GOLD['lo'], -34, 50), st('#3A2404', 3)]),
+            G([poly([(0, -34), (0, 50)], False), st('#3A2404', 3)]),
+            G([el(40, 26, (0, -40)), gf(GOLD['mid'], GOLD['lo'], -52, -28), st('#3A2404', 2.5)]),
+            *[G([poly([(x, y), (x + dx, y + dy)], False), st('#3A2404', 4)]) for (x, y, dx, dy) in [(-30, 0, -24, -10), (30, 0, 24, -10), (-30, 24, -24, 12), (30, 24, 24, 12)]],
+            G([el(22, p=(0, 6)), gf('#FFFFFF', col, -6, 18), st('#3A2404', 2)])]
+def fan(col):
+    ribs = [G([poly([(0, 40), (-6, -50), (6, -50)]), gf('#FFFFFF', col, -50, 40), st(shade(col, -.5), 1.5)], tr(p=(0, 0), r=a)) for a in range(-60, 61, 20)]
+    return ribs + [G([el(16, p=(0, 40)), fl('#2A1A06'), st(GOLD['mid'], 2)]), G([poly([(-40, 0), (40, 0)], False), st('#FFFFFF', 0.1, 0)])]
+def wand(col):
+    return [G([rc(10, 96, 4, (-14, 26)), gf('#F0E6FF', '#6B4AA8', -20, 70), st('#1A0E2E', 2)], tr(r=-24)),
+            G([star(5, 34, 14, p=(16, -36)), gf('#FFFFFF', col, -70, -4), st(shade(col, -.5), 2.5)]),
+            G([star(4, 8, 2, p=(-30, -50)), star(4, 6, 2, p=(46, -10)), fl('#FFFFFF')])]
+def bow(col):
+    k = 0.5523
+    arc = curve([[-10, -70], [-10, 70]], [[0, 0], [60, 40]], [[60, -40], [0, 0]], False)
+    return [G([arc, st(shade(col, -.6), 12)]), G([arc, st(col, 7)]), G([poly([(-10, -70), (-10, 70)], False), st('#F4F7FF', 2)]),
+            G([poly([(-70, 0), (60, 0)], False), st('#E8E2D2', 4)]), G([poly([(60, -10), (82, 0), (60, 10)]), gf('#FFFFFF', col, 60, 82, -10, 10), st(shade(col, -.6), 1.5)]),
+            G([poly([(-70, 0), (-82, -10), (-78, 0), (-82, 10)]), fl(col)])]
+def chalice(col):
+    cup = curve([[-40, -46], [40, -46], [0, 10]], [[0, 0], [0, 0], [26, 0]], [[0, 0], [0, 40], [-26, 0]])
+    cup = curve([[-40, -46], [40, -46], [0, 10]], [[-4, 40], [0, 0], [24, 0]], [[0, 0], [4, 40], [-24, 0]])
+    return [G([rc(12, 34, 3, (0, 26)), rc(58, 12, 5, (0, 46)), gf(GOLD['hi'], GOLD['lo'], 10, 52), st('#3A2404', 2.5)]),
+            G([cup, gf(GOLD['hi'], GOLD['lo'], -46, 10), st('#3A2404', 3)]),
+            G([el(76, 16, (0, -46)), gf('#FF5470', shade(col, -.5), -54, -38), st('#3A0610', 2)]),
+            G([star(4, 7, 2, p=(-18, -20)), fl(col)])]
+
 DRAW = {'sapphire_blade': lambda c: blade(c), 'spark_dagger': lambda c: blade(c, True), 'emerald_wings': butterfly,
         'storm_rifle': rifle, 'owl_eye': owl, 'dew_flower': flower, 'moon_mirror': mirror, 'void_magnet': magnet,
         'sand_clock': hourglass, 'ember_meteor': meteor, 'phoenix_heart': heart, 'frost_shield': snowshield,
-        'dragon_crest': crest, 'sun_crown': suncrown}
+        'dragon_crest': crest, 'sun_crown': suncrown,
+        'vampire_fang': fang, 'thunder_hammer': hammer, 'crystal_wall': crystals, 'lotus_spring': lotus, 'ninja_star': ninja,
+        'venom_snake': snake, 'ice_dragon': icedragon, 'golden_scarab': scarab, 'wind_fan': fan, 'star_wand': wand,
+        'cosmic_bow': bow, 'royal_chalice': chalice}
 COLORS = {'sapphire_blade': '#3D6BFF', 'spark_dagger': '#FFC23D', 'frost_shield': '#7FD8FF', 'owl_eye': '#C9A3FF', 'dew_flower': '#5BE3A8',
           'emerald_wings': '#19E07A', 'dragon_crest': '#FF7A2F', 'moon_mirror': '#B8C7FF', 'void_magnet': '#FF3D6E', 'storm_rifle': '#FF2E4D',
-          'sun_crown': '#FFD24D', 'sand_clock': '#E8B26A', 'ember_meteor': '#FF6A1F', 'phoenix_heart': '#FF3B30'}
+          'sun_crown': '#FFD24D', 'sand_clock': '#E8B26A', 'ember_meteor': '#FF6A1F', 'phoenix_heart': '#FF3B30',
+          'vampire_fang': '#E0244A', 'thunder_hammer': '#FFD83D', 'crystal_wall': '#7AE7FF', 'lotus_spring': '#FF8FC8', 'ninja_star': '#9AA8C8',
+          'venom_snake': '#7BE33A', 'ice_dragon': '#5CC8FF', 'golden_scarab': '#2BE0C8', 'wind_fan': '#A3F0D8', 'star_wand': '#C07BFF',
+          'cosmic_bow': '#6B5BFF', 'royal_chalice': '#E03A5E'}
 
 def card_art(key):
     col = COLORS[key]; W = H = 240; c = (120, 124)

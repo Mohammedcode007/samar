@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/settings.dart';
+import '../fx/sounds.dart';
 import '../games/arena.dart';
 import '../shared/widgets.dart';
 import 'gifts.dart';
@@ -201,6 +202,7 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
+    ref.watch(gameSoundsProvider); // keeps the arena sounds on or off as set
     final c = col;
     final width = MediaQuery.sizeOf(context).width;
     return Scaffold(
@@ -434,10 +436,18 @@ class _ChestOpeningState extends State<ChestOpening>
   void initState() {
     super.initState();
     _t.forward();
-    Future.delayed(
-      const Duration(milliseconds: 1300),
-      () => HapticFeedback.heavyImpact(),
-    );
+    ArenaAudio.play('shake');
+    Future.delayed(const Duration(milliseconds: 1300), () {
+      HapticFeedback.heavyImpact();
+      ArenaAudio.play('open');
+    });
+    final got = arenaCards[asJson(widget.result['card'])['key']];
+    if (got?.rarity == 'legendary') {
+      Future.delayed(
+        const Duration(milliseconds: 1800),
+        () => ArenaAudio.play('legendary', volume: .8),
+      );
+    }
   }
 
   @override
@@ -493,7 +503,13 @@ class _ChestOpeningState extends State<ChestOpening>
                     ..rotateY(
                       (1 - Curves.easeOutBack.transform(turn)) * math.pi / 2,
                     )
-                    ..multiply(Matrix4.diagonal3Values(.7 + turn * .3, .7 + turn * .3, 1)),
+                    ..multiply(
+                      Matrix4.diagonal3Values(
+                        .7 + turn * .3,
+                        .7 + turn * .3,
+                        1,
+                      ),
+                    ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       boxShadow: [

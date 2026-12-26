@@ -18,6 +18,18 @@ const server = {
   'sand_clock': ('epic', 'freeze', 2),
   'ember_meteor': ('legendary', 'storm', 5),
   'phoenix_heart': ('legendary', 'phoenix', 4),
+  'vampire_fang': ('rare', 'drain', 4),
+  'thunder_hammer': ('epic', 'hit', 10),
+  'crystal_wall': ('epic', 'shield', 15),
+  'lotus_spring': ('rare', 'heal', 7),
+  'ninja_star': ('common', 'double', 2),
+  'venom_snake': ('epic', 'poison', 3),
+  'ice_dragon': ('legendary', 'freeze', 6),
+  'golden_scarab': ('rare', 'steal', 3),
+  'wind_fan': ('common', 'pierce', 3),
+  'star_wand': ('epic', 'focus', 4),
+  'cosmic_bow': ('legendary', 'pierce', 9),
+  'royal_chalice': ('legendary', 'drain', 6),
 };
 
 void main() {

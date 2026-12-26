@@ -140,3 +140,69 @@ abstract final class GiftAudio {
 
   static void stop() => _player?.stop().ignore();
 }
+
+/// Sounds of the games (the arena first): on unless the person turned them off. Kept on this phone.
+class GameSounds extends Notifier<bool> {
+  @override
+  bool build() =>
+      ArenaAudio.on = ref.read(storeProvider).read<bool>('gameSounds') ?? true;
+
+  void set(bool on) {
+    ref.read(storeProvider).write('gameSounds', on);
+    state = ArenaAudio.on = on;
+  }
+}
+
+final gameSoundsProvider = NotifierProvider<GameSounds, bool>(GameSounds.new);
+
+/// The arena's own sounds, in assets/sounds/arena/<name>.m4a, made for Samar (tools/make_arena_sounds.py).
+/// Three players take turns, so a hit and a cheer can sound together. Mixed with the room's voices.
+abstract final class ArenaAudio {
+  static const names = {
+    'pick', 'play', 'hit', 'pierce', 'shield', 'heal', 'poison', 'freeze', //
+    'reflect', 'storm', 'steal', 'focus', 'phoenix', 'drain', 'fall', //
+    'victory', 'defeat', 'turn', 'start', 'shake', 'open', 'legendary', //
+  };
+  static final List<AudioPlayer> _players = [];
+  static int _next = 0;
+  static bool on = true;
+
+  static AudioPlayer _ready() {
+    if (_players.length < 3) {
+      final made = AudioPlayer(playerId: 'arena${_players.length}');
+      made
+          .setAudioContext(
+            AudioContext(
+              android: const AudioContextAndroid(
+                audioFocus: AndroidAudioFocus.none,
+                contentType: AndroidContentType.sonification,
+                usageType: AndroidUsageType.game,
+              ),
+              iOS: AudioContextIOS(
+                category: AVAudioSessionCategory.playAndRecord,
+                options: const {
+                  AVAudioSessionOptions.mixWithOthers,
+                  AVAudioSessionOptions.defaultToSpeaker,
+                  AVAudioSessionOptions.allowBluetooth,
+                },
+              ),
+            ),
+          )
+          .ignore();
+      _players.add(made);
+      return made;
+    }
+    return _players[_next++ % _players.length];
+  }
+
+  static Future<void> play(String name, {double volume = .9}) async {
+    if (!on || !names.contains(name)) return;
+    try {
+      final player = _ready();
+      await player.stop();
+      await player.play(AssetSource('sounds/arena/$name.m4a'), volume: volume);
+    } catch (e) {
+      debugPrint('arena sound $name: $e');
+    }
+  }
+}

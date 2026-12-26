@@ -146,6 +146,16 @@ function play(s, seat, cardId, targetUser, ctx) {
       me.focus = true;
       fx.push({ seat, kind: 'focus' });
       break;
+    case 'drain': {
+      const hits = hurt(s, seat, target, boost(v));
+      fx.push(...hits);
+      const took = hits.filter((h) => h.kind === 'damage' && h.seat === target).reduce((n, h) => n + h.amount, 0);
+      if (took > 0 && !me.out) {
+        me.hp = Math.min(me.max, me.hp + took);
+        fx.push({ seat, kind: 'heal', amount: took });
+      }
+      break;
+    }
     case 'storm':
       for (const [k, p] of s.players.entries()) if (k !== seat && !p.out) fx.push(...hurt(s, seat, k, boost(v)));
       break;

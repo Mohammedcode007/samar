@@ -54,7 +54,7 @@ def sparkles(cx, cy, radius, color, n=4, size=9):
             v = 0 if d > 30 else (100 * math.sin(math.pi * d / 30))
             frames.append((t, [round(v, 1)] * 2 + [100]))
         out.append(layer(f"sparkle{k}", [gr([star(4, size, size * 0.28), fl(color)])], (x, y),
-                         s={"a": 1, "k": [{"t": t, "s": v} for t, v in frames]},
+                         s={"a": 1, "k": [dict({"t": t, "s": v}, **({"i": {"x": [1, 1, 1], "y": [1, 1, 1]}, "o": {"x": [0, 0, 0], "y": [0, 0, 0]}} if j < len(frames) - 1 else {})) for j, (t, v) in enumerate(frames)]},
                          r=A([(0, 0), (END, 180)])))
     return out
 def doc(name, layers, w=200, h=200):

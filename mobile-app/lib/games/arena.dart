@@ -2,12 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../fx/engine.dart';
+import '../fx/sounds.dart';
+import 'arena_moments.dart';
 import '../shared/widgets.dart';
 import 'game_views.dart';
 import 'games_state.dart';
@@ -38,6 +41,7 @@ class ArenaCardDef {
     'freeze',
     'steal',
     'focus',
+    'drain',
   }.contains(kind);
 }
 
@@ -171,6 +175,127 @@ const arenaCards = <String, ArenaCardDef>{
     5,
     0xFFFF6A1F,
     'charm',
+  ),
+  // More cards (v7.11.1).
+  'vampire_fang': ArenaCardDef(
+    'vampire_fang',
+    'ناب مصاص الدماء',
+    'Vampire Fang',
+    'rare',
+    'drain',
+    4,
+    0xFFE0244A,
+    'beast',
+  ),
+  'thunder_hammer': ArenaCardDef(
+    'thunder_hammer',
+    'مطرقة الرعد',
+    'Thunder Hammer',
+    'epic',
+    'hit',
+    10,
+    0xFFFFD83D,
+    'weapon',
+  ),
+  'crystal_wall': ArenaCardDef(
+    'crystal_wall',
+    'جدار الكريستال',
+    'Crystal Wall',
+    'epic',
+    'shield',
+    15,
+    0xFF7AE7FF,
+    'shield',
+  ),
+  'lotus_spring': ArenaCardDef(
+    'lotus_spring',
+    'ينبوع اللوتس',
+    'Lotus Spring',
+    'rare',
+    'heal',
+    7,
+    0xFFFF8FC8,
+    'charm',
+  ),
+  'ninja_star': ArenaCardDef(
+    'ninja_star',
+    'نجمة النينجا',
+    'Ninja Star',
+    'common',
+    'double',
+    2,
+    0xFF9AA8C8,
+    'weapon',
+  ),
+  'venom_snake': ArenaCardDef(
+    'venom_snake',
+    'أفعى السم',
+    'Venom Snake',
+    'epic',
+    'poison',
+    3,
+    0xFF7BE33A,
+    'beast',
+  ),
+  'ice_dragon': ArenaCardDef(
+    'ice_dragon',
+    'تنين الجليد',
+    'Ice Dragon',
+    'legendary',
+    'freeze',
+    6,
+    0xFF5CC8FF,
+    'beast',
+  ),
+  'golden_scarab': ArenaCardDef(
+    'golden_scarab',
+    'جعران الذهب',
+    'Golden Scarab',
+    'rare',
+    'steal',
+    3,
+    0xFF2BE0C8,
+    'beast',
+  ),
+  'wind_fan': ArenaCardDef(
+    'wind_fan',
+    'مروحة الريح',
+    'Wind Fan',
+    'common',
+    'pierce',
+    3,
+    0xFFA3F0D8,
+    'relic',
+  ),
+  'star_wand': ArenaCardDef(
+    'star_wand',
+    'عصا النجوم',
+    'Star Wand',
+    'epic',
+    'focus',
+    4,
+    0xFFC07BFF,
+    'relic',
+  ),
+  'cosmic_bow': ArenaCardDef(
+    'cosmic_bow',
+    'قوس الكون',
+    'Cosmic Bow',
+    'legendary',
+    'pierce',
+    9,
+    0xFF6B5BFF,
+    'weapon',
+  ),
+  'royal_chalice': ArenaCardDef(
+    'royal_chalice',
+    'كأس الملوك',
+    'Royal Chalice',
+    'legendary',
+    'drain',
+    6,
+    0xFFE03A5E,
+    'relic',
   ),
   'phoenix_heart': ArenaCardDef(
     'phoenix_heart',
@@ -482,16 +607,81 @@ class _ArenaViewState extends State<ArenaView> with TickerProviderStateMixin {
   Game get game => widget.game;
   List<Json> get _players => mapList(game.view['players'], (p) => p);
 
+  static final _started = <String>{};
+
   @override
   void initState() {
     super.initState();
     _hit.value = 1;
+    if (!game.live) return;
+    arenaSeenLive.add(game.id);
+    // The opening of a match, once, for those who are there when it begins.
+    if (game.last?['kind'] == 'go' && _started.add(game.id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ArenaMoments.show(context, ArenaMomentKind.start);
+      });
+    }
+  }
+
+  String _nameAt(int seat) {
+    final p = _players.elementAtOrNull(seat);
+    return game.name(p?['user'] as String?);
+  }
+
+  /// The sound of what just happened, and a full-screen moment for the big ones.
+  void _react() {
+    final last = game.last;
+    final me = _players.indexWhere((p) => p['user'] == widget.myId);
+    final def = arenaCards[last?['card']];
+    final fx = mapList(last?['fx'], (f) => f);
+    final fall = fx.where((f) => f['kind'] == 'fall').firstOrNull;
+    final rise = fx.where((f) => f['kind'] == 'rise').firstOrNull;
+    final frozenMe = fx.any((f) => f['kind'] == 'frozen' && f['seat'] == me);
+    if (fall != null) {
+      final seat = fall['seat'] as int? ?? -1;
+      ArenaMoments.show(
+        context,
+        ArenaMomentKind.knockout,
+        name: seat == me ? context.s('arena.you') : _nameAt(seat),
+      );
+    } else if (rise != null) {
+      ArenaMoments.show(
+        context,
+        ArenaMomentKind.phoenix,
+        name: _nameAt(rise['seat'] as int? ?? -1),
+      );
+    } else if (def?.rarity == 'legendary') {
+      ArenaMoments.show(context, ArenaMomentKind.legendary, card: def!.key);
+    } else if (frozenMe) {
+      ArenaMoments.show(context, ArenaMomentKind.frozen);
+    } else {
+      ArenaAudio.play(arenaSoundOf(def?.kind ?? ''));
+      if (fx.any((f) => f['kind'] == 'reflect')) {
+        Future.delayed(
+          const Duration(milliseconds: 250),
+          () => ArenaAudio.play('reflect'),
+        );
+      }
+    }
   }
 
   @override
   void didUpdateWidget(ArenaView old) {
     super.didUpdateWidget(old);
+    if (game.live) arenaSeenLive.add(game.id);
+    final turnNow = game.view['turn'] as int? ?? 0;
+    final meAt = _players.indexWhere((p) => p['user'] == widget.myId);
+    if (game.live &&
+        meAt >= 0 &&
+        turnNow == meAt &&
+        (old.game.view['turn'] as int? ?? -1) != turnNow) {
+      Future.delayed(
+        const Duration(milliseconds: 700),
+        () => ArenaAudio.play('turn', volume: .6),
+      );
+    }
     if (old.game.move != game.move && game.last?['kind'] == 'play') {
+      _react();
       if (!context.still) _hit.forward(from: 0);
       final me = _players.indexWhere((p) => p['user'] == widget.myId);
       final fx = mapList(game.last?['fx'], (f) => f);
@@ -531,6 +721,7 @@ class _ArenaViewState extends State<ArenaView> with TickerProviderStateMixin {
     if (def?.aimed == true && target == null && rivals.length == 1)
       target = rivals.first['user'] as String;
     if (def?.aimed == true && target == null) return;
+    ArenaAudio.play('play', volume: .7);
     await widget.play({
       'type': 'play',
       'choice': _card,
@@ -591,6 +782,17 @@ class _ArenaViewState extends State<ArenaView> with TickerProviderStateMixin {
                   style: const TextStyle(color: Colors.white60, fontSize: 11),
                 ),
                 const Spacer(),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final on = ref.watch(gameSoundsProvider);
+                    ArenaAudio.on = on;
+                    return arenaSoundButton(
+                      context,
+                      on,
+                      () => ref.read(gameSoundsProvider.notifier).set(!on),
+                    );
+                  },
+                ),
                 if (game.live) TurnClock(game, total: 25, size: 36),
               ],
             ),
@@ -615,7 +817,10 @@ class _ArenaViewState extends State<ArenaView> with TickerProviderStateMixin {
                             (f) => f,
                           ).where((f) => f['seat'] == i).toList(),
                     move: game.move,
-                    onTap: () => setState(() => _target = p['user'] as String),
+                    onTap: () {
+                      ArenaAudio.play('pick', volume: .6);
+                      setState(() => _target = p['user'] as String);
+                    },
                   ),
               ],
             ),
@@ -672,7 +877,10 @@ class _ArenaViewState extends State<ArenaView> with TickerProviderStateMixin {
                             selected: c['id'] == _card,
                             moving: c['id'] == _card,
                             onTap: myTurn
-                                ? () => setState(() => _card = c['id'] as int)
+                                ? () {
+                                    ArenaAudio.play('pick', volume: .7);
+                                    setState(() => _card = c['id'] as int);
+                                  }
                                 : null,
                           ),
                         ),

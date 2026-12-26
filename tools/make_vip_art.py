@@ -2,7 +2,15 @@ import json, math, sys
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from lottie_help import *
 
-def G(items, t=None): return gr(list(reversed(items)), t)   # bottom-first
+def G(items, t=None):
+    """Groups are written bottom-first and reversed here (Lottie draws the first on top). A group of plain
+    shapes keeps the Lottie order: the shapes, then strokes over fills, so the styles paint them."""
+    if any(i.get('ty') == 'gr' for i in items):
+        return gr(list(reversed(items)), t)
+    shapes = [i for i in items if i.get('ty') not in ('fl', 'gf', 'st', 'gs')]
+    strokes = [i for i in items if i.get('ty') in ('st', 'gs')]
+    fills = [i for i in items if i.get('ty') in ('fl', 'gf')]
+    return gr(shapes + strokes + fills, t)
 def doc2(name, layers, w, h): return doc(name, list(reversed(layers)), w, h)
 def smooth(pts, k=0.33):
     """Closed smooth curve through points (Catmull-Rom → bezier)."""
