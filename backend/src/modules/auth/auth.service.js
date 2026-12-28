@@ -19,7 +19,9 @@ import { claimNames, releaseNames } from '../users/nameClaims.js';
 
 const ACCESS_TTL = 15 * 60;
 const REFRESH_DAYS = 60;
-const REFRESH_GRACE_MS = 20_000;
+// The answer to a refresh can be lost on a weak network, and the phone may only try again minutes later
+// (asleep, no signal). One step back stays good this long; anything older is still treated as theft.
+const REFRESH_GRACE_MS = 15 * 60_000;
 const sessionExpiry = () => new Date(Date.now() + REFRESH_DAYS * 864e5);
 
 const signAccess = (session) => jwt.sign({ sid: String(session._id) }, env.JWT_ACCESS_SECRET, { subject: String(session.user), audience: 'user', expiresIn: ACCESS_TTL });
@@ -209,13 +211,16 @@ export async function refresh(token) {
     { returnDocument: 'after' },
   ).lean();
   const session = rotated ?? await Session.findOne(live).lean();
-  if (!session) throw new AppError('SESSION_REVOKED');
+  if (!session) {
+    const gone = await Session.findById(claims.sid).select('revokedReason').lean();
+    throw new AppError('SESSION_REVOKED', { reason: gone?.revokedReason ?? 'expired' });
+  }
   if (!rotated) {
     // The phone may have lost the previous answer: allow one step back for a few seconds. Anything older is theft.
     const retry = claims.ver === session.version - 1 && now - session.rotatedAt < REFRESH_GRACE_MS;
     if (!retry) {
       await revokeSession(session.user, session._id, 'refresh_reuse');
-      throw new AppError('SESSION_REVOKED');
+      throw new AppError('SESSION_REVOKED', { reason: 'refresh_reuse' });
     }
   }
   assertUsable(await User.findById(session.user).lean());

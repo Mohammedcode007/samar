@@ -21,7 +21,6 @@ import 'growth.dart';
 import 'locked_chats.dart';
 import 'report_sheet.dart';
 import 'unseen.dart';
-import 'wallpaper.dart';
 
 /// The look I chose for this chat: wallpaper and theme, falling back to my general one.
 final chatLookProvider = FutureProvider.autoDispose.family<Json, String>(
@@ -287,7 +286,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       ),
       (value: 'timer', label: s('disappearing'), icon: Icons.timer_outlined),
       (value: 'looks', label: s('chatLook'), icon: Icons.palette_outlined),
-      (value: 'wall', label: s('wall.title'), icon: Icons.wallpaper_outlined),
       (
         value: 'scheduled',
         label: s('scheduledMessages'),
@@ -341,8 +339,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         context.push('/shared/chats/${widget.id}');
       case 'pinned':
         await showPinned(context, ref, '/chats/${widget.id}', Message.fromJson);
-      case 'wall':
-        await pickWallpaper(context, ref, widget.id);
       case 'looks':
         await context.push('/inventory?chat=${widget.id}');
         ref.invalidate(chatLookProvider(widget.id));
@@ -406,30 +402,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         children: [
           Expanded(
             child: DecoratedBox(
-              // My own photo or color wins, then a wallpaper from the store, then the new design's warm glow.
-              decoration:
-                  wallDecoration(
-                    (ref.watch(wallpapersProvider))[widget.id] ??
-                        ref.read(wallpapersProvider)['*'],
-                  ) ??
-                  BoxDecoration(
-                    gradient: paper is Map
-                        ? gradientOf(asJson(paper))
-                        : ember
-                        ? LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color.lerp(
-                                context.colors.glow,
-                                context.colors.canvas,
-                                .45,
-                              )!,
-                              context.colors.canvas,
-                            ],
-                          )
-                        : null,
-                  ),
+              // A wallpaper the person chose wins; otherwise the new design's warm glow.
+              decoration: BoxDecoration(
+                gradient: paper is Map
+                    ? gradientOf(asJson(paper))
+                    : ember
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color.lerp(
+                            context.colors.glow,
+                            context.colors.canvas,
+                            .45,
+                          )!,
+                          context.colors.canvas,
+                        ],
+                      )
+                    : null,
+              ),
               child: messages.isEmpty
                   ? EmptyState(context.s('sayHello'))
                   : MessageList(

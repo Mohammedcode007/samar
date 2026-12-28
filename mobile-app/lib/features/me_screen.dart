@@ -19,7 +19,6 @@ import 'growth.dart';
 import 'leaving.dart';
 import 'luxury.dart';
 import 'more.dart';
-import 'lively_room.dart';
 import 'people.dart';
 import 'team.dart';
 
@@ -43,7 +42,6 @@ class MeScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final stats = ref.watch(profileProvider(me.id)).valueOrNull?.stats;
     final lang = ref.watch(localeProvider).languageCode;
-    final theme = ref.watch(themeProvider);
     final team = ref.watch(teamProvider).valueOrNull;
     final on =
         ref.watch(featuresProvider).valueOrNull ?? const <String, dynamic>{};
@@ -228,62 +226,6 @@ class MeScreen extends ConsumerWidget {
                     ], selected: lang);
                     if (pick != null) {
                       ref.read(localeProvider.notifier).set(pick);
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: Text(s('design')),
-                  subtitle: Text(s('designNote')),
-                  trailing: Text(s('design.${ref.watch(designProvider)}')),
-                  onTap: () async {
-                    final pick = await choose<String>(context, [
-                      for (final d in DesignController.choices)
-                        (value: d, label: s('design.$d'), icon: null),
-                    ], selected: ref.read(designProvider));
-                    if (pick != null) {
-                      ref.read(designProvider.notifier).set(pick);
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.celebration_outlined),
-                  title: Text(s('lively.style')),
-                  subtitle: Text(
-                    s(
-                      ref.watch(roomStyleProvider) == 'lively'
-                          ? 'lively.styleLively'
-                          : 'lively.styleClassic',
-                    ),
-                  ),
-                  onTap: () async {
-                    final pick = await choose<String>(context, [
-                      (
-                        value: 'lively',
-                        label: s('lively.styleLively'),
-                        icon: Icons.auto_awesome,
-                      ),
-                      (
-                        value: 'classic',
-                        label: s('lively.styleClassic'),
-                        icon: Icons.view_agenda_outlined,
-                      ),
-                    ], selected: ref.read(roomStyleProvider));
-                    if (pick != null)
-                      ref.read(roomStyleProvider.notifier).set(pick);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.dark_mode_outlined),
-                  title: Text(s('theme')),
-                  trailing: Text(s(theme.name)),
-                  onTap: () async {
-                    final pick = await choose<ThemeMode>(context, [
-                      for (final m in ThemeMode.values)
-                        (value: m, label: s(m.name), icon: null),
-                    ], selected: theme);
-                    if (pick != null) {
-                      ref.read(themeProvider.notifier).set(pick);
                     }
                   },
                 ),
@@ -504,12 +446,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               final pick = await choose<String>(
                 context,
                 [
-                  // The country can change, never go away: it is chosen right after signing up.
+                  (value: '', label: s('notSet'), icon: null),
                   for (final e in countries.entries)
                     (
                       value: e.key,
-                      label:
-                          '${flagOf(e.key)}  ${s.arabic ? e.value.$1 : e.value.$2}',
+                      label: s.arabic ? e.value.$1 : e.value.$2,
                       icon: null,
                     ),
                 ],

@@ -107,8 +107,12 @@ describe('tokens and sessions', () => {
     const second = await refresh(u.tokens.refreshToken);
     expect(second.status).toBe(200);
     expect((await refresh(u.tokens.refreshToken)).status).toBe(200); // lost answer
-    await Session.updateMany({}, { rotatedAt: new Date(Date.now() - 60_000) });
-    expect((await refresh(u.tokens.refreshToken)).error.code).toBe('SESSION_REVOKED');
+    await Session.updateMany({}, { rotatedAt: new Date(Date.now() - 10 * 60_000) });
+    expect((await refresh(u.tokens.refreshToken)).status).toBe(200); // a weak network: the retry came minutes later
+    await Session.updateMany({}, { rotatedAt: new Date(Date.now() - 16 * 60_000) });
+    const reused = await refresh(u.tokens.refreshToken);
+    expect(reused.error.code).toBe('SESSION_REVOKED');
+    expect(reused.error.details).toEqual({ reason: 'refresh_reuse' });
     expect((await refresh(second.data.refreshToken)).error.code).toBe('SESSION_REVOKED');
     expect((await u.as('get', '/users/me')).error.code).toBe('SESSION_REVOKED');
   });

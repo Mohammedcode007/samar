@@ -84,6 +84,7 @@ class Me {
   String get username => json['username'] as String;
   String get displayName => json['displayName'] as String;
   String? get avatarUrl => json['avatarUrl'] as String?;
+
   String? get coverUrl => json['coverUrl'] as String?;
   String get bio => json['bio'] as String? ?? '';
   String? get country => json['country'] as String?;
@@ -427,16 +428,9 @@ class Space {
   String get rules => json['rules'] as String? ?? '';
   String get welcome => json['welcome'] as String? ?? '';
   String? get imageUrl => json['imageUrl'] as String?;
-  String? get coverUrl => json['coverUrl'] as String?;
-
-  /// A picture behind the whole room, chosen by its administrators.
-  String? get backgroundUrl => json['backgroundUrl'] as String?;
-
   /// The room radio plays now.
   bool get radioOn => json['radio'] as bool? ?? false;
-
-  /// A celebration going on now: {kind, name, byName, until}.
-  Json? get party => json['party'] == null ? null : asJson(json['party']);
+  String? get coverUrl => json['coverUrl'] as String?;
   String get joinMode => json['joinMode'] as String;
   int get memberCount => json['memberCount'] as int;
 

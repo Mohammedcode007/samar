@@ -11,7 +11,6 @@ import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/socket.dart';
 import '../core/theme.dart';
-import 'lively_room.dart';
 import '../shared/widgets.dart';
 
 enum AudioLink { off, connecting, on, lost }
@@ -24,11 +23,7 @@ class AudioView {
     this.speaking = const {},
     this.joinedAt,
     this.poor = false,
-    this.deaf = false,
   });
-
-  /// I turned the room's voices off on my phone (the speaker button). The stage goes on for everyone else.
-  final bool deaf;
 
   /// The server's picture: seats, hands, listeners. null when nothing is live.
   final Json? session;
@@ -53,9 +48,7 @@ class AudioView {
     bool? poor,
     Map<String, double>? speaking,
     DateTime? Function()? joinedAt,
-    bool? deaf,
   }) => AudioView(
-    deaf: deaf ?? this.deaf,
     session: session == null ? this.session : session(),
     link: link ?? this.link,
     micOn: micOn ?? this.micOn,
@@ -155,13 +148,6 @@ class AudioController
           ),
         ),
       )
-      ..on<lk.TrackSubscribedEvent>((e) {
-        // Someone new on the stage while my speaker is off: their voice stays off too.
-        if (state.valueOrNull?.deaf == true &&
-            e.participant.audioTrackPublications.contains(e.publication)) {
-          e.publication.disable().ignore();
-        }
-      })
       ..on<lk.RoomReconnectingEvent>(
         (_) => _set((v) => v.copyWith(link: AudioLink.connecting)),
       )
@@ -217,19 +203,6 @@ class AudioController
     }
     await _room?.localParticipant?.setMicrophoneEnabled(on);
     _set((v) => v.copyWith(micOn: on));
-  }
-
-  /// The speaker button: every voice of the room off (or on again) on this phone only.
-  Future<void> setDeaf(bool deaf) async {
-    _set((v) => v.copyWith(deaf: deaf));
-    for (final p
-        in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
-      for (final pub in p.audioTrackPublications) {
-        try {
-          deaf ? await pub.disable() : await pub.enable();
-        } catch (_) {}
-      }
-    }
   }
 
   Future<void> leave() async {
@@ -356,59 +329,17 @@ class _AudioStageState extends ConsumerState<AudioStage> {
           label: s(muted ? 'allowMic' : 'muteMic'),
           icon: muted ? Icons.mic : Icons.mic_off,
         ),
-        if (!muted)
-          for (final m in const [5, 15, 60])
-            (
-              value: 'mute:$m',
-              label: s('muteMicFor', {
-                'time': s(m < 60 ? 'minutes' : 'hours', {
-                  'n': context.number(m < 60 ? m : m ~/ 60),
-                }),
-              }),
-              icon: Icons.timer_outlined,
-            ),
-        (
-          value: 'chat',
-          label: s('muteChat'),
-          icon: Icons.speaker_notes_off_outlined,
-        ),
         (value: 'remove', label: s('offStage'), icon: Icons.arrow_downward),
         (value: 'ban', label: s('banAudio'), icon: Icons.block),
       ],
     ], title: user.displayName);
     if (pick == null || !mounted) return;
     final p = '/speakers/${user.id}';
-    if (pick == 'chat') {
-      // Writing muted in the room for a while, with the room's own tool.
-      final minutes = await choose<int>(context, [
-        for (final m in const [5, 15, 60, 360, 1440])
-          (
-            value: m,
-            label: s(m < 60 ? 'minutes' : 'hours', {
-              'n': context.number(m < 60 ? m : m ~/ 60),
-            }),
-            icon: Icons.timer_outlined,
-          ),
-      ], title: s('muteChat'));
-      if (minutes == null || !mounted) return;
-      await attempt(
-        context,
-        () => ref.read(apiProvider).post(
-          '${widget.space.path}/members/${user.id}/mute',
-          {'minutes': minutes},
-        ),
-      );
-      return;
-    }
     await attempt(
       context,
       () => switch (pick) {
         'stand' => _audio.act('POST', '/stand'),
         'mute' => _audio.act('PUT', p, {'muted': !muted}),
-        String x when x.startsWith('mute:') => _audio.act('PUT', p, {
-          'muted': true,
-          'minutes': int.parse(x.substring(5)),
-        }),
         _ => _audio.act('POST', '$p/remove', {'ban': pick == 'ban'}),
       },
     );
@@ -437,140 +368,16 @@ class _AudioStageState extends ConsumerState<AudioStage> {
 
   @override
   Widget build(BuildContext context) {
-    final v = ref.watch(audioProvider(widget.space.id)).valueOrNull;
-    if (v == null) return const SizedBox.shrink();
-    final lively = ref.watch(roomStyleProvider) == 'lively';
-    if (lively) {
-      // The same stage, in white on the room's sky.
-      final t = Theme.of(context);
-      return Theme(
-        data: t.copyWith(
-          textTheme: t.textTheme.apply(
-            bodyColor: Colors.white,
-            displayColor: Colors.white,
-          ),
-          iconTheme: const IconThemeData(color: Colors.white),
-          listTileTheme: const ListTileThemeData(
-            textColor: Colors.white,
-            iconColor: Colors.white,
-          ),
-          textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-          ),
-        ),
-        child: Builder(builder: (context) => _stage(context, v, lively: true)),
-      );
-    }
-    return _stage(context, v);
-  }
-
-  /// The first two seats big, face to face, with the microphone between them; the others below, like a live room.
-  Widget _livelySeats(AudioView v, int limit) {
-    final s = context.s;
-    final myId = ref.read(myIdProvider);
-    final seats = v.seats;
-    String? timeOf(Json x) => x['user'] == null
-        ? null
-        : limit > 0
-        ? clock(Duration(seconds: limit) - _since(x['since']))
-        : clock(_since(x['since']));
-    final reactions = ref.watch(reactionsProvider(widget.space.id));
-    var best = 0;
-    String? crowned;
-    for (final x in seats) {
-      final c = x['charm'] as int? ?? 0;
-      if (x['user'] != null && c > best) {
-        best = c;
-        crowned = asJson(x['user'])['id'] as String;
-      }
-    }
-    Widget seat(Json x, double size, List<Color> colors) {
-      final user = x['user'] == null
-          ? null
-          : UserCard.fromJson(asJson(x['user']));
-      return NeonSeat(
-        charm: x['charm'] as int? ?? 0,
-        crown: user != null && user.id == crowned,
-        reaction: user == null ? null : reactions[user.id],
-        user: user,
-        size: size,
-        level: user == null ? 0 : v.speaking[user.id] ?? 0,
-        label:
-            user?.displayName ??
-            s('seat', {'n': context.number(x['n'] as int)}),
-        locked: x['locked'] == true,
-        muted: x['muted'] == true,
-        time: timeOf(x),
-        colors: colors,
-        onTap: () => _seat(v, x),
-      );
-    }
-
-    final mine = v.seatOf(myId);
-    final top = seats.take(2).toList();
-    final rest = seats.skip(2).toList();
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (top.isNotEmpty)
-              seat(top[0], 74, const [Neon.cyan, Neon.violet, Neon.cyan]),
-            const SizedBox(width: 8),
-            MicOrb(
-              icon: mine != null
-                  ? (v.micOn ? Icons.mic : Icons.mic_off)
-                  : (v.handUp(myId)
-                        ? Icons.back_hand
-                        : Icons.back_hand_outlined),
-              tooltip: s(
-                mine != null
-                    ? (v.micOn ? 'muteMic' : 'openMic')
-                    : (v.handUp(myId) ? 'lowerHand' : 'raiseHand'),
-              ),
-              onTap: mine != null
-                  ? (mine['muted'] == true
-                        ? null
-                        : () => attempt(context, () => _audio.setMic(!v.micOn)))
-                  : () => attempt(
-                      context,
-                      () => _audio.act('PUT', '/hand', {
-                        'raised': !v.handUp(myId),
-                      }),
-                    ),
-            ),
-            const SizedBox(width: 8),
-            if (top.length > 1)
-              seat(top[1], 74, const [Neon.pink, Neon.gold, Neon.pink]),
-          ],
-        ),
-        if (rest.isNotEmpty) const SizedBox(height: 6),
-        Wrap(
-          spacing: 2,
-          runSpacing: 4,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final x in rest)
-              seat(x, 44, const [Neon.gold, Neon.pink, Neon.violet, Neon.gold]),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _stage(BuildContext context, AudioView v, {bool lively = false}) {
     final s = context.s;
     final c = context.colors;
+    final v = ref.watch(audioProvider(widget.space.id)).valueOrNull;
+    if (v == null) return const SizedBox.shrink();
     final staff = widget.space.can('audio');
     if (v.session == null) {
       if (!staff) return const SizedBox.shrink();
       return ListTile(
-        tileColor: lively ? Colors.black26 : c.panel,
-        leading: Icon(
-          Icons.mic_none,
-          color: lively ? Colors.white : c.accentText,
-        ),
+        tileColor: c.panel,
+        leading: Icon(Icons.mic_none, color: c.accentText),
         title: Text(s('audioStart')),
         trailing: BusyButton(
           compact: true,
@@ -583,7 +390,7 @@ class _AudioStageState extends ConsumerState<AudioStage> {
     final listeners = v.session!['listeners'] as int;
     if (v.link == AudioLink.off || v.link == AudioLink.lost) {
       return ListTile(
-        tileColor: lively ? Colors.black26 : c.panel,
+        tileColor: c.panel,
         leading: Icon(Icons.graphic_eq, color: c.warm),
         title: Text(s(v.link == AudioLink.lost ? 'audioLost' : 'audioLive')),
         subtitle: Text(
@@ -601,7 +408,7 @@ class _AudioStageState extends ConsumerState<AudioStage> {
     final hands = (v.session!['hands'] as List).length;
     final limit = v.session!['speakerLimitSeconds'] as int;
     return Material(
-      color: lively ? Colors.transparent : c.panel,
+      color: c.panel,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
         child: Column(
@@ -639,35 +446,30 @@ class _AudioStageState extends ConsumerState<AudioStage> {
               ],
             ),
             const SizedBox(height: 8),
-            if (lively)
-              _livelySeats(v, limit)
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final x in v.seats)
-                    _Seat(
-                      x,
-                      level: x['user'] == null
-                          ? 0
-                          : v.speaking[asJson(x['user'])['id']] ?? 0,
-                      time: x['user'] == null
-                          ? null
-                          : limit > 0
-                          ? clock(Duration(seconds: limit) - _since(x['since']))
-                          : clock(_since(x['since'])),
-                      onTap: () => _seat(v, x),
-                    ),
-                ],
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final x in v.seats)
+                  _Seat(
+                    x,
+                    level: x['user'] == null
+                        ? 0
+                        : v.speaking[asJson(x['user'])['id']] ?? 0,
+                    time: x['user'] == null
+                        ? null
+                        : limit > 0
+                        ? clock(Duration(seconds: limit) - _since(x['since']))
+                        : clock(_since(x['since'])),
+                    onTap: () => _seat(v, x),
+                  ),
+              ],
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (lively)
-                  const SizedBox.shrink()
-                else if (seat != null)
+                if (seat != null)
                   IconButton.filled(
                     tooltip: s(v.micOn ? 'muteMic' : 'openMic'),
                     onPressed: seat['muted'] == true
@@ -794,12 +596,6 @@ class _Seat extends StatelessWidget {
                     textDirection: TextDirection.ltr,
                     style: context.text.labelSmall?.copyWith(color: c.dim),
                   ),
-                  if ((seat['charm'] as int? ?? 0) > 0)
-                    Text(
-                      ' ❤${compactNumber(seat['charm'] as int)}',
-                      textDirection: TextDirection.ltr,
-                      style: context.text.labelSmall?.copyWith(color: c.warm),
-                    ),
                 ],
               ),
           ],

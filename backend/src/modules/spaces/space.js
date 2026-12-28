@@ -449,7 +449,7 @@ export function defineSpace(cfg) {
       return one(user._id, space._id);
     },
   });
-  for (const part of ['image', 'cover', ...(cfg.mediaParts ?? [])]) {
+  for (const part of ['image', 'cover']) {
     api.route({
       method: 'put', path: `/:id/${part}`, summary: `Set or remove the ${part}`, params: byId, body: z.object({ mediaId: id.nullable() }), response: SpaceDto,
       handler: async ({ user, params, body }) => {

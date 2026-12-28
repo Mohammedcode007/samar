@@ -319,12 +319,18 @@ class Api {
         );
         return;
       } on ApiException catch (e) {
-        // Someone ended this session on purpose. Signing in again takes a tap, not a retry.
-        if (e.endsSession || e.code == 'SESSION_REVOKED') {
+        // Ended by accident (a refresh answer lost on a weak network, or simply too old): this phone signs in
+        // again with its own key below, without asking anything. Ended on purpose: signing in takes a tap.
+        final accident = const {
+          'refresh_reuse',
+          'expired',
+        }.contains(e.details?['reason']);
+        if (e.endsSession || (e.code == 'SESSION_REVOKED' && !accident)) {
           _ended.add(e);
           rethrow;
         }
-        if (e.status != 401) rethrow; // offline or busy: keep the session
+        if (e.status != 401 && !accident)
+          rethrow; // offline or busy: keep the session
       }
     }
     try {

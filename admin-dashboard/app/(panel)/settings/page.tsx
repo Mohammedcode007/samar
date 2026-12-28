@@ -30,14 +30,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     { key: 'imageMb', label: 'الصور', kind: 'number', min: 1, max: 50 }, { key: 'videoMb', label: 'الفيديو', kind: 'number', min: 1, max: 500 },
     { key: 'audioMb', label: 'الصوت', kind: 'number', min: 1, max: 100 }, { key: 'documentMb', label: 'المستندات', kind: 'number', min: 1, max: 100 }] },
   { key: 'social', title: 'الصداقة', fields: [
-    { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 },
-    on('waves', 'تشغيل «قول هاي 👋» وكارت الأصدقاء اليومي'), n('wavesPerDay', 'أقصى «هاي» يبعتها الشخص في اليوم', 500, 1), n('dailyCard', 'عدد الناس في الكارت اليومي', 20, 3)] },
-  { key: 'lively', title: 'الغرف الحية (راديو، قلوب، حرارة)', fields: [
-    on('radio', 'راديو الغرف (لينكات أغاني mp3 وراديو أونلاين)'), n('radioQueue', 'أقصى أغاني في قايمة الغرفة', 100, 1), n('radioPerUser', 'أغاني مستنية للشخص الواحد (الإدارة بلا حد)', 20, 1),
-    n('radioStreamMinutes', 'الراديو الأونلاين (من غير نهاية) يفسح المكان بعد كام دقيقة', 600, 5),
-    on('hearts', 'القلوب الطايرة وحرارة الغرفة'), n('heatGoal', 'عدد القلوب اللي يطلّع الصواريخ للكل', 100000, 20), n('heatMinutes', 'الغرفة تبرد لو سكتت كام دقيقة', 120, 1),
-    on('parties', 'الاحتفالات في الغرف (أشكالها وأصواتها ومدتها من «الكتالوج ← الاحتفالات»)'), n('partyGapMinutes', 'أقل وقت بين احتفالين في نفس الغرفة (دقايق، ٠ = من غير انتظار)', 1440, 0),
-    on('soundboard', 'لوحة الأصوات في الغرف (تصفيق، زغروطة، طبلة…)'), n('soundGapMs', 'أقل وقت بين صوتين في نفس الغرفة (ملّي ثانية)', 60000, 300)] },
+    { key: 'maxFriends', label: 'أقصى عدد أصدقاء', kind: 'number', min: 10, max: 10000 }, { key: 'requestsPerDay', label: 'طلبات صداقة في اليوم', kind: 'number', min: 1, max: 1000 }] },
   { key: 'rooms', title: 'الغرف العامة', fields: [
     { key: 'uniqueNames', label: 'منع تكرار أسماء الغرف', kind: 'switch' },
     { key: 'creation', label: 'من ينشئ الغرف', kind: 'select', options: CREATION }, { key: 'maxOwned', label: 'غرف لكل مستخدم', kind: 'number', min: 1, max: 100 },
@@ -90,6 +83,7 @@ const SECTIONS: { key: string; title: string; fields: Field[] }[] = [
     { key: 'enabled', label: 'تشغيل حساب bot (يدخّل حسابات في غرفة صاحبها)', kind: 'switch' }, { key: 'maxPerRoom', label: 'أقصى عدد حسابات في الغرفة', kind: 'number', min: 1, max: 15 }, { key: 'badge', label: 'إظهار علامة 🤖 جنب حسابات الغرف', kind: 'switch' }] },
   { key: 'music', title: 'الأغاني في الغرف («شغل اسم الأغنية»)', fields: [
     { key: 'enabled', label: 'تشغيل الأغاني في الغرف', kind: 'switch' }, { key: 'perUserHour', label: 'أغاني لكل شخص في الساعة', kind: 'number', min: 1, max: 100 }, { key: 'maxQueue', label: 'أقصى عدد في قايمة الغرفة', kind: 'number', min: 1, max: 50 }, { key: 'maxMinutes', label: 'أطول أغنية بالدقايق', kind: 'number', min: 1, max: 60 }] },
+  { key: 'radio', title: 'راديو الغرف', fields: [on('enabled', 'تشغيل الراديو (لينكات أغاني mp3 وراديو أونلاين)'), n('radioQueue', 'أقصى أغاني في قايمة الغرفة', 100, 1), n('radioPerUser', 'أغاني مستنية للشخص الواحد (الإدارة بلا حد)', 20, 1), n('radioStreamMinutes', 'الراديو الأونلاين يفسح المكان بعد كام دقيقة', 600, 5)] },
   { key: 'together', title: 'معًا في الغرف', fields: [on('watch', 'مشاهدة يوتيوب الجماعية'), on('meets', 'مواعيد الغرف'), on('bonds', 'الارتباط المميز بين صديقين')] },
   { key: 'moderation', title: 'الإشراف على المحتوى', fields: [
     { key: 'blockedDomains', label: 'مواقع ممنوعة (موقع في كل سطر)', kind: 'words' }] },

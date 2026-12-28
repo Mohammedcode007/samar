@@ -53,25 +53,7 @@ export const englishOnly = (value) => {
   return letters.length > 0 && letters.every((c) => /[A-Za-z]/.test(c));
 };
 
-/** Celebrations the app draws itself (backend/src/art/parties, mobile-app/assets/sounds/party). Another key needs art and sound uploaded. */
-export const PARTY_KEYS = ['birthday', 'wedding', 'engagement', 'eid', 'ramadan', 'victory', 'graduation', 'welcome', 'love', 'newyear', 'newbaby', 'anniversary'];
-
 export const RESOURCES = {
-  parties: {
-    model: 'Party', collection: 'parties', label: 'الاحتفالات', unique: 'key',
-    schema: z.object({
-      key: z.string().regex(/^[a-z0-9_]{2,30}$/).describe('المعرّف: الاحتفالات الجاهزة لها رسمة وصوت جاهزين، والجديد محتاج رسمة وصوت مرفوعين'),
-      ...name, icon: text(16),
-      bannerAr: text(80).describe('الكلام على اللافتة بالعربي، و{name} مكان الاسم'), bannerAr2: text(80).describe('اللافتة من غير اسم'),
-      bannerEn: text(80), bannerEn2: text(80),
-      artUrl: url.describe('العرض الكبير على الشاشة كلها: Lottie (JSON) أو SVG أو صورة متحركة. فاضي = الرسمة الجاهزة'),
-      loopUrl: url.describe('الزينة اللي فاضلة فوق الغرفة طول الاحتفال: Lottie أو SVG أو صورة. فاضي = الجاهزة'),
-      soundUrl: url.describe('صوت الاحتفال (mp3 أو m4a). فاضي = الصوت الجاهز'),
-      color: color, color2: color,
-      minutes: z.number().int().min(5).max(720).default(30), staffOnly: z.boolean().default(true).describe('للإدارة بس (لو مش متعلم: أي عضو يقدر)'),
-      ...order,
-    }),
-  },
   'room-categories': { model: 'RoomCategory', collection: 'room_categories', label: 'تصنيفات الغرف', schema: z.object({ ...name, icon: text(16), ...order }) },
   'store-categories': { model: 'StoreCategory', collection: 'store_categories', label: 'أقسام المتجر', unique: 'key', schema: z.object({ key: z.string().regex(/^[a-z_]{2,40}$/), ...name, icon: text(16), ...order }) },
   products: {

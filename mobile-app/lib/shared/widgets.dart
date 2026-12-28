@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 
 import '../core/api.dart';
@@ -23,13 +22,9 @@ class ArtView extends StatelessWidget {
     this.moving = true,
     this.fallback,
     this.fit = BoxFit.contain,
-    this.once = false,
   });
   final String url;
   final BoxFit fit;
-
-  /// A Lottie that plays one time and stays on its last frame (a show), instead of looping.
-  final bool once;
 
   /// Null: fills the box it is given.
   final double? size;
@@ -38,8 +33,6 @@ class ArtView extends StatelessWidget {
 
   static bool isLottie(String url) =>
       Uri.tryParse(url)?.path.toLowerCase().endsWith('.json') ?? false;
-  static bool isSvg(String url) =>
-      Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') ?? false;
 
   @override
   Widget build(BuildContext context) {
@@ -51,17 +44,7 @@ class ArtView extends StatelessWidget {
         height: size,
         fit: fit,
         animate: moving && !context.still,
-        repeat: !once,
         errorBuilder: (_, __, ___) => empty,
-      );
-    }
-    if (isSvg(url)) {
-      return SvgPicture.network(
-        url,
-        width: size,
-        height: size,
-        fit: fit,
-        placeholderBuilder: (_) => empty,
       );
     }
     return CachedNetworkImage(

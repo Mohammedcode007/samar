@@ -56,13 +56,7 @@ class SocketService {
     'typing:update',
     'presence:update',
     'friend:update',
-    'friend:wave',
     'radio:update',
-    'audio:react',
-    'room:party',
-    'room:sound',
-    'room:hearts',
-    'room:fireworks',
     'notification:new',
     'poll:update',
     'room:message:new',
@@ -153,17 +147,27 @@ class SocketService {
     _open();
   }
 
-  /// Every few seconds a tiny question to the server. A phone that loses its internet does not
-  /// always close the socket, so an unanswered one means the connection is gone: start again.
+  /// Every 15 seconds a tiny question to the server. A phone that loses its internet does not always
+  /// close the socket, so questions left unanswered mean the connection is gone: start again. On a weak
+  /// network an answer can take long, so it waits 10 seconds, and only two misses in a row count.
   Timer? _pulse;
   void _beat(io.Socket socket) {
     _pulse?.cancel();
-    _pulse = Timer.periodic(const Duration(seconds: 6), (_) {
+    var missed = 0;
+    _pulse = Timer.periodic(const Duration(seconds: 15), (_) {
       if (_socket != socket || !connected.value) return;
       var answered = false;
-      socket.emitWithAck('sys:ping', null, ack: (dynamic _) => answered = true);
-      Timer(const Duration(seconds: 4), () {
+      socket.emitWithAck(
+        'sys:ping',
+        null,
+        ack: (dynamic _) {
+          answered = true;
+          missed = 0;
+        },
+      );
+      Timer(const Duration(seconds: 10), () {
         if (answered || _socket != socket || !connected.value) return;
+        if (++missed < 2) return;
         _close();
         _later();
       });

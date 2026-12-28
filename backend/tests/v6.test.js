@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedCatalog } from '../src/scripts/seedCatalog.js';
+import { roomGrace } from '../src/realtime/index.js';
 import snakes, { LADDERS, SNAKES } from '../src/modules/play/rules/snakes.js';
 import { account, call, newAdmin, newDevice, newUser, openChat, openSocket, reset, start, stop, text , updateSettings } from './helpers.js';
 
@@ -43,7 +44,15 @@ describe('rooms: members only, who is inside now', () => {
     expect(await so.silent('room:presence')).toBe(true);
     expect((await owner.as('get', `/rooms/${room.id}`)).data.here).toBe(2);
     expect((await owner.as('get', `/rooms/${room.id}/online`)).data.count).toBe(2);
-    sa.socket.disconnect(); sa2.socket.disconnect();
+    // A connection that drops and comes back within the grace is not "went out … came in".
+    roomGrace.ms = 1500;
+    sa.socket.disconnect();
+    const back = openSocket(a.token); await back.ready(); await back.ask('space:enter', { kind: 'room', id: room.id });
+    await wait(1800);
+    expect(await so.silent('room:presence')).toBe(true);
+    // Gone for good: out after the grace.
+    roomGrace.ms = 200;
+    back.socket.disconnect(); sa2.socket.disconnect();
     expect((await so.next('room:presence', (p) => !p.in && p.user.id === a.id)).id).toBe(room.id);
     await wait(100);
     expect((await owner.as('get', `/rooms/${room.id}`)).data).toMatchObject({ here: 1, memberCount: 3 });

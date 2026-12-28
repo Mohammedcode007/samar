@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createApi, cursorFilter, id, OK, ok, page, pageQuery, paginate } from '../../lib/http.js';
 import { AppError } from '../../config/errors.js';
-import { inTransaction, isDuplicate, pairKey, redis, sameId } from '../../lib/infra.js';
+import { inTransaction, isDuplicate, pairKey, sameId } from '../../lib/infra.js';
 import { rateLimit } from '../../lib/rateLimit.js';
 import { dropPresenceWatchers, emitToUser } from '../../lib/bus.js';
 import { onlineSet } from '../../realtime/presence.js';
@@ -9,8 +9,7 @@ import { getSettings } from '../settings/settings.js';
 import { notify } from '../notifications/notifications.service.js';
 import { User } from '../users/user.model.js';
 import { UserCard, cardMap, cardsByIds } from '../users/users.dto.js';
-import { Block, Follow, Friendship, allows, blockedIds, friendIds, otherOf, relationTo, relationsFor, Hidden, unseenIds } from './relations.js';
-import { rooms } from '../spaces/rooms.js';
+import { Block, Follow, Friendship, allows, blockedIds, friendIds, otherOf, relationTo, Hidden, unseenIds } from './relations.js';
 
 const api = createApi('Friends', '/api/v1/social');
 export default api;
@@ -117,130 +116,31 @@ api.route({
   },
 });
 
-/**
- * People you may know, scored from real signals only: friends in common, the same city, the same country,
- * rooms you both belong to, the same language, and being active lately. Every pick says why it was picked.
- * `seed` turns the order a little (the daily card changes each day) without letting weak picks pass strong ones.
- */
-export async function suggestPeople(me, { limit = 20, seed = '' } = {}) {
-  const friends = await friendIds(me._id);
-  const pending = await Friendship.find({ users: me._id, status: 'pending' }).select('users').lean();
-  const skip = [me._id, ...friends, ...pending.map((f) => otherOf(f.users, me._id)), ...await blockedIds(me._id)];
-  const skipSet = new Set(skip.map(String));
-  const weekAgo = new Date(Date.now() - 7 * 864e5);
-  const recent = { status: 'active', botRole: null, lastSeenAt: { $gt: new Date(Date.now() - 30 * 864e5) } };
-  const myRooms = await rooms.Member.find({ user: me._id, state: 'active' }).sort({ updatedAt: -1 }).limit(20).distinct('space');
-  const [near, sameCity, sameCountry, roommates] = await Promise.all([
-    friends.length ? Friendship.aggregate([
+api.route({
+  method: 'get', path: '/suggestions', summary: 'People you may know', limit: [30, 60],
+  description: 'Friends of friends first, then recently active people from the same country.',
+  response: z.array(z.object({ user: UserCard, mutual: z.number() })),
+  handler: async ({ user }) => {
+    const friends = await friendIds(user._id);
+    const pending = await Friendship.find({ users: user._id, status: 'pending' }).lean();
+    const skip = [user._id, ...friends, ...pending.map((f) => otherOf(f.users, user._id)), ...await blockedIds(user._id)];
+    const near = friends.length ? await Friendship.aggregate([
       { $match: { users: { $in: friends.slice(0, 500) }, status: 'accepted' } },
       { $unwind: '$users' },
       { $match: { users: { $nin: skip } } },
       { $group: { _id: '$users', mutual: { $sum: 1 } } },
       { $sort: { mutual: -1 } },
-      { $limit: 60 },
-    ]) : [],
-    me.city && me.country ? User.find({ ...recent, _id: { $nin: skip }, country: me.country, city: me.city }).sort({ lastSeenAt: -1 }).limit(40).select('_id').lean() : [],
-    me.country ? User.find({ ...recent, _id: { $nin: skip }, country: me.country, lastSeenAt: { $gt: weekAgo } }).sort({ lastSeenAt: -1 }).limit(80).select('_id').lean() : [],
-    myRooms.length ? rooms.Member.aggregate([
-      { $match: { space: { $in: myRooms }, state: 'active', user: { $nin: skip } } },
-      { $group: { _id: '$user', rooms: { $sum: 1 } } },
-      { $sort: { rooms: -1 } },
-      { $limit: 80 },
-    ]) : [],
-  ]);
-  const mutual = new Map(near.map((n) => [String(n._id), n.mutual]));
-  const shared = new Map(roommates.map((r) => [String(r._id), r.rooms]));
-  let ids = [...new Set([...near, ...sameCity, ...sameCountry, ...roommates].map((x) => String(x._id)))].filter((x) => !skipSet.has(x));
-  if (ids.length < limit) { // a new account with no signals yet: recently active people, speakers of my language first
-    const more = await User.find({ ...recent, _id: { $nin: [...skip, ...ids] }, lastSeenAt: { $gt: weekAgo }, 'privacy.profile': 'everyone' }).sort({ lang: me.lang === 'en' ? -1 : 1, lastSeenAt: -1 }).limit(limit * 2).select('_id').lean();
-    ids = [...ids, ...more.map((u) => String(u._id))];
-  }
-  const people = await User.find({ _id: { $in: ids }, status: 'active', botRole: null }).select('country city lang lastSeenAt avatarUrl privacy').lean();
-  const jitter = (id) => { let h = 0; for (const ch of `${seed}:${id}`) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
-  const scored = [];
-  for (const u of people) {
-    const id = String(u._id);
-    const m = mutual.get(id) ?? 0;
-    // Strangers only when their profile is open to everyone; friends of friends may see a little more.
-    if (!m && (u.privacy?.profile ?? 'everyone') !== 'everyone') continue;
-    const reasons = [];
-    let score = Math.min(m, 10) * 5;
-    if (m) reasons.push('mutual');
-    if (me.city && u.city && me.country === u.country && u.city.toLowerCase() === me.city.toLowerCase()) { score += 6; reasons.push('city'); }
-    else if (me.country && u.country === me.country) { score += 4; reasons.push('country'); }
-    const r = shared.get(id) ?? 0;
-    if (r) { score += Math.min(r, 3) * 3; reasons.push('rooms'); }
-    if (u.lang === me.lang) score += 1;
-    if (u.lastSeenAt > new Date(Date.now() - 2 * 864e5)) { score += 2; reasons.push('active'); }
-    if (u.avatarUrl) score += 1;
-    scored.push({ id, score: score + (seed ? jitter(id) * 3 : 0), mutual: m, rooms: r, reasons });
-  }
-  scored.sort((a, b) => b.score - a.score);
-  const top = scored.slice(0, limit);
-  const cards = await cardMap(me._id, top.map((t) => t.id));
-  return top.filter((t) => cards.has(t.id)).map((t) => ({ user: cards.get(t.id), mutual: t.mutual, rooms: t.rooms, reasons: t.reasons }));
-}
-
-const Suggestion = z.object({ user: UserCard, mutual: z.number(), rooms: z.number().describe('rooms we both belong to'), reasons: z.array(z.enum(['mutual', 'city', 'country', 'rooms', 'active'])) });
-
-api.route({
-  method: 'get', path: '/suggestions', summary: 'People you may know', limit: [30, 60],
-  description: 'Scored from friends in common, the same city or country, shared rooms, language and recent activity.',
-  response: z.array(Suggestion),
-  handler: async ({ user }) => suggestPeople(user, { limit: 20 }),
-});
-
-/** The day as people in Egypt count it, for the daily card. */
-export const dayKey = (at = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(at);
-
-api.route({
-  method: 'get', path: '/daily', summary: 'The daily card: a few people you may like to know, new each day', limit: [30, 60],
-  response: z.object({ day: z.string(), people: z.array(Suggestion), waved: z.boolean().describe('"Say hi to all" was used today') }),
-  handler: async ({ user }) => {
-    const day = dayKey();
-    const people = await suggestPeople(user, { limit: (await getSettings()).social.dailyCard, seed: day });
-    return { day, people, waved: Boolean(await redis.exists(`wave:day:${user._id}:${day}`)) };
-  },
-});
-
-api.route({
-  method: 'post', path: '/wave', summary: 'Say hi 👋 to one person or to everyone on the daily card',
-  description: 'Each person gets a 👋 notice that opens my profile; a wave to the same person goes once a week. With `befriend`, a friend request goes too. Private messages stay end-to-end encrypted, so the server never writes in them.',
-  limit: [20, 3600],
-  body: z.object({ userIds: z.array(id).min(1).max(12), befriend: z.boolean().default(false) }),
-  response: z.object({ waved: z.number(), requested: z.number() }),
-  handler: async ({ user, body }) => {
-    const { social } = await getSettings();
-    if (!social.waves) throw new AppError('NOT_AVAILABLE');
-    const day = dayKey();
-    const used = await redis.incrby(`wave:count:${user._id}:${day}`, body.userIds.length);
-    await redis.expire(`wave:count:${user._id}:${day}`, 2 * 86400);
-    if (used > social.wavesPerDay) throw new AppError('RATE_LIMITED', { retryAfter: 3600 });
-    const rels = await relationsFor(user._id, body.userIds);
-    const owners = new Map((await User.find({ _id: { $in: body.userIds }, status: 'active' }).select('privacy status').lean()).map((u) => [String(u._id), u]));
-    let waved = 0; let requested = 0;
-    for (const to of new Set(body.userIds.map(String))) {
-      const rel = rels.get(to); const owner = owners.get(to);
-      if (!rel || !owner || rel.self || rel.blockedByMe || rel.blockedMe) continue;
-      let sent = false;
-      if (await redis.set(`wave:${user._id}:${to}`, '1', 'EX', 7 * 86400, 'NX')) {
-        sent = true;
-        await notify({ user: to, kind: 'friend_request', actor: user._id, data: { event: 'wave', route: `/users/${user._id}` } });
-        emitToUser(to, 'friend:wave', { userId: String(user._id), name: user.displayName });
-        waved++;
-      }
-      if (body.befriend && !rel.friend && !rel.request) {
-        try {
-          await rateLimit(`friendreq:${user._id}`, social.requestsPerDay, 86400);
-          await Friendship.create({ pair: pairKey(user._id, to), users: [user._id, to], requester: user._id });
-          tell(to, { userId: user._id, state: 'received' });
-          if (!sent) await notify({ user: to, kind: 'friend_request', actor: user._id });
-          requested++;
-        } catch (err) { if (err.code === 'RATE_LIMITED') continue; if (!isDuplicate(err)) throw err; }
-      }
-    }
-    if (body.userIds.length > 1) await redis.set(`wave:day:${user._id}:${day}`, '1', 'EX', 2 * 86400);
-    return { waved, requested };
+      { $limit: 20 },
+    ]) : [];
+    const found = near.map((n) => n._id);
+    const filler = found.length < 20 ? await User.find({
+      _id: { $nin: [...skip, ...found] }, status: 'active', ...(user.country && { country: user.country }),
+      'privacy.profile': 'everyone',
+    }).sort({ lastSeenAt: -1 }).limit(20 - found.length).select('_id').lean() : [];
+    const mutual = new Map(near.map((n) => [String(n._id), n.mutual]));
+    const ids = [...found, ...filler.map((u) => u._id)];
+    const active = new Set((await User.distinct('_id', { _id: { $in: ids }, status: 'active' })).map(String));
+    return (await cardsByIds(user._id, ids)).filter((c) => active.has(c.id)).map((c) => ({ user: c, mutual: mutual.get(c.id) ?? 0 }));
   },
 });
 

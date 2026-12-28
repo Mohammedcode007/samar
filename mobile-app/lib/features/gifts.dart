@@ -226,9 +226,6 @@ class MovingGift extends StatelessWidget {
   }
 }
 
-/// The target that means "everyone on a microphone now" in a room.
-const allMics = '*mics*';
-
 Future<void> showGifts(
   BuildContext context, {
   required String toId,
@@ -288,36 +285,8 @@ class _GiftSheetState extends ConsumerState<_GiftSheet>
     _error = null;
   });
 
-  /// Sent in a row from this sheet: the room counts them up as a combo.
-  int _sent = 0;
-
   Future<void> _send() async {
     try {
-      if (widget.toId == allMics) {
-        final j = asJson(
-          await ref.read(apiProvider).post(
-            '/lively/rooms/${widget.placeId}/gift-mics',
-            {
-              'giftId': _gift!['id'],
-              'quantity': _quantity,
-              'idempotencyKey': _key,
-            },
-          ),
-        );
-        ref.invalidate(walletProvider);
-        if (!mounted) return;
-        setState(() {
-          _sent++;
-          _key = newClientId();
-        });
-        toast(
-          context,
-          context.s(j['stopped'] == null ? 'mics.done' : 'mics.partial', {
-            'n': context.number(j['sent'] as int),
-          }),
-        );
-        return;
-      }
       await ref.read(apiProvider).post('/gifts/send', {
         'giftId': _gift!['id'],
         'toUserId': widget.toId,
@@ -330,14 +299,6 @@ class _GiftSheetState extends ConsumerState<_GiftSheet>
       });
       ref.invalidate(walletProvider);
       if (!mounted) return;
-      if (widget.place == 'room') {
-        // In a room the sheet stays open: press again for a combo (×2, ×3…).
-        setState(() {
-          _sent++;
-          _key = newClientId();
-        });
-        return;
-      }
       final done = context.s('giftSent', {'name': widget.toName});
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
@@ -527,10 +488,6 @@ class _GiftSheetState extends ConsumerState<_GiftSheet>
                         : BusyButton(
                             label: _gift == null
                                 ? s('send')
-                                : _sent > 0
-                                ? '${s('mics.again')} · x${context.number(_sent + 1)}'
-                                : widget.toId == allMics
-                                ? '${s('send')} (${context.number(total)} × 🎤)'
                                 : '${s('send')} (${context.number(total)})',
                             onPressed: _gift == null ? null : _send,
                           ),
@@ -586,15 +543,10 @@ class _GiftEffectState extends ConsumerState<GiftEffect> {
     final color = rarityColor(gift['rarity'] as String?);
     final grand = GiftEffect.isGrand(gift);
     final effect = gift['effect'] as String? ?? 'sparkle';
-    final words = gift['toAll'] == true
-        ? context.s('mics.giftAll', {
-            'from': event['fromName'] as String,
-            'n': context.number(gift['toCount'] as int? ?? 0),
-          })
-        : context.s('giftFromTo', {
-            'from': event['fromName'] as String,
-            'to': gift['toName'] as String,
-          });
+    final words = context.s('giftFromTo', {
+      'from': event['fromName'] as String,
+      'to': gift['toName'] as String,
+    });
     final count = quantity > 1 ? _Count(quantity, size: grand ? 40 : 24) : null;
     final line = Container(
       margin: const EdgeInsetsDirectional.only(start: 10, end: 60),

@@ -73,10 +73,10 @@ class SamarColors extends ThemeExtension<SamarColors> {
   );
 
   static const day = SamarColors(
-    canvas: Color(0xFFF8F6F1),
+    canvas: Color(0xFFFFFFFF), // the whole app on white
     panel: Color(0xFFFFFFFF),
-    raised: Color(0xFFF0ECE2),
-    line: Color(0xFFE7E1D4),
+    raised: Color(0xFFF3F4F7),
+    line: Color(0xFFE6E7EC),
     ink: Color(0xFF1B1E2B),
     dim: Color(0xFF646779),
     accent: Color(0xFF2B3A67),

@@ -43,7 +43,6 @@ export const rooms = defineSpace({
   creatorTools: true,
   onClear: [async (space, ids) => { for (const step of rooms.clearSteps) await step(space, ids); }],
   clearsOnExit: true,
-  mediaParts: ['background'], // a picture behind the whole room, set by its administrators
   guardOn: true,
   guardRank: 5, // the creator and owners
   teamManages: true,
@@ -56,18 +55,15 @@ export const rooms = defineSpace({
     theme: { type: Schema.Types.Mixed, default: null }, decoration: { type: Schema.Types.Mixed, default: null },
     frame: { type: Schema.Types.Mixed, default: null }, nameLook: { type: Schema.Types.Mixed, default: null }, badge: { type: Schema.Types.Mixed, default: null }, // bought in the store, shown in the list of rooms
  seatCount: { type: Number, default: null }, audioLive: { type: Boolean, default: false },
-    backgroundUrl: { type: String, default: null }, backgroundMedia: { type: Schema.Types.ObjectId, default: null },
-    radio: { type: Schema.Types.Mixed, default: null }, // growth/lively.js: songs from links, heard together
-    party: { type: Schema.Types.Mixed, default: null }, // growth/lively.js: a celebration with its decorations, for a while
-    board: { type: String, default: 'everyone' }, // who plays the sound board
+    radio: { type: Schema.Types.Mixed, default: null }, // growth/radio.js: songs from links, heard together
   },
   indexes: [{ status: 1, listed: 1, memberCount: -1 }, { boostedUntil: 1 }, { status: 1, listed: 1, lastMessageAt: -1 }],
-  input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean(), music: z.enum(['everyone', 'staff', 'off']), board: z.enum(['everyone', 'stage', 'staff', 'off']).describe('who plays the sound board (applause, zaghrouta…)') },
-  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), frame: z.any(), nameLook: z.any(), badge: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean(), music: z.string(), board: z.string(), backgroundUrl: z.string().nullable(), radio: z.boolean(), party: z.object({ kind: z.string(), name: z.string(), byName: z.string(), until: z.string() }).nullable() },
+  input: { category: id.nullable(), country: z.string().regex(/^[A-Z]{2}$/).nullable(), language: z.enum(['ar', 'en', 'other']), listed: z.boolean(), music: z.enum(['everyone', 'staff', 'off']) },
+  view: { category: z.string().nullable(), country: z.string().nullable(), language: z.string(), listed: z.boolean(), featured: z.boolean(), boostedUntil: z.string().nullable(), theme: z.any(), decoration: z.any(), frame: z.any(), nameLook: z.any(), badge: z.any(), audioLive: z.boolean(), favorite: z.boolean(), here: z.number().describe('people with the room open right now'), games: GameRules, playing: z.number().describe('games running now'), battle: z.boolean(), watch: z.boolean(), music: z.string(), radio: z.boolean() },
   async extraView(viewer, rows) {
     const fav = new Set((await Favorite.find({ user: viewer, room: { $in: rows.map((r) => r._id) } }).distinct('room')).map(String));
     const here = await hereCounts(rows.map((r) => r._id));
-    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, frame: r.frame ?? null, nameLook: r.nameLook ?? null, badge: r.badge ?? null, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch), music: r.music ?? 'everyone', board: r.board ?? 'everyone', backgroundUrl: r.backgroundUrl ?? null, radio: Boolean(r.radio?.now), party: r.party && r.party.until > new Date() ? { kind: r.party.kind, name: r.party.name ?? '', byName: r.party.byName ?? '', until: r.party.until } : null });
+    return (r) => ({ category: r.category, country: r.country, language: r.language, listed: r.listed, featured: r.featured, boostedUntil: r.boostedUntil > new Date() ? r.boostedUntil : null, theme: r.theme, decoration: r.decoration, frame: r.frame ?? null, nameLook: r.nameLook ?? null, badge: r.badge ?? null, audioLive: r.audioLive, favorite: fav.has(String(r._id)), here: here.get(String(r._id)) ?? 0, games: gameRules(r), playing: r.playing ?? 0, battle: Boolean(r.battleUntil > new Date()), watch: Boolean(r.watch), music: r.music ?? 'everyone', radio: Boolean(r.radio?.now) });
   },
   guestRead: (room) => room.joinMode === 'open',
   afterMessage: async (room, user, message) => { for (const step of rooms.onMessage) await step(room, user, message); },
@@ -203,22 +199,6 @@ giftPlaces.room = {
   async check(user, target, roomId) {
     await rooms.enter(user._id, roomId);
     if ((await rooms.getMember(roomId, target._id))?.state !== 'active') throw new AppError('NOT_MEMBER');
-  },
-  /** Counted for the room (the seats' charm, the room's top), without a message of its own. */
-  async quiet(user, target, row, roomId) {
-    const space = await rooms.getSpace(roomId);
-    for (const step of rooms.onGift) await step(space, user, target, row);
-  },
-  /** One message and one effect for a gift that went to every microphone. */
-  async showAll(user, rows, roomId, names) {
-    const space = await rooms.getSpace(roomId);
-    const first = rows[0];
-    const gift = { ...first.snapshot, quantity: first.quantity, toAll: true, toCount: rows.length, toName: names.slice(0, 3).join('، ') };
-    await rooms.broadcast(space, 'message:new', await rooms.persist(space, user._id, { type: 'gift', gift }));
-    emitTo(rooms.channel(roomId), 'gift:effect', { roomId: String(roomId), fromId: String(user._id), fromName: user.displayName, gift: JSON.parse(JSON.stringify(gift)) });
-    const total = rows.reduce((a, r) => a + r.total, 0);
-    const { bigGiftCoins } = (await getSettings()).economy;
-    if (bigGiftCoins && total >= bigGiftCoins && space.listed) emitAll('gift:news', { roomId: String(roomId), roomName: space.name, fromName: user.displayName, gift: JSON.parse(JSON.stringify(gift)) });
   },
   async show(user, target, row, roomId) {
     const space = await rooms.getSpace(roomId);

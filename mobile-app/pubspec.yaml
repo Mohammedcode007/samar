@@ -1,7 +1,7 @@
 name: samar
 description: Samar, a social chat app.
 publish_to: none
-version: 7.15.0+39
+version: 7.12.2+41
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -27,7 +27,6 @@ dependencies:
   path_provider: ^2.1.5
   video_player: ^2.9.2
   lottie: ^3.2.0
-  flutter_svg: ^2.0.17
   url_launcher: ^6.3.1
   webview_flutter: ^4.10.0
   livekit_client: ^2.3.5
@@ -49,8 +48,6 @@ flutter:
     - assets/sounds/
     - assets/sounds/tones/
     - assets/sounds/arena/
-    - assets/sounds/party/
-    - assets/sounds/board/
   # Only for characters the phone's font lacks (decorated names). Noto fonts, SIL Open Font License: assets/fonts/OFL.txt
   fonts:
     - family: SamarMarks

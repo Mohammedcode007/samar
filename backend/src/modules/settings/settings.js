@@ -47,9 +47,6 @@ export const settingsSchema = z.object({
   social: z.object({
     maxFriends: z.number().int().min(10).max(10000).default(2000),
     requestsPerDay: z.number().int().min(1).max(1000).default(50),
-    waves: z.boolean().default(true), // "say hi 👋" from the daily card and from profiles
-    wavesPerDay: z.number().int().min(1).max(500).default(40),
-    dailyCard: z.number().int().min(3).max(20).default(8), // people on the daily card
   }).prefault({}),
   rooms: z.object({
     creation: z.enum(['everyone', 'vip', 'admins']).default('everyone'),
@@ -188,18 +185,11 @@ export const settingsSchema = z.object({
     maxQueue: z.number().int().min(1).max(50).default(20),
     maxMinutes: z.number().int().min(1).max(60).default(10),
   }).prefault({}),
-  lively: z.object({
-    radio: z.boolean().default(true), // song links played together in rooms
+  radio: z.object({
+    enabled: z.boolean().default(true), // song links played together in rooms
     radioQueue: z.number().int().min(1).max(100).default(30),
     radioPerUser: z.number().int().min(1).max(20).default(5), // waiting songs per person (staff: no limit)
     radioStreamMinutes: z.number().int().min(5).max(600).default(120), // an endless stream gives way after this
-    hearts: z.boolean().default(true),
-    heatGoal: z.number().int().min(20).max(100000).default(300), // hearts that set off the fireworks
-    heatMinutes: z.number().int().min(1).max(120).default(10), // a quiet room cools down
-    parties: z.boolean().default(true), // celebrations: birthday, wedding, eid…
-    partyGapMinutes: z.number().int().min(0).max(1440).default(2), // between two celebrations of one room
-    soundboard: z.boolean().default(true), // applause, zaghrouta, darbuka… heard by the whole room
-    soundGapMs: z.number().int().min(300).max(60000).default(1500), // one sound at a time in a room
   }).prefault({}),
   together: z.object({
     watch: z.boolean().default(true),

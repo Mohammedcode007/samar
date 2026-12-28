@@ -136,6 +136,9 @@ function addressOf(socket) {
   return chain[Math.max(0, chain.length - 1 - env.TRUST_PROXY)];
 }
 
+/** How long a lost connection keeps its place in the rooms, waiting for the phone to come back. */
+export const roomGrace = { ms: 45_000 }; // tests make it short
+
 let server;
 const io = () => server;
 
@@ -144,9 +147,9 @@ export async function attachRealtime(httpServer) {
     cors: { origin: env.CORS_ORIGINS },
     maxHttpBufferSize: 256 * 1024, // text only: files go to Cloudinary
     perMessageDeflate: { threshold: 2048 }, // long lists travel compressed
-    // A phone that lost its internet is noticed in about 20 seconds; the app's own sys:ping finds it sooner.
-    pingInterval: 12_000,
-    pingTimeout: 8_000,
+    // Patient with weak phone networks: a slow answer is not a lost connection (the defaults of Socket.IO).
+    pingInterval: 25_000,
+    pingTimeout: 20_000,
     transports: ['websocket', 'polling'],
   });
   const [pub, sub] = [redis.duplicate(), redis.duplicate()];
@@ -215,9 +218,15 @@ export async function attachRealtime(httpServer) {
       });
     }
 
-    // The rooms are read before the socket forgets them: whoever closes the app goes out of the room at once.
+    // The rooms are read before the socket forgets them. A dropped connection usually comes back in a few
+    // seconds: the person stays in the room for a short grace, so a weak network does not write
+    // "went out … came in" again and again. If they do not come back, they leave when it ends.
     socket.on('disconnecting', () => {
-      for (const roomId of openRooms()) depart(roomId, userId, socket.id).catch((err) => logger.error({ err }, 'room exit failed'));
+      const left = openRooms();
+      if (!left.length) return;
+      setTimeout(() => {
+        for (const roomId of left) depart(roomId, userId, socket.id).catch((err) => logger.error({ err }, 'room exit failed'));
+      }, roomGrace.ms).unref();
     });
     socket.on('disconnect', async () => {
       clearTimeout(expiry);

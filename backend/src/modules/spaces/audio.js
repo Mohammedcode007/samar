@@ -12,15 +12,12 @@ import { notify } from '../notifications/notifications.service.js';
 import { track } from '../engagement/engagement.js';
 import { UserCard, publicCards } from '../users/users.dto.js';
 import { rooms } from './rooms.js';
-import { User } from '../users/user.model.js';
 
 const { Schema } = mongoose;
 const oid = Schema.Types.ObjectId;
 const sessionSchema = new Schema({
   room: { type: oid, required: true }, host: oid, status: { type: String, enum: ['live', 'ended'], default: 'live' },
   seats: [new Schema({ n: Number, user: { type: oid, default: null }, locked: { type: Boolean, default: false }, muted: { type: Boolean, default: false }, since: Date }, { _id: false })], // twenty at most
-  charm: { type: Schema.Types.Mixed, default: {} }, // user id → coins of gifts received during this session
-  silenced: { type: Schema.Types.Mixed, default: {} }, // user id → until when their microphone stays muted by a moderator
   speakerLimitSeconds: { type: Number, default: 0 }, peak: { type: Number, default: 0 }, endedAt: Date,
 }, { timestamps: true, collection: 'room_audio_sessions' });
 sessionSchema.index({ room: 1 }, { unique: true, partialFilterExpression: { status: 'live' } });
@@ -46,30 +43,27 @@ export const livekit = {
     t.addGrant({ roomJoin: true, room: lkRoom(sessionId), canSubscribe: true, canPublish, canPublishData: false });
     return t.toJwt();
   },
-  allow: async (sessionId, userId, canPublish) => svc().updateParticipant(lkRoom(sessionId), String(userId), undefined, { canPublish, canSubscribe: true, canPublishData: false }),
-  remove: async (sessionId, userId) => svc().removeParticipant(lkRoom(sessionId), String(userId)),
-  close: async (sessionId) => svc().deleteRoom(lkRoom(sessionId)),
+  allow: (sessionId, userId, canPublish) => svc().updateParticipant(lkRoom(sessionId), String(userId), undefined, { canPublish, canSubscribe: true, canPublishData: false }),
+  remove: (sessionId, userId) => svc().removeParticipant(lkRoom(sessionId), String(userId)),
+  close: (sessionId) => svc().deleteRoom(lkRoom(sessionId)),
   receive: (body, auth) => new WebhookReceiver(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET).receive(body, auth),
 };
 /** Our database decides; a phone that is not connected yet simply gets its right from the next token. */
 const tryMedia = (promise) => promise.catch((err) => logger.warn({ err: err.message }, 'livekit call failed'));
 
-const SeatDto = z.object({ n: z.number(), user: UserCard.nullable(), locked: z.boolean(), muted: z.boolean(), since: z.string().nullable(), charm: z.number().describe('coins of gifts this person received during the session') });
+const SeatDto = z.object({ n: z.number(), user: UserCard.nullable(), locked: z.boolean(), muted: z.boolean(), since: z.string().nullable() });
 const StateDto = z.object({ id: z.string(), roomId: z.string(), hostId: z.string(), startedAt: z.string(), speakerLimitSeconds: z.number(), seats: z.array(SeatDto), listeners: z.number(), hands: z.array(UserCard) });
 async function toState(s) {
   const [hands, present] = await Promise.all([Participant.find({ session: s._id, hand: true, present: true }).sort({ updatedAt: 1 }).limit(50).distinct('user'), Participant.countDocuments({ session: s._id, present: true })]);
   const cards = await publicCards([...s.seats.map((x) => x.user), ...hands]);
   return {
     id: String(s._id), roomId: String(s.room), hostId: String(s.host), startedAt: s.createdAt, speakerLimitSeconds: s.speakerLimitSeconds, listeners: Math.max(0, present - s.seats.filter((x) => x.user).length),
-    seats: s.seats.map((x) => ({ n: x.n, user: cards.get(String(x.user)) ?? null, locked: x.locked, muted: x.muted, since: x.since ?? null, charm: x.user ? Number(s.charm?.[String(x.user)] ?? 0) : 0 })), hands: hands.map((h) => cards.get(String(h))).filter(Boolean),
+    seats: s.seats.map((x) => ({ n: x.n, user: cards.get(String(x.user)) ?? null, locked: x.locked, muted: x.muted, since: x.since ?? null })), hands: hands.map((h) => cards.get(String(h))).filter(Boolean),
   };
 }
-export const tellAudio = (sessionId) => tell(sessionId);
 const tell = async (sessionId) => { const s = await AudioSession.findById(sessionId).lean(); emitTo(rooms.channel(s.room), 'audio:state', JSON.parse(JSON.stringify(await toState(s)))); };
 const liveIn = async (roomId) => { const s = await AudioSession.findOne({ room: roomId, status: 'live' }).lean(); if (!s) throw new AppError('AUDIO_NOT_LIVE'); return s; };
 const seatOf = (s, userId) => s.seats.find((x) => sameId(x.user, userId));
-/** A moderator muted this person's microphone for a while: sitting again does not open it. */
-const silencedNow = (s, userId) => new Date(s.silenced?.[String(userId)] ?? 0) > new Date();
 
 /** Takes a seat in one step: two people can never end up on the same one, nor one person on two. */
 async function sit(session, userId, seat, by) {
@@ -77,12 +71,12 @@ async function sit(session, userId, seat, by) {
   for (const n of seat ? [seat] : free) {
     const done = await AudioSession.findOneAndUpdate(
       { _id: session._id, status: 'live', seats: { $elemMatch: { n, user: null, locked: false } }, 'seats.user': { $ne: userId } },
-      { $set: { 'seats.$[s].user': userId, 'seats.$[s].since': new Date(), 'seats.$[s].muted': silencedNow(session, userId) } }, { arrayFilters: [{ 's.n': n }] },
+      { $set: { 'seats.$[s].user': userId, 'seats.$[s].since': new Date(), 'seats.$[s].muted': false } }, { arrayFilters: [{ 's.n': n }] },
     );
     if (done) {
       await Participant.updateOne({ session: session._id, user: userId }, { hand: false, invitedSeat: null, present: true }, { upsert: true });
       await SeatEvent.create({ session: session._id, user: userId, by, event: 'sit', seat: n });
-      await tryMedia(livekit.allow(session._id, userId, !silencedNow(session, userId)));
+      await tryMedia(livekit.allow(session._id, userId, true));
       await tell(session._id);
       return n;
     }
@@ -223,20 +217,14 @@ async function overSpeaker(user, params) {
   return { session, space };
 }
 api.route({
-  method: 'put', path: '/speakers/:userId', summary: 'Mute or allow a speaker (for some minutes, if given), or move them to another seat',
-  params: byUser, body: z.object({ muted: z.boolean().optional(), minutes: z.number().int().min(1).max(1440).optional().describe('with muted: the microphone stays shut this long, even after leaving the seat and sitting again'), seat: z.number().int().min(1).max(20).optional() }), response: ok,
+  method: 'put', path: '/speakers/:userId', summary: 'Mute or allow a speaker, or move them to another seat', params: byUser, body: z.object({ muted: z.boolean().optional(), seat: z.number().int().min(1).max(20).optional() }), response: ok,
   handler: async ({ user, params, body }) => {
-    const { session, space } = await overSpeaker(user, params);
+    const { session } = await overSpeaker(user, params);
     if (!seatOf(session, params.userId)) throw new AppError('NOT_FOUND');
     if (body.muted !== undefined) {
-      const until = body.muted && body.minutes ? new Date(Date.now() + body.minutes * 60_000) : null;
-      await AudioSession.updateOne({ _id: session._id }, { $set: { 'seats.$[s].muted': body.muted, [`silenced.${params.userId}`]: until } }, { arrayFilters: [{ 's.user': new mongoose.Types.ObjectId(params.userId) }] });
+      await AudioSession.updateOne({ _id: session._id }, { $set: { 'seats.$[s].muted': body.muted } }, { arrayFilters: [{ 's.user': new mongoose.Types.ObjectId(params.userId) }] });
       await tryMedia(livekit.allow(session._id, params.userId, !body.muted));
       await SeatEvent.create({ session: session._id, user: params.userId, by: user._id, event: body.muted ? 'mute' : 'unmute' });
-      if (until) {
-        const who = await User.findById(params.userId).select('displayName').lean();
-        await rooms.systemMessage(space, user._id, 'mic_silenced', { name: who?.displayName ?? '', byName: user.displayName, minutes: body.minutes });
-      }
     }
     if (body.seat) {
       if (session.seats.find((x) => x.n === body.seat && !x.user && !x.locked) === undefined) throw new AppError('SEAT_TAKEN');
@@ -289,25 +277,3 @@ livekitWebhook.post('/livekit', express.raw({ type: '*/*', limit: '256kb' }), as
   }
   res.json({ ok: true });
 });
-
-// A gift in a room counts for the person's charm on the stage, while the session lasts.
-rooms.onGift.push(async (space, _user, target, row) => {
-  const s = await AudioSession.findOneAndUpdate({ room: space._id, status: 'live' }, { $inc: { [`charm.${target._id}`]: row.total } }).select('_id seats').lean();
-  if (s?.seats.some((x) => sameId(x.user, target._id))) await tell(s._id);
-});
-
-/** Runs every few seconds: a microphone muted for a while opens again by itself when the time is up. */
-export async function liftSilence(now = new Date()) {
-  for (const s of await AudioSession.find({ status: 'live', silenced: { $exists: true, $ne: {} } }).select('room seats silenced').limit(500).lean()) {
-    for (const [userId, until] of Object.entries(s.silenced ?? {})) {
-      if (!until || new Date(until) > now) continue;
-      const seat = s.seats.find((x) => sameId(x.user, userId));
-      await AudioSession.updateOne({ _id: s._id }, { $unset: { [`silenced.${userId}`]: 1 } });
-      if (seat?.muted) {
-        await AudioSession.updateOne({ _id: s._id }, { $set: { 'seats.$[s].muted': false } }, { arrayFilters: [{ 's.user': new mongoose.Types.ObjectId(userId) }] });
-        await tryMedia(livekit.allow(s._id, userId, true));
-      }
-      await tell(s._id);
-    }
-  }
-}

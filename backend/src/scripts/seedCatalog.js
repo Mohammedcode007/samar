@@ -85,27 +85,7 @@ export async function seedCatalog() {
   await seedAnimals(n);
   await seedRoomLooks(n);
   await seedPetsAndFrames(n);
-  await seedParties();
   return faces;
-}
-
-async function seedParties() {
-  // Celebrations (v7.15): art in backend/src/art/parties, sounds in the app.
-  const party = (key, nameAr, nameEn, icon, bannerAr, bannerAr2, bannerEn, bannerEn2, color, color2) => ({ key, nameAr, nameEn, icon, bannerAr, bannerAr2, bannerEn, bannerEn2, color, color2 });
-  await add('parties', [
-    party('birthday', 'عيد ميلاد', 'Birthday', '🎂', 'عيد ميلاد سعيد يا {name}', 'عيد ميلاد سعيد', 'Happy birthday {name}', 'Happy birthday', '#FF4FB4', '#FFD25A'),
-    party('wedding', 'فرح', 'Wedding', '💍', 'ألف مبروك يا {name}', 'ألف مبروك للعرسان', 'Congratulations {name}', 'Congratulations', '#F3C75A', '#FFFFFF'),
-    party('engagement', 'خطوبة', 'Engagement', '💎', 'مبروك الخطوبة يا {name}', 'مبروك الخطوبة', 'Happy engagement {name}', 'Happy engagement', '#FF8FB8', '#7FD3FF'),
-    party('eid', 'عيد', 'Eid', '🌙', 'كل سنة وانت طيب يا {name}', 'عيد سعيد وكل سنة وانتوا طيبين', 'Eid Mubarak {name}', 'Eid Mubarak', '#FFD25A', '#3FD0FF'),
-    party('ramadan', 'رمضان', 'Ramadan', '🏮', 'رمضان كريم يا {name}', 'رمضان كريم', 'Ramadan Kareem {name}', 'Ramadan Kareem', '#FFB33C', '#B57BFF'),
-    party('victory', 'فوز', 'Victory', '🏆', 'مبروك الفوز يا {name}', 'مبروك الفوز', 'Well done {name}', 'Victory!', '#FFD25A', '#FF4D6A'),
-    party('graduation', 'تخرج', 'Graduation', '🎓', 'مبروك التخرج يا {name}', 'مبروك التخرج', 'Happy graduation {name}', 'Happy graduation', '#3FD0FF', '#FFD25A'),
-    party('welcome', 'ترحيب', 'Welcome', '💐', 'أهلاً وسهلاً يا {name}', 'أهلاً بيكم في الغرفة', 'Welcome {name}', 'Welcome to the room', '#B57BFF', '#FF8FB8'),
-    party('love', 'حب وتقدير', 'Love', '💖', 'بنحبك يا {name}', 'بنحبكم كلكم', 'We love you {name}', 'We love you all', '#FF2E55', '#FF8FB8'),
-    party('newyear', 'سنة جديدة', 'New year', '🎆', 'سنة سعيدة يا {name}', 'سنة جديدة سعيدة', 'Happy new year {name}', 'Happy new year', '#6C7CFF', '#FFD25A'),
-    party('newbaby', 'مولود جديد', 'New baby', '🍼', 'يتربى في عزك يا {name}', 'مبروك المولود', 'Congratulations {name}', 'Welcome little one', '#9CD7FF', '#FFD1E0'),
-    party('anniversary', 'ذكرى سنوية', 'Anniversary', '🥂', 'كل سنة وانتوا مع بعض يا {name}', 'ذكرى سعيدة', 'Happy anniversary {name}', 'Happy anniversary', '#F3C75A', '#FF8FB8'),
-  ], 'key');
 }
 
 /** The second collection: animations, entry messages, colors, moving pictures and a much longer gift list. */

@@ -29,44 +29,14 @@ final localeProvider = NotifierProvider<LocaleController, Locale>(
   LocaleController.new,
 );
 
+/// One look only: the classic design on white. (Dark mode and the "جمرة" design were taken out.)
 class ThemeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() {
-    final saved = ref.read(storeProvider).read<String>('theme');
-    return ThemeMode.values.firstWhere(
-      (m) => m.name == saved,
-      orElse: () => ThemeMode.system,
-    );
-  }
-
-  void set(ThemeMode mode) {
-    ref.read(storeProvider).write('theme', mode.name);
-    state = mode;
-  }
+  ThemeMode build() => ThemeMode.light;
 }
 
 final themeProvider = NotifierProvider<ThemeController, ThemeMode>(
   ThemeController.new,
-);
-
-/// The look of the whole app: 'ember' (the new warm design, the default) or 'classic' (the old one).
-/// Same features either way; it only changes how things look. Kept on this phone.
-class DesignController extends Notifier<String> {
-  static const choices = ['ember', 'classic'];
-  @override
-  String build() {
-    final saved = ref.read(storeProvider).read<String>('design');
-    return choices.contains(saved) ? saved! : 'ember';
-  }
-
-  void set(String design) {
-    ref.read(storeProvider).write('design', design);
-    state = design;
-  }
-}
-
-final designProvider = NotifierProvider<DesignController, String>(
-  DesignController.new,
 );
 
 extension StringsContext on BuildContext {
