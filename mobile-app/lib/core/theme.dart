@@ -82,9 +82,11 @@ class SamarColors extends ThemeExtension<SamarColors> {
     accent: Color(0xFF2B3A67),
     onAccent: Color(0xFFFFFFFF),
     accentText: Color(0xFF2B3A67),
-    mine: Color(0xFFE4E8F5),
+    mine: Color(0xFFDCE3F6),
     warm: Color(0xFF9A6B1B),
     good: Color(0xFF2A7A57),
+    // The app is on white: other people's messages sit on a soft grey, so they show as bubbles.
+    other: Color(0xFFEEF0F4),
   );
 
   static const emberNight = SamarColors(
